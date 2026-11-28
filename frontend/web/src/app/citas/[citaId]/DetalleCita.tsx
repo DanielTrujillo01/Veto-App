@@ -343,7 +343,8 @@ export function DetalleCita({ citaId }: { citaId: string }) {
                 onCerrada={(actualizada) => {
                   setAviso(
                     actualizada.estado === 'FINALIZADA'
-                      ? 'La cita quedó finalizada y el tutor ya puede ver tus recomendaciones.'
+                      ? // HU-035: la cita finalizada queda en el historial de la mascota
+                        `La cita quedó finalizada y registrada en el historial de ${cita.mascota.nombre}. El tutor ya puede ver tus recomendaciones.`
                       : 'La cita quedó marcada como “no asistió”.',
                   );
                   void cargar();

@@ -174,6 +174,7 @@ function bd(usuario: UsuarioPrueba, e: Escenario = {}) {
             fecha: '2026-11-28T15:00:00.000Z',
             servicio: 'Consulta general',
             aliado: 'Clínica Patitas',
+            veterinario: 'Dra. Vet',
             recomendaciones: 'Dieta blanda',
           },
         ],

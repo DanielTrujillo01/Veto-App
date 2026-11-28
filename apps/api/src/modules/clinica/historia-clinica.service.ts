@@ -208,7 +208,7 @@ export class HistoriaClinicaService {
       );
       const atenciones = (await this.repo.atenciones(client, mascotaId)).map((a) => {
         const registro = registros.get(a.citaId) ?? null;
-        return { ...a, veterinario: registro?.responsable.nombre ?? null, registro };
+        return { ...a, registro };
       });
       return { ...encabezado, atenciones };
     });

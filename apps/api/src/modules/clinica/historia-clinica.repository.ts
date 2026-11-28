@@ -215,11 +215,14 @@ export class HistoriaClinicaRepository {
       fecha: Date | string;
       servicio: string;
       aliado: string;
+      veterinario: string | null;
       recomendaciones: string | null;
     }>(
-      `SELECT cita_id, fecha, servicio, aliado, recomendaciones
+      // HU-035: la vista tiene todas las citas cerradas con su estado; la historia clínica solo
+      // muestra las atenciones realizadas (FINALIZADA).
+      `SELECT cita_id, fecha, servicio, aliado, veterinario, recomendaciones
          FROM v_historial_mascota
-        WHERE mascota_id = $1
+        WHERE mascota_id = $1 AND estado = 'FINALIZADA'
         ORDER BY fecha DESC, cita_id`,
       [mascotaId],
     );
@@ -228,6 +231,7 @@ export class HistoriaClinicaRepository {
       fecha: iso(f.fecha),
       servicio: f.servicio,
       aliado: f.aliado,
+      veterinario: f.veterinario,
       recomendaciones: f.recomendaciones,
     }));
   }

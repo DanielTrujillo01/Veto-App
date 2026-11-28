@@ -364,3 +364,16 @@ aliado, veterinario, recomendaciones, registro | null }] }`, de la más reciente
 - Migración `0017_hu017_historia_clinica.sql`: `creado_por`, `actualizado_en`, `actualizado_por`,
   largo de los textos, responsable activo también al cambiarlo, registro solo sobre citas agendadas
   o finalizadas, y las vistas `v_consulta_detalle` (ampliada) y `v_historia_clinica_encabezado`.
+
+## HU-035 · La cita finalizada queda en el historial de la mascota
+
+- El historial **no es una tabla**: es la vista `v_historial_mascota`, una fila por cita. Al
+  finalizar la cita (`PATCH /api/citas/:citaId/finalizar`, HU-032) su entrada aparece sola y
+  siempre muestra los datos vigentes (recomendaciones y registro clínico de HU-017).
+- **No se duplica:** una fila por cita y como máximo un registro clínico por cita; reintentar la
+  finalización responde **409** `ESTADO_CITA_INVALIDO` y no cambia nada.
+- Desde la migración `0018_hu035_historial_de_citas.sql` la vista tiene **todas las citas ya
+  cerradas con su estado real** (`FINALIZADA`, `NO_ASISTIO`, `CANCELADA`) y suma `estado`, `fin`,
+  `veterinario` (el de la cita), `aliado_id` y `tutor_id`. Una cita que no se finalizó nunca aparece
+  como finalizada; las `PENDIENTE` o `AGENDADA` no están. Quien solo quiere atenciones realizadas
+  (la historia clínica de HU-017) filtra `estado = 'FINALIZADA'`.

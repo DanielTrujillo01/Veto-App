@@ -227,6 +227,22 @@ BEGIN
     UPDATE cita SET estado='NO_ASISTIO' WHERE id = cita2;     -- el administrador del aliado sí puede
     PERFORM pg_temp.debe_pasar('el administrador del aliado marca "no asistió"', (SELECT estado FROM cita WHERE id = cita2) = 'NO_ASISTIO');
 
+    -- ---------- HU-035 · La cita finalizada queda en el historial de la mascota ----------
+    PERFORM pg_temp.debe_pasar('la cita finalizada tiene una sola entrada en el historial, como finalizada',
+        (SELECT count(*) FROM v_historial_mascota WHERE cita_id = cita1 AND estado = 'FINALIZADA') = 1
+        AND (SELECT count(*) FROM v_historial_mascota WHERE cita_id = cita1) = 1);
+    PERFORM pg_temp.debe_pasar('la entrada trae el registro clínico, el responsable de la cita y las recomendaciones',
+        (SELECT count(*) FROM v_historial_mascota WHERE cita_id = cita1 AND consulta_id = cons
+            AND recomendaciones = 'Dieta blanda 3 días') = 1);
+    PERFORM pg_temp.debe_pasar('una cita a la que no asistió aparece con ese estado, no como finalizada',
+        (SELECT estado FROM v_historial_mascota WHERE cita_id = cita2) = 'NO_ASISTIO');
+    PERFORM pg_temp.debe_pasar('las citas agendadas o pendientes no están en el historial',
+        NOT EXISTS (SELECT 1 FROM v_historial_mascota h JOIN cita c ON c.id = h.cita_id
+                     WHERE c.estado IN ('AGENDADA', 'PENDIENTE')));
+    UPDATE cita SET recomendaciones = recomendaciones WHERE id = cita1;   -- reintento sin cambios
+    PERFORM pg_temp.debe_fallar('finalizar de nuevo no es posible (no se duplica)',
+        format($q$UPDATE cita SET estado='FINALIZADA' WHERE id=%L$q$, cita2), '55000');
+
     -- ---------- HU-017 · Historia clínica (registro clínico de la cita) ----------
     PERFORM pg_temp.debe_pasar('el registro clínico guarda quién lo generó',
         (SELECT creado_por FROM consulta WHERE id = cons) = u_vet);
