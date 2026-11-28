@@ -377,3 +377,16 @@ aliado, veterinario, recomendaciones, registro | null }] }`, de la más reciente
   `veterinario` (el de la cita), `aliado_id` y `tutor_id`. Una cita que no se finalizó nunca aparece
   como finalizada; las `PENDIENTE` o `AGENDADA` no están. Quien solo quiere atenciones realizadas
   (la historia clínica de HU-017) filtra `estado = 'FINALIZADA'`.
+
+## HU-011 · Historial de la mascota para su tutor
+
+- `GET /api/mascotas/:mascotaId/historial` (rol `TUTOR`, solo mascotas propias; si no, **404**):
+  `{ mascota: { id, nombre, especie }, eventos: [{ citaId, fecha, estado, servicio, aliado,
+veterinario, recomendaciones, registro, registroEnElaboracion }] }`, del más reciente al más
+  antiguo. Sin citas cerradas, `eventos` llega vacío.
+- Los eventos son las citas ya cerradas de la vista `v_historial_mascota` (HU-035) con su estado
+  real (`FINALIZADA`, `NO_ASISTIO`, `CANCELADA`). Las citas próximas no están aquí.
+- `recomendaciones` solo en las finalizadas. `registro` es el registro clínico de HU-017 **solo si
+  ya está cerrado**; si existe pero sigue abierto, `registro: null` y `registroEnElaboracion: true`.
+- Vive en el módulo `clinica` (lee los registros clínicos) y no en `mascotas`, para evitar una
+  dependencia circular entre los dos módulos.

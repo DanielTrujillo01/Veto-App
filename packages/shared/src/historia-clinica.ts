@@ -138,3 +138,29 @@ export type AtencionClinica = {
 
 /** HU-017: historia clínica completa de una mascota, de la atención más reciente a la más antigua. */
 export type HistoriaClinica = EncabezadoHistoriaClinica & { atenciones: AtencionClinica[] };
+
+// ---------------------------------------------------------------------------------------------
+// HU-011 · Historial de la mascota para su tutor
+// ---------------------------------------------------------------------------------------------
+
+/** Un evento del historial: una cita ya cerrada, con su estado real (HU-035). */
+export type EventoHistorial = {
+  citaId: string;
+  fecha: string;
+  estado: Extract<EstadoCita, 'FINALIZADA' | 'NO_ASISTIO' | 'CANCELADA'>;
+  servicio: string;
+  aliado: string;
+  veterinario: string | null;
+  /** Solo en citas finalizadas. */
+  recomendaciones: string | null;
+  /** El registro clínico, solo si ya está cerrado. */
+  registro: RegistroClinico | null;
+  /** La cita tiene un registro clínico que el veterinario todavía no cierra. */
+  registroEnElaboracion: boolean;
+};
+
+/** HU-011: historial de una mascota del tutor, del evento más reciente al más antiguo. */
+export type HistorialMascota = {
+  mascota: { id: string; nombre: string; especie: string };
+  eventos: EventoHistorial[];
+};

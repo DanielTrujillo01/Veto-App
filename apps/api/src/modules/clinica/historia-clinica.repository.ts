@@ -236,6 +236,37 @@ export class HistoriaClinicaRepository {
     }));
   }
 
+  /**
+   * HU-011: eventos del historial de la mascota (todas las citas ya cerradas con su estado real,
+   * HU-035), del más reciente al más antiguo.
+   */
+  async eventos(client: Consultor, mascotaId: string) {
+    const r = await client.query<{
+      cita_id: string;
+      fecha: Date | string;
+      estado: 'FINALIZADA' | 'NO_ASISTIO' | 'CANCELADA';
+      servicio: string;
+      aliado: string;
+      veterinario: string | null;
+      recomendaciones: string | null;
+    }>(
+      `SELECT cita_id, fecha, estado, servicio, aliado, veterinario, recomendaciones
+         FROM v_historial_mascota
+        WHERE mascota_id = $1
+        ORDER BY fecha DESC, cita_id`,
+      [mascotaId],
+    );
+    return r.rows.map((f) => ({
+      citaId: f.cita_id,
+      fecha: iso(f.fecha),
+      estado: f.estado,
+      servicio: f.servicio,
+      aliado: f.aliado,
+      veterinario: f.veterinario,
+      recomendaciones: f.estado === 'FINALIZADA' ? f.recomendaciones : null,
+    }));
+  }
+
   /** Todos los registros clínicos de la mascota. */
   async registrosDeMascota(client: Consultor, mascotaId: string): Promise<RegistroClinico[]> {
     const r = await client.query<FilaRegistro>(`${SELECT_REGISTRO} WHERE mascota_id = $1`, [

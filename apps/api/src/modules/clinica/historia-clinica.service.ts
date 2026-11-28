@@ -11,6 +11,7 @@ import type {
   EstadoCita,
   GuardarRegistroClinico,
   HistoriaClinica,
+  HistorialMascota,
   RegistroClinico,
   RegistroClinicoDeCita,
 } from '@veto/shared';
@@ -211,6 +212,34 @@ export class HistoriaClinicaService {
         return { ...a, registro };
       });
       return { ...encabezado, atenciones };
+    });
+  }
+
+  /**
+   * HU-011: historial de una mascota para su tutor. Cada cita ya cerrada (finalizada, no asistió
+   * o cancelada) con su fecha y estado; las finalizadas con sus recomendaciones y su registro
+   * clínico, este último solo si ya está cerrado. Si la mascota no es del tutor: 404.
+   */
+  async historialDelTutor(tutorId: string, mascotaId: string): Promise<HistorialMascota> {
+    return this.db.withUser(tutorId, async (client) => {
+      if (!(await this.mascotas.perteneceAlTutor(client, mascotaId, tutorId))) {
+        throw new NotFoundException(MASCOTA_NO_ENCONTRADA);
+      }
+      const encabezado = await this.repo.encabezado(client, mascotaId);
+      if (!encabezado) throw new NotFoundException(MASCOTA_NO_ENCONTRADA);
+      const registros = new Map(
+        (await this.repo.registrosDeMascota(client, mascotaId)).map((r) => [r.citaId, r]),
+      );
+      const eventos = (await this.repo.eventos(client, mascotaId)).map((evento) => {
+        const registro = registros.get(evento.citaId);
+        return {
+          ...evento,
+          registro: registro?.estado === 'CERRADA' ? registro : null,
+          registroEnElaboracion: registro?.estado === 'ABIERTA',
+        };
+      });
+      const { id, nombre, especie } = encabezado.mascota;
+      return { mascota: { id, nombre, especie }, eventos };
     });
   }
 

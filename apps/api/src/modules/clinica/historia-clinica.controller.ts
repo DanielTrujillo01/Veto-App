@@ -130,3 +130,29 @@ export class HistoriaClinicaController {
     return this.historia.historiaClinica(request.usuario.id, mascotaId);
   }
 }
+
+/** HU-011: historial de una mascota para su tutor. */
+@ApiTags('clinica')
+@Controller('mascotas/:mascotaId/historial')
+@UseGuards(AuthGuard, RolesGuard)
+@Roles('TUTOR')
+export class HistorialMascotaController {
+  constructor(private readonly historia: HistoriaClinicaService) {}
+
+  @Get()
+  @ApiOperation({
+    summary: 'Historial de mi mascota (HU-011)',
+    description:
+      'Citas ya cerradas de la mascota, de la más reciente a la más antigua, cada una con fecha, ' +
+      'estado (FINALIZADA, NO_ASISTIO, CANCELADA), servicio, aliado y veterinario. Las ' +
+      'finalizadas traen las recomendaciones y el registro clínico si ya está cerrado ' +
+      '(registroEnElaboracion = true si existe pero aún no se cierra). Solo para el tutor de ' +
+      'la mascota; para cualquier otra, 404.',
+  })
+  obtener(
+    @Req() request: RequestAutenticada,
+    @Param('mascotaId', new ParseUUIDPipe()) mascotaId: string,
+  ) {
+    return this.historia.historialDelTutor(request.usuario.id, mascotaId);
+  }
+}
