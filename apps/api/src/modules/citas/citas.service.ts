@@ -444,6 +444,66 @@ export class CitasService {
   }
 
   /**
+   * HU-017: la cita para generar o editar su registro clínico (bloqueada para la transacción si
+   * `bloquear`). `yaOcurrio` se calcula con el reloj de la base (la hora de inicio ya llegó).
+   */
+  async paraRegistroClinico(
+    client: Consultor,
+    citaId: string,
+    bloquear = false,
+  ): Promise<{
+    id: string;
+    aliadoId: string;
+    mascotaId: string;
+    veterinarioId: string | null;
+    estado: EstadoCita;
+    yaOcurrio: boolean;
+  } | null> {
+    const r = await client.query<{
+      id: string;
+      aliado_id: string;
+      mascota_id: string;
+      veterinario_id: string | null;
+      estado: EstadoCita;
+      ya_ocurrio: boolean;
+    }>(
+      `SELECT id, aliado_id, mascota_id, veterinario_id, estado, (inicio <= now()) AS ya_ocurrio
+         FROM cita WHERE id = $1${bloquear ? ' FOR UPDATE' : ''}`,
+      [citaId],
+    );
+    const f = r.rows[0];
+    return f
+      ? {
+          id: f.id,
+          aliadoId: f.aliado_id,
+          mascotaId: f.mascota_id,
+          veterinarioId: f.veterinario_id,
+          estado: f.estado,
+          yaOcurrio: f.ya_ocurrio,
+        }
+      : null;
+  }
+
+  /**
+   * HU-017: ¿`usuarioId` atiende a la mascota? Es decir, es el administrador o un veterinario
+   * activo de un aliado que tiene o tuvo una cita (no cancelada) con ella. Quien la atiende puede
+   * ver su historia clínica completa, incluidas las atenciones de otros aliados.
+   */
+  async atiendeMascota(client: Consultor, mascotaId: string, usuarioId: string): Promise<boolean> {
+    const r = await client.query<{ ok: boolean }>(
+      `SELECT EXISTS (
+         SELECT 1 FROM cita c
+          WHERE c.mascota_id = $1 AND c.estado <> 'CANCELADA'
+            AND (EXISTS (SELECT 1 FROM aliado a WHERE a.id = c.aliado_id AND a.usuario_id = $2)
+                 OR EXISTS (SELECT 1 FROM veterinario v
+                             WHERE v.aliado_id = c.aliado_id AND v.usuario_id = $2 AND v.activo))
+       ) AS ok`,
+      [mascotaId, usuarioId],
+    );
+    return Boolean(r.rows[0]?.ok);
+  }
+
+  /**
    * HU-032, HU-033: ¿`usuarioId` es el administrador del aliado o un veterinario activo de él?
    * Es la misma definición de "el aliado" que usa fn_cita_validar al finalizar una cita.
    */

@@ -11,6 +11,7 @@
  *   muestra cada cambio con fecha y responsable.
  * - HU-033: al finalizar se escriben recomendaciones (máx. 2000) que luego ve el tutor. Si el
  *   guardado falla se muestra el error y no se confirma nada.
+ * - HU-017: quien atiende la cita genera, edita y cierra su registro clínico (RegistroClinicoCita).
  */
 
 import Link from 'next/link';
@@ -19,17 +20,18 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   OBSERVACION_CITA_MAX_CARACTERES,
   RECOMENDACIONES_MAX_CARACTERES,
-  contarCaracteres,
   type CambioDeEstado,
   type CitaActualizada,
   type CitaDetalle,
 } from '@veto/shared';
+import { Contador } from '@/components/Contador';
 import { AlertBox, StatusBadge, VetoButton } from '@/components/ui/veto-components';
 import { api, ApiError } from '@/lib/api';
 import { ESTADO_CITA } from '@/lib/citas';
 import { fechaLarga, horaEnColombia, rangoDeCita } from '@/lib/fechas';
 import { formatoPrecio } from '@/lib/formato';
 import { CitaReservada } from './CitaReservada';
+import { RegistroClinicoCita } from './RegistroClinicoCita';
 import type { UsuarioSesion } from '@/lib/session';
 
 type Estado =
@@ -40,20 +42,6 @@ type Estado =
   | { tipo: 'listo'; cita: CitaDetalle; historial: CambioDeEstado[]; usuario: UsuarioSesion };
 
 type Cierre = 'FINALIZADA' | 'NO_ASISTIO';
-
-function Contador({ id, texto, maximo }: { id: string; texto: string; maximo: number }) {
-  const usados = contarCaracteres(texto.trim());
-  return (
-    <small
-      aria-live="polite"
-      className={`character-count${usados >= maximo ? ' character-count--limit' : ''}`}
-      id={id}
-    >
-      {usados}/{maximo}
-      {usados >= maximo ? ' · Llegaste al límite de caracteres.' : ''}
-    </small>
-  );
-}
 
 function CerrarCita({
   cita,
@@ -362,6 +350,11 @@ export function DetalleCita({ citaId }: { citaId: string }) {
                 }}
               />
             </section>
+          )}
+
+          {gestiona && (cita.estado === 'AGENDADA' || cita.estado === 'FINALIZADA') && (
+            // HU-017: registro clínico de la cita (anamnesis y veterinario responsable)
+            <RegistroClinicoCita citaId={cita.id} mascota={cita.mascota} />
           )}
         </div>
         <div className="detail-side">

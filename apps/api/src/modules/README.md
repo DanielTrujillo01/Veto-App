@@ -327,3 +327,40 @@ descripcion, precio, stock, fotos, creadoEn }`; fotos en orden, la primera es la
   (`{ aliadoId, items: [{ productoId, cantidad }] }`): una sola tienda, sin precios, hasta 99
   unidades por producto y nunca más que el stock (`agregarAlCarrito`). HU-047 debe leer ese mismo
   formato y volver a validar precio y stock al crear el pedido (la base ya descuenta el stock).
+
+## HU-017 · Historia clínica de la mascota (con la anamnesis de HU-037)
+
+Módulo `clinica`. La historia clínica **no es una tabla**: es el encabezado (tutor y mascota) más las
+atenciones de la mascota, unidas por el id de cada cita. Cada cita tiene como máximo un **registro
+clínico** (fila de `consulta`) con la anamnesis y el **veterinario responsable**.
+
+- **Quién genera el registro:** el administrador del aliado de la cita (elige al responsable entre
+  los veterinarios activos de su aliado) o un veterinario activo de ese aliado (queda como
+  responsable). Solo si la cita ya empezó y está `AGENDADA` o `FINALIZADA`.
+- **Quién lo edita o cierra:** mientras está `ABIERTA`, el responsable o el administrador (el
+  administrador puede cambiar al responsable). `CERRADA` ya no cambia; las correcciones son de HU-042.
+- `GET /api/citas/:citaId/registro-clinico` (roles `ALIADO`, `VETERINARIO`): `{ registro | null,
+permisos: { crear, editar, elegirResponsable }, motivoNoCrear, veterinarios, veterinarioSugeridoId }`.
+  Quien no atiende la cita recibe **404**.
+- `POST` (misma ruta) con `guardarRegistroClinicoSchema`: `{ veterinarioId?, motivoConsulta,
+descripcionPropietario?, estadoMental?, condicionCorporal?, comportamiento?, estadoGeneral? }`
+  (motivo obligatorio, cada texto hasta 2000; vacío = sin dato). **201** con el registro; si ya
+  existía (reintento) **200** con el mismo, sin cambios. Errores: 400 `errores.campo`
+  (`veterinarioId`: "Elige al veterinario responsable" / "Elige un veterinario activo de este
+  aliado"), 403 `SIN_PERMISOS_REGISTRO` (un veterinario elige a otro), 409 `ESTADO_CITA_INVALIDO`,
+  422 `CITA_NO_INICIADA`.
+- `PUT` (misma ruta): reemplaza todos los campos. 409 `REGISTRO_CERRADO`, 403 si no es el
+  responsable ni el administrador, 404 `REGISTRO_NO_ENCONTRADO`.
+- `PATCH /api/citas/:citaId/registro-clinico/cerrar`: guarda `cerradaEn` y `cerradaPor`; el
+  responsable se conserva.
+- `RegistroClinico`: anamnesis, `responsable { id, nombre }`, `aliado`, `cita { inicio, fin, estado,
+servicio }`, `creadoPor`, `actualizadoEn`, `cerradaEn`, `cerradaPor`.
+- `GET /api/mascotas/:mascotaId/historia-clinica` (roles `TUTOR`, `ALIADO`, `VETERINARIO`):
+  `{ mascota, tutor (nombre, documento, celular, correo), atenciones: [{ citaId, fecha, servicio,
+aliado, veterinario, recomendaciones, registro | null }] }`, de la más reciente a la más antigua.
+  La ve **quien atiende a la mascota** (administrador o veterinario activo de un aliado con una cita
+  no cancelada con ella), con todos los registros, incluidos los de otros aliados; y el **tutor**,
+  solo con los registros cerrados. Para los demás, 404.
+- Migración `0017_hu017_historia_clinica.sql`: `creado_por`, `actualizado_en`, `actualizado_por`,
+  largo de los textos, responsable activo también al cambiarlo, registro solo sobre citas agendadas
+  o finalizadas, y las vistas `v_consulta_detalle` (ampliada) y `v_historia_clinica_encabezado`.

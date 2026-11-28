@@ -227,6 +227,22 @@ BEGIN
     UPDATE cita SET estado='NO_ASISTIO' WHERE id = cita2;     -- el administrador del aliado sí puede
     PERFORM pg_temp.debe_pasar('el administrador del aliado marca "no asistió"', (SELECT estado FROM cita WHERE id = cita2) = 'NO_ASISTIO');
 
+    -- ---------- HU-017 · Historia clínica (registro clínico de la cita) ----------
+    PERFORM pg_temp.debe_pasar('el registro clínico guarda quién lo generó',
+        (SELECT creado_por FROM consulta WHERE id = cons) = u_vet);
+    PERFORM pg_temp.debe_pasar('cada modificación guarda quién y cuándo',
+        (SELECT actualizado_por IS NOT NULL AND actualizado_en IS NOT NULL FROM consulta WHERE id = cons));
+    PERFORM pg_temp.debe_fallar('no hay historia clínica de una cita en la que la mascota no asistió',
+        format($q$INSERT INTO consulta (cita_id, mascota_id, veterinario_id, motivo_consulta) VALUES (%L,%L,%L,'x')$q$, cita2, masc, vet1), '23514');
+    PERFORM pg_temp.debe_fallar('el motivo de consulta no puede quedar vacío',
+        format($q$INSERT INTO consulta (cita_id, mascota_id, veterinario_id, motivo_consulta) VALUES (%L,%L,%L,'')$q$, cita1, masc, vet1), '23514');
+    PERFORM pg_temp.debe_pasar('v_consulta_detalle muestra responsable, aliado y estado de la cita',
+        (SELECT count(*) FROM v_consulta_detalle WHERE id = cons AND veterinario_nombre = 'Dra. Vet'
+            AND aliado_nombre = 'Clínica Patitas' AND cerrada_por = u_vet) = 1);
+    PERFORM pg_temp.debe_pasar('el encabezado de la historia clínica trae la mascota y su tutor',
+        (SELECT count(*) FROM v_historia_clinica_encabezado
+          WHERE mascota_id = masc AND nombre = 'Firulais' AND tutor_nombre = 'Tutor Uno') = 1);
+
     -- ---------- Productos y pedidos ----------
     PERFORM set_config('app.usuario_id', u_tutor::text, true);
     INSERT INTO producto (aliado_id, categoria_id, nombre, precio, stock) VALUES (a_tienda, cat, 'Concentrado 10kg', 100000, 5) RETURNING id INTO prod;

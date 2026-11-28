@@ -1,9 +1,17 @@
 import { Module } from '@nestjs/common';
 import { AliadosModule } from '../aliados/aliados.module';
+import { CitasModule } from '../citas/citas.module';
+import { MascotasModule } from '../mascotas/mascotas.module';
 import { IdentidadModule } from '../identidad/identidad.module';
 import { ConsultasController } from './consultas.controller';
 import { ConsultasRepository } from './consultas.repository';
 import { ConsultasService } from './consultas.service';
+import {
+  HistoriaClinicaController,
+  RegistroClinicoController,
+} from './historia-clinica.controller';
+import { HistoriaClinicaRepository } from './historia-clinica.repository';
+import { HistoriaClinicaService } from './historia-clinica.service';
 
 /**
  * Módulo clinica: Registro de consulta y anotaciones de corrección.
@@ -15,9 +23,14 @@ import { ConsultasService } from './consultas.service';
  * lo pide a través de un servicio exportado por este módulo, nunca con SQL directo.
  */
 @Module({
-  imports: [IdentidadModule, AliadosModule],
-  controllers: [ConsultasController],
-  providers: [ConsultasService, ConsultasRepository],
+  imports: [IdentidadModule, AliadosModule, CitasModule, MascotasModule],
+  controllers: [ConsultasController, RegistroClinicoController, HistoriaClinicaController],
+  providers: [
+    ConsultasService,
+    ConsultasRepository,
+    HistoriaClinicaService,
+    HistoriaClinicaRepository,
+  ],
   exports: [ConsultasService],
 })
 export class ClinicaModule {}
