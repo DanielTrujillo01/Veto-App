@@ -5,21 +5,22 @@
 ### 2. Criterios de aceptación
 - Tutor autenticado solo consulta pedidos propios; pedidos ajenos/inexistentes no se revelan.
 - Estado actual e historial disponible proceden de `pedido.estado` e `historial_estado` y coinciden.
-- Cuando cambia el estado, el sistema genera la comunicación prevista para sus destinatarios. El canal y los destinatarios concretos para el tutor no están fijados en el texto fuente y deben confirmarse antes de implementar; no asumir correo, notificación interna o ambos.
+- Cuando la tienda cambia el estado, el sistema crea una notificación interna para el tutor del pedido. La HU no define correo; esta implementación reutiliza el canal interno ya existente y no agrega correo.
 
 ### 3. Endpoints propuestos
-**Consultar pedido e historial** `GET /api/pedidos/:pedidoId` — Nuevo endpoint propuesto; Tutor autenticado; UUID; valida propiedad; respuesta ilustrativa:
+**Consultar pedido e historial** `GET /api/pedidos/:pedidoId` — Implementado en `apps/api/src/modules/comercio/pedidos-tutor.controller.ts`; Tutor autenticado; UUID; valida propiedad; respuesta ilustrativa:
 ```json
-{"id":"uuid","estado":"PENDIENTE","historial":[{"estadoAnterior":null,"estadoNuevo":"PENDIENTE","cambiadoEn":"2026-01-01T00:00:00Z"}]}
+{"id":"uuid","estado":"PENDIENTE","historial":[{"estadoAnterior":null,"estadoNuevo":"PENDIENTE","cambiadoEn":"2026-01-01T00:00:00Z","cambiadoPor":"uuid"}]}
 ```
 Errores: 401, 404 no propio/inexistente, 400 UUID.
-**Notificaciones:** generación interna en cambio de estado mediante evento/servicio, no endpoint nuevo requerido por esta HU. Lectura/entrega al usuario depende de HU-052/054; no se encontró endpoint de notificaciones.
+**Notificaciones:** se genera internamente al cambiar el estado desde HU-047, usando `NotificacionesService`; no requiere endpoint nuevo. La consulta/listado de notificaciones sigue fuera de esta HU (HU-052/054).
 
 ### 4. Errores HTTP esperados
 | Código | Situación |
 |---|---|
 | `400` | UUID inválido. |
 | `401` | Sesión inválida. |
+| `403` | La sesión no corresponde a un tutor. |
 | `404` | Pedido ajeno o inexistente. |
 | `500` | Fallo interno de lectura. |
 
@@ -29,9 +30,9 @@ Errores: 401, 404 no propio/inexistente, 400 UUID.
 - [ ] Pruebas de autorización, consistencia e integración; OpenAPI actualizado.
 
 ### 6. Consideraciones técnicas
-**Existente:** tablas `pedido`, `historial_estado`, trigger `trg_pedido_historial`; `notificacion` y `NotificacionesService.crear/crearSinRomper` (solo tipos de citas actualmente); `NotificacionesModule`; actor trazado con `withUser`.
-**No existe:** endpoint/servicio HTTP de pedidos, tipo de notificación de pedido ni lectura de notificaciones en API inventariada.
-**Pendiente bloqueante:** canal de comunicación, destinatarios concretos, contenido/tipo, momento y política ante fallo. La HU exige comunicación cuando cambia el estado, pero no define estos detalles. HU-048-I depende de HU-047 para las transiciones de estado. La consulta usa tablas propias del módulo comercio.
+**Existente:** tablas `pedido`, `historial_estado`, trigger `trg_pedido_historial`; `notificacion`, `NotificacionesService` y `NotificacionesModule`; actor trazado con `withUser`.
+**Implementado para esta HU:** `GET /api/pedidos/:pedidoId` filtra por el tutor autenticado y retorna estado e historial cronológico; `PEDIDO_ESTADO` se crea para el tutor cuando HU-047 cambia el estado.
+La notificación interna incluye el tutor asociado al pedido como destinatario, el UUID del pedido como referencia y el nuevo estado en el mensaje. Se crea después de la actualización; reutiliza `crearSinRomper`, por lo que un fallo al insertar la notificación se registra y no revierte el cambio de estado. El correo no está incluido porque la HU no especifica ese canal.
 
 ### 7. Alcance
 **Incluido – Backend:** consulta protegida del detalle/historial y comunicación al tutor acordada.

@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 
 /** Tipos de notificación que ya se generan (columna `notificacion.tipo`). */
-export type TipoDeNotificacion = 'CITA_FINALIZADA' | 'CITA_NO_ASISTIO';
+export type TipoDeNotificacion = 'CITA_FINALIZADA' | 'CITA_NO_ASISTIO' | 'PEDIDO_ESTADO';
 
 export type NuevaNotificacion = {
   /** A quién se avisa. */
