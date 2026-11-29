@@ -19,3 +19,17 @@ export type EstadoPedidoTutor = {
   estado: (typeof ESTADOS_PEDIDO)[number];
   historial: CambioEstadoPedido[];
 };
+
+export type ItemPedidoTienda = {
+  productoId: string;
+  producto: string;
+  precioUnitario: number;
+  cantidad: number;
+};
+
+export type PedidoListadoTienda = {
+  id: string;
+  estado: (typeof ESTADOS_PEDIDO)[number];
+  creadoEn: string;
+  items: ItemPedidoTienda[];
+};

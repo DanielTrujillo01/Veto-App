@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { PoolClient, QueryResultRow } from 'pg';
-import type { CambioEstadoPedido, EstadoPedido } from '@veto/shared';
+import type {
+  CambioEstadoPedido,
+  EstadoPedido,
+  ItemPedidoTienda,
+  PedidoListadoTienda,
+} from '@veto/shared';
 
 export interface PedidoConEstado extends QueryResultRow {
   id: string;
@@ -19,16 +24,51 @@ interface HistorialPedidoRow extends QueryResultRow {
   cambiado_por: string | null;
 }
 
+interface PedidoListadoRow extends QueryResultRow {
+  id: string;
+  estado: EstadoPedido;
+  creado_en: Date | string;
+  items: ItemPedidoTienda[];
+}
+
 /** Consultas de pedidos dentro de la transacción del caso de uso. */
 @Injectable()
 export class PedidosRepository {
+  async listarDeTienda(client: PoolClient, aliadoId: string): Promise<PedidoListadoTienda[]> {
+    const r = await client.query<PedidoListadoRow>(
+      `SELECT d.id, d.estado, d.creado_en,
+              COALESCE(
+                json_agg(
+                  json_build_object(
+                    'productoId', i.producto_id,
+                    'producto', p.nombre,
+                    'precioUnitario', i.precio_unitario::float8,
+                    'cantidad', i.cantidad
+                  ) ORDER BY i.id
+                ) FILTER (WHERE i.id IS NOT NULL),
+                '[]'::json
+              ) AS items
+         FROM pedido d
+         LEFT JOIN pedido_item i ON i.pedido_id = d.id
+         LEFT JOIN producto p ON p.id = i.producto_id
+        WHERE d.aliado_id = $1
+        GROUP BY d.id
+        ORDER BY d.creado_en DESC, d.id`,
+      [aliadoId],
+    );
+    return r.rows.map((pedido) => ({
+      id: pedido.id,
+      estado: pedido.estado,
+      creadoEn: new Date(pedido.creado_en).toISOString(),
+      items: pedido.items,
+    }));
+  }
+
   async detalleParaTutor(
     client: PoolClient,
     pedidoId: string,
     tutorId: string,
-  ): Promise<
-    { pedido: PedidoConEstado; historial: CambioEstadoPedido[] } | null
-  > {
+  ): Promise<{ pedido: PedidoConEstado; historial: CambioEstadoPedido[] } | null> {
     const r = await client.query<PedidoConEstado & HistorialPedidoRow>(
       `SELECT p.id, p.estado,
               h.id AS historial_id, h.estado_anterior, h.estado_nuevo,
