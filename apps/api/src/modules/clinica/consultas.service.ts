@@ -5,8 +5,10 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type {
+  AgregarFotoConsulta,
   CrearConsulta,
   ConsultaDetalle,
+  FotoConsulta,
   ListarConsultas,
   PaginaConsultas,
   RegistrarAnamnesis,
@@ -48,6 +50,27 @@ export class ConsultasService {
     const consulta = await this.repo.buscarDelVeterinario(this.db, consultaId, veterinarioId);
     if (!consulta) throw new NotFoundException(NO_ENCONTRADA);
     return consulta;
+  }
+
+  /** HU-040: agrega una URL de foto a una consulta abierta propia. */
+  async agregarFoto(
+    usuarioId: string,
+    veterinarioId: string,
+    consultaId: string,
+    datos: AgregarFotoConsulta,
+  ): Promise<FotoConsulta> {
+    return this.db.withUser(usuarioId, async (client) => {
+      await this.exigirPropia(client, veterinarioId, consultaId);
+      const foto = await this.repo.agregarFoto(client, consultaId, veterinarioId, datos);
+      if (!foto) throw new ConflictException('No se pueden agregar fotos a una consulta cerrada');
+      return foto;
+    });
+  }
+
+  /** HU-040: las fotos solo se listan al veterinario responsable de la consulta. */
+  async listarFotos(veterinarioId: string, consultaId: string): Promise<FotoConsulta[]> {
+    await this.exigirPropia(this.db, veterinarioId, consultaId);
+    return this.repo.listarFotos(this.db, consultaId, veterinarioId);
   }
 
   async crear(

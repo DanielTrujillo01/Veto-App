@@ -15,6 +15,7 @@ import {
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   crearConsultaSchema,
+  agregarFotoConsultaSchema,
   listarConsultasSchema,
   registrarAnamnesisSchema,
   registrarPlanClinicoSchema,
@@ -74,6 +75,36 @@ export class ConsultasController {
   })
   obtener(@Req() request: RequestVeterinario, @Param('id', new ParseUUIDPipe()) id: string) {
     return this.consultas.obtenerDelVeterinario(request.veterinario.id, id);
+  }
+
+  @Post(':id/fotos')
+  @ApiOperation({
+    summary: 'Agregar una foto por URL a una consulta (HU-040)',
+    description:
+      'Solo en consultas abiertas propias. Recibe únicamente { url } con una URL HTTPS; ' +
+      'no acepta documentos ni recibe archivos binarios.',
+  })
+  agregarFoto(
+    @Req() request: RequestVeterinario,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: unknown,
+  ) {
+    return this.consultas.agregarFoto(
+      request.usuario.id,
+      request.veterinario.id,
+      id,
+      validar(agregarFotoConsultaSchema, body),
+    );
+  }
+
+  @Get(':id/fotos')
+  @ApiOperation({
+    summary: 'Listar las fotos de una consulta propia (HU-040)',
+    description:
+      'Solo el veterinario autenticado responsable puede consultar las URLs de las fotos.',
+  })
+  listarFotos(@Req() request: RequestVeterinario, @Param('id', new ParseUUIDPipe()) id: string) {
+    return this.consultas.listarFotos(request.veterinario.id, id);
   }
 
   @Put(':id/anamnesis')

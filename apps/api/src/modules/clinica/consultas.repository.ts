@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import type { QueryResultRow } from 'pg';
 import type {
+  AgregarFotoConsulta,
   ConsultaDetalle,
   ConsultaResumen,
   CrearConsulta,
   EstadoConsulta,
+  FotoConsulta,
   RegistrarAnamnesis,
   RegistrarPlanClinico,
 } from '@veto/shared';
@@ -123,6 +125,58 @@ const COLUMNAS = `id, cita_id, cita_inicio, cita_fin, servicio, mascota_id, masc
  */
 @Injectable()
 export class ConsultasRepository {
+  async agregarFoto(
+    db: Consultor,
+    consultaId: string,
+    veterinarioId: string,
+    datos: AgregarFotoConsulta,
+  ): Promise<FotoConsulta | null> {
+    const resultado = await db.query<{
+      id: string;
+      url: string;
+    }>(
+      `WITH consulta_abierta AS (
+         SELECT id
+           FROM consulta
+          WHERE id = $1 AND veterinario_id = $2 AND estado = 'ABIERTA'
+          FOR UPDATE
+       )
+       INSERT INTO consulta_media (consulta_id, url)
+       SELECT id, $3 FROM consulta_abierta
+       RETURNING id, url`,
+      [consultaId, veterinarioId, datos.url],
+    );
+    const fila = resultado.rows[0];
+    return fila
+      ? {
+          id: fila.id,
+          url: fila.url,
+        }
+      : null;
+  }
+
+  async listarFotos(
+    db: Consultor,
+    consultaId: string,
+    veterinarioId: string,
+  ): Promise<FotoConsulta[]> {
+    const resultado = await db.query<{
+      id: string;
+      url: string;
+    }>(
+      `SELECT media.id, media.url
+         FROM consulta_media media
+         JOIN consulta c ON c.id = media.consulta_id
+        WHERE media.consulta_id = $1 AND c.veterinario_id = $2
+        ORDER BY media.id`,
+      [consultaId, veterinarioId],
+    );
+    return resultado.rows.map((fila) => ({
+      id: fila.id,
+      url: fila.url,
+    }));
+  }
+
   async guardarPlanClinico(
     db: Consultor,
     consultaId: string,

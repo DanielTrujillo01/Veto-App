@@ -71,6 +71,11 @@ export type SignosClinicos = {
   creadoEn: string;
 };
 
+export type FotoConsulta = {
+  id: string;
+  url: string;
+};
+
 const textoOpcional = (max: number) => z.string().trim().max(max).nullable().optional();
 const decimalOpcional = (max: number) =>
   z
@@ -125,6 +130,24 @@ export const registrarPlanClinicoSchema = z
   })
   .strict();
 export type RegistrarPlanClinico = z.infer<typeof registrarPlanClinicoSchema>;
+
+/** HU-040: fotos referenciadas por URL; la API no recibe archivos binarios ni otros anexos. */
+export const agregarFotoConsultaSchema = z
+  .object({
+    url: z
+      .url('La URL de la foto no es válida')
+      .max(2_048, 'La URL de la foto es demasiado larga')
+      .refine((valor) => {
+        try {
+          const url = new URL(valor);
+          return url.protocol === 'https:' && !url.username && !url.password;
+        } catch {
+          return false;
+        }
+      }, 'La foto debe usar una URL HTTPS válida'),
+  })
+  .strict();
+export type AgregarFotoConsulta = z.infer<typeof agregarFotoConsultaSchema>;
 
 export const crearConsultaSchema = datosConsultaSchema.extend({
   citaId: z.uuid('La cita debe ser un UUID válido'),
