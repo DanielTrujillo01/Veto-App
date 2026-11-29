@@ -1,4 +1,5 @@
 # HU-048-I – Tareas de implementación para Taiga
+
 **Historia relacionada:** HU-048-I – Consultar y recibir cambios de estado como tutor.
 **Área:** Backend. **Documento de especificación:** HU-048-1-ver-estado-pedidos-tutor.md.
 **Objetivo:** servir estado/historial propio y notificar cambios al tutor.

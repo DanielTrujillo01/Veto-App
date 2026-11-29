@@ -1,4 +1,5 @@
 # HU-048-II – Tareas de implementación para Taiga
+
 **Historia relacionada:** HU-048-II – Consultar pedidos y recibir cancelaciones como aliado tienda.
 **Área:** Backend. **Documento:** HU-048-2-estado-pedidos-aliado.md.
 **Objetivo:** aislar listado por tienda y notificar cancelaciones.
