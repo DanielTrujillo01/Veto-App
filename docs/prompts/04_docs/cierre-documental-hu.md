@@ -16,8 +16,8 @@ Consulta, según aplique:
 - Los controladores, servicios, módulos, componentes y esquemas o DTO afectados.
 - `packages/shared/` para contratos compartidos.
 - `db/migrations/` y `docs/modelo-de-datos.md` para cambios de persistencia.
-- `docs/prompts/context/api-backend.md` para contratos y endpoints.
-- `docs/prompts/context/` para arquitectura, contexto y procesos.
+- `docs/prompts/00_context/api-backend.md` para contratos y endpoints.
+- `docs/prompts/00_context/` para arquitectura, contexto y procesos.
 - `docs/adr/` si hubo una decisión arquitectónica relevante.
 - Pruebas y configuración que sustenten el comportamiento documentado.
 
@@ -28,9 +28,9 @@ No leas ni reescribas documentos sin relación con la HU.
 1. **Identifica el cambio terminado.** Revisa la HU, los criterios aceptados y los archivos modificados. Si la HU no está asociada de forma clara al cambio, deja constancia y no atribuyas cambios por suposición.
 2. **Contrasta cada hecho.** Verifica rutas, métodos HTTP, autenticación y permisos, entradas, respuestas, errores, reglas de negocio, estados y persistencia contra la implementación actual. Distingue lo existente de lo nuevo y registra discrepancias que sigan abiertas.
 3. **Determina qué documentación cambia.** Actualiza únicamente los documentos de `docs/` afectados por el comportamiento implementado. Por ejemplo:
-   - Endpoints o contratos: `docs/context/api-backend.md`.
+   - Endpoints o contratos: `docs/00_context/api-backend.md`.
    - Tablas, columnas, relaciones o restricciones: `docs/modelo-de-datos.md` y, si aplica, `docs/diagramas_er.md`.
-   - Arquitectura o convenciones vigentes: el documento correspondiente de `docs/prompts/context/`.
+   - Arquitectura o convenciones vigentes: el documento correspondiente de `docs/prompts/00_context/`.
    - Decisión arquitectónica que deba conservarse: un ADR nuevo en `docs/adr/`, siguiendo `docs/adr/0001-arquitectura.md`.
    - Documento específico de la HU: actualiza su estado o resultado si existe y corresponde.
 4. **Mantén el alcance preciso.** No copies la implementación entera a la documentación, no dupliques inventarios y no registres como disponible lo que solo está propuesto, pendiente o no se pudo verificar. Conserva el idioma, estructura y convenciones del documento que editas.

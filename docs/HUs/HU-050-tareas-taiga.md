@@ -1,4 +1,5 @@
 # HU-050 – Tareas de implementación para Taiga
+
 **Historia relacionada:** HU-050 – Consultar pedidos asociados y su detalle.
 **Área:** Backend. **Documento:** HU-050-consultar-detalle-pedidos.md.
 **Objetivo:** consultar listados/detalles de pedidos aislados por tutor o tienda.

@@ -1,4 +1,5 @@
 # HU-049 – Tareas de implementación para Taiga
+
 **Historia relacionada:** HU-049 – Cancelar pedidos antes del despacho.
 **Área:** Backend. **Documento:** HU-049-cancelar-pedidos-tutor.md.
 **Objetivo:** permitir cancelación segura y atómica del pedido propio.
