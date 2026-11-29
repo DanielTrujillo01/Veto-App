@@ -176,19 +176,25 @@ export class CitasService {
     fin: string,
     excluirCitaId?: string,
   ): Promise<{ id: string; inicio: string; fin: string; estado: string }[]> {
+    const conExclusion = excluirCitaId !== undefined;
     const r = await client.query<{
       id: string;
       inicio: Date | string;
       fin: Date | string;
       estado: string;
     }>(
-      `SELECT id, inicio, fin, estado FROM cita
+      conExclusion
+        ? `SELECT id, inicio, fin, estado FROM cita
       WHERE veterinario_id = $1
         AND estado IN ('PENDIENTE', 'AGENDADA')
         AND tstzrange(inicio, fin) && tstzrange($2::timestamptz, $3::timestamptz)
-        AND ($4::uuid IS NULL OR id <> $4::uuid)
-      ORDER BY inicio`,
-      [veterinarioId, inicio, fin, excluirCitaId ?? null],
+        AND id <> $4::uuid
+      ORDER BY inicio`
+        : `SELECT id, inicio, fin, estado FROM cita
+        WHERE veterinario_id = $1 AND estado IN ('PENDIENTE', 'AGENDADA')
+          AND tstzrange(inicio, fin) && tstzrange($2::timestamptz, $3::timestamptz)
+        ORDER BY inicio`,
+      conExclusion ? [veterinarioId, inicio, fin, excluirCitaId] : [veterinarioId, inicio, fin],
     );
 
     return r.rows.map((c) => ({
@@ -212,19 +218,24 @@ export class CitasService {
     excluirCitaId?: string,
   ): Promise<{ veterinarioId: string; inicio: string; fin: string }[]> {
     if (veterinarioIds.length === 0) return [];
+    const conExclusion = excluirCitaId !== undefined;
 
     const r = await client.query<{
       veterinario_id: string;
       inicio: Date | string;
       fin: Date | string;
     }>(
-      `SELECT veterinario_id, inicio, fin FROM cita
+      conExclusion
+        ? `SELECT veterinario_id, inicio, fin FROM cita
       WHERE veterinario_id = ANY($1::uuid[])
         AND estado IN ('PENDIENTE', 'AGENDADA')
         AND fin > $2::date::timestamptz
         AND inicio < ($3::date + 1)::timestamptz
-        AND ($4::uuid IS NULL OR id <> $4::uuid)`,
-      [veterinarioIds, desde, hasta, excluirCitaId ?? null],
+        AND id <> $4::uuid`
+        : `SELECT veterinario_id, inicio, fin FROM cita
+        WHERE veterinario_id = ANY($1::uuid[]) AND estado IN ('PENDIENTE', 'AGENDADA')
+          AND fin > $2::date::timestamptz AND inicio < ($3::date + 1)::timestamptz`,
+      conExclusion ? [veterinarioIds, desde, hasta, excluirCitaId] : [veterinarioIds, desde, hasta],
     );
 
     return r.rows.map((c) => ({
@@ -416,15 +427,22 @@ export class CitasService {
       excluirCitaId?: string;
     },
   ): Promise<string | null> {
+    const conExclusion = datos.excluirCitaId !== undefined;
     const r = await client.query<{ id: string }>(
-      `SELECT id FROM cita
+      conExclusion
+        ? `SELECT id FROM cita
       WHERE tutor_id = $1
         AND mascota_id = $2
         AND servicio_id = $3
         AND inicio = $4
         AND estado IN ('PENDIENTE', 'AGENDADA')
-        AND ($5::uuid IS NULL OR id <> $5::uuid)`,
-      [datos.tutorId, datos.mascotaId, datos.servicioId, datos.inicio, datos.excluirCitaId ?? null],
+        AND id <> $5::uuid`
+        : `SELECT id FROM cita
+        WHERE tutor_id = $1 AND mascota_id = $2 AND servicio_id = $3 AND inicio = $4
+          AND estado IN ('PENDIENTE', 'AGENDADA')`,
+      conExclusion
+        ? [datos.tutorId, datos.mascotaId, datos.servicioId, datos.inicio, datos.excluirCitaId]
+        : [datos.tutorId, datos.mascotaId, datos.servicioId, datos.inicio],
     );
 
     return r.rows[0]?.id ?? null;
