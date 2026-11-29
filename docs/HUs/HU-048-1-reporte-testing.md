@@ -14,7 +14,7 @@
 
 La implementación reutiliza el detalle de pedido del tutor, filtra por propietario y consulta el historial desde `historial_estado`. HU-047 crea una notificación interna al tutor después del cambio de estado. La especificación confirma el canal interno; no se agrega correo. La suite existente de HU-050 cubre el detalle e historial del tutor, y la nueva prueba HU-047 verifica el destinatario al generar el cambio.
 
-La ejecución final pasó: 43 suites/662 pruebas API, 18/278 shared y 7/29 web. `db:test`, lint y typecheck pasaron. El formato global advierte ocho archivos preexistentes y el build de workspace falla en prerender de Next.js para `/_global-error`. La API y Figma compilaron.
+La ejecución final pasó: 43 suites/662 pruebas API, 18/278 shared y 7/29 web. `db:test`, lint, typecheck y `format:check` pasaron. El build de workspace falla en prerender de Next.js para `/_global-error`. La API y Figma compilaron.
 
 ## 3. Matriz de cobertura de criterios
 
@@ -35,17 +35,17 @@ La ejecución final pasó: 43 suites/662 pruebas API, 18/278 shared y 7/29 web. 
 
 ## 5. Resultados de ejecución
 
-| Control              | Resultado                     | Evidencia                                                                                                                                          |
-| -------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Formato global       | Fallido                       | `docker compose run --rm --build --no-deps api pnpm format:check`; ocho advertencias preexistentes. La prueba nueva y los informes pasan Prettier. |
-| Lint                 | Aprobado                      | `docker compose run --rm --no-deps api pnpm lint`.                                                                                                 |
-| Tipado               | Aprobado                      | `docker compose run --rm --no-deps api pnpm typecheck`.                                                                                            |
-| Build                | Fallido parcialmente          | API/Figma compilan; Next falla prerenderizando `/_global-error` por `useContext` sobre null.                                                       |
-| Pruebas workspace    | Aprobado                      | `docker compose run --rm --build --no-deps api pnpm test`: API 43/662; shared 18/278; web 7/29; total 68 suites/969 pruebas.                       |
-| Pruebas relacionadas | Aprobado                      | Suite HU-050 y HU-047 dentro de la ejecución focal: cuatro suites/29 pruebas aprobadas.                                                            |
-| Persistencia SQL     | Aprobado con alcance limitado | `docker compose run --rm --no-deps api pnpm db:test`; `TODAS LAS PRUEBAS PASARON`, con rollback. No prueba llamada HTTP a PostgreSQL.              |
-| Cobertura            | Observada                     | En ejecución focal: controladores y repositorio de pedidos al 100% en líneas; servicio 95.31% en líneas. Sin umbral configurado.                   |
-| CI                   | No verificado remoto          | Se inspeccionó `.github/workflows/ci.yml`; no hay ejecución remota accesible. El formato/build local fallan.                                       |
+| Control              | Resultado                     | Evidencia                                                                                                                             |
+| -------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Formato global       | Aprobado                      | `docker compose run --rm --build --no-deps api pnpm format:check`; todos los archivos coinciden con Prettier.                         |
+| Lint                 | Aprobado                      | `docker compose run --rm --no-deps api pnpm lint`.                                                                                    |
+| Tipado               | Aprobado                      | `docker compose run --rm --no-deps api pnpm typecheck`.                                                                               |
+| Build                | Fallido parcialmente          | API/Figma compilan; Next falla prerenderizando `/_global-error` por `useContext` sobre null.                                          |
+| Pruebas workspace    | Aprobado                      | `docker compose run --rm --build --no-deps api pnpm test`: API 43/662; shared 18/278; web 7/29; total 68 suites/969 pruebas.          |
+| Pruebas relacionadas | Aprobado                      | Suite HU-050 y HU-047 dentro de la ejecución focal: cuatro suites/29 pruebas aprobadas.                                               |
+| Persistencia SQL     | Aprobado con alcance limitado | `docker compose run --rm --no-deps api pnpm db:test`; `TODAS LAS PRUEBAS PASARON`, con rollback. No prueba llamada HTTP a PostgreSQL. |
+| Cobertura            | Observada                     | En ejecución focal: controladores y repositorio de pedidos al 100% en líneas; servicio 95.31% en líneas. Sin umbral configurado.      |
+| CI                   | No verificado remoto          | Se inspeccionó `.github/workflows/ci.yml`; no hay ejecución remota accesible. El formato/build local fallan.                          |
 
 ## 6. Cobertura de código
 
@@ -80,4 +80,4 @@ No se observó defecto funcional en los casos comprobados. La lectura de notific
 
 ## 10. Resultado final
 
-**APROBADA CON OBSERVACIONES.** Hay evidencia automatizada de acceso privado al estado/historial y de generación de notificación interna al tutor. La verificación de estado/aviso usa DB simulada; resta una integración real aislada. El formato global y build web impiden declarar verde el pipeline completo, aunque no son defectos funcionales de esta HU.
+**APROBADA CON OBSERVACIONES.** Hay evidencia automatizada de acceso privado al estado/historial y de generación de notificación interna al tutor. La verificación de estado/aviso usa DB simulada; resta una integración real aislada. `format:check` pasa; el fallo de build web impide declarar verde el pipeline completo y no es un defecto funcional identificado de esta HU.

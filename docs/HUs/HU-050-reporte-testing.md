@@ -14,7 +14,7 @@
 
 La suite existente de HU-050 cubre listado privado del tutor, listado vacío, detalle e historial, ausencia de ítems, aislamiento entre tutores, detalle de tienda y restricciones por administrador/pedido de otra tienda. Las consultas construyen producto desde el catálogo actual y precio desde el valor guardado por línea; no se incluye paginación ni logística conforme a las decisiones vigentes. Las pruebas API usan base simulada, no una integración HTTP→PostgreSQL.
 
-La suite workspace pasó con API 43/662, shared 18/278 y web 7/29. También pasaron DB smoke, lint y typecheck. El formato global falla por ocho archivos preexistentes; el build integral se detiene en prerender Next de `/_global-error`; API/Figma compilaron.
+La suite workspace pasó con API 43/662, shared 18/278 y web 7/29. También pasaron DB smoke, lint, typecheck y `format:check`. El build integral se detiene en prerender Next de `/_global-error`; API/Figma compilaron.
 
 ## 3. Matriz de cobertura de criterios
 
@@ -39,7 +39,7 @@ La prueba nueva HU-047 se ejecutó como regresión de la misma área de pedidos,
 
 | Control           | Resultado            | Evidencia                                                                                                                                          |
 | ----------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Formato global    | Fallido              | `docker compose run --rm --build --no-deps api pnpm format:check`; ocho advertencias preexistentes.                                                |
+| Formato global    | Aprobado             | `docker compose run --rm --build --no-deps api pnpm format:check`; todos los archivos coinciden con Prettier.                                      |
 | Lint              | Aprobado             | `docker compose run --rm --no-deps api pnpm lint`.                                                                                                 |
 | Tipado            | Aprobado             | `docker compose run --rm --no-deps api pnpm typecheck`.                                                                                            |
 | Build             | Fallido parcialmente | API/Figma compilados; Next falla prerenderizando `/_global-error` por `useContext` sobre null.                                                     |
@@ -82,4 +82,4 @@ No se observó una fuga de pedidos en los casos automatizados. La especificació
 
 ## 10. Resultado final
 
-**APROBADA CON OBSERVACIONES.** Los contratos, datos solicitados, aislamiento y casos vacíos tienen pruebas automatizadas. Falta comprobar filtros y datos con PostgreSQL real desde la API. El formato global y build web también quedan pendientes y evitan clasificar la verificación CI completa como aprobada.
+**APROBADA CON OBSERVACIONES.** Los contratos, datos solicitados, aislamiento y casos vacíos tienen pruebas automatizadas. Falta comprobar filtros y datos con PostgreSQL real desde la API. `format:check` pasa; el build web queda pendiente y evita clasificar la verificación CI completa como aprobada.

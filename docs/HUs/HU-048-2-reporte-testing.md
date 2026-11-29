@@ -14,7 +14,7 @@
 
 La consulta de pedidos de tienda prueba autorización, aislamiento por `aliado_id`, ítems y respuesta vacía. La comunicación de cancelación se prueba desde HU-049: se inserta notificación interna al administrador de la tienda y se solicita el correo del mismo destinatario; el servicio de correo se prueba por separado. No se envían avisos al aliado por los cambios ordinarios que él inicia.
 
-La suite workspace pasó con API 43 suites/662 pruebas, shared 18/278 y web 7/29. La prueba SQL pasó con rollback; lint y typecheck pasaron. `format:check` falla por ocho archivos preexistentes y el build de workspace falla en prerender Next.js `/_global-error`; API/Figma compilan.
+La suite workspace pasó con API 43 suites/662 pruebas, shared 18/278 y web 7/29. La prueba SQL pasó con rollback; lint, typecheck y `format:check` pasaron. El build de workspace falla en prerender Next.js `/_global-error`; API/Figma compilan.
 
 ## 3. Matriz de cobertura de criterios
 
@@ -37,7 +37,7 @@ Las pruebas HU-048-II y HU-049 ya existían y no se modificaron.
 
 | Control              | Resultado                     | Evidencia                                                                                                                                                     |
 | -------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Formato global       | Fallido                       | `docker compose run --rm --build --no-deps api pnpm format:check`; ocho advertencias preexistentes. La prueba nueva y los informes pasan Prettier.            |
+| Formato global       | Aprobado                      | `docker compose run --rm --build --no-deps api pnpm format:check`; todos los archivos coinciden con Prettier.                                                 |
 | Lint                 | Aprobado                      | `docker compose run --rm --no-deps api pnpm lint`.                                                                                                            |
 | Tipado               | Aprobado                      | `docker compose run --rm --no-deps api pnpm typecheck`.                                                                                                       |
 | Build                | Fallido parcialmente          | API/Figma compilados; build Next falla al prerender `/_global-error` con `useContext` sobre null.                                                             |
@@ -57,8 +57,7 @@ Cobertura focal Jest de las cuatro suites de pedidos: `pedidos.controller.ts` 10
 | ----------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | QA-048II-01 | Prueba/integración parcial | La notificación interna y la llamada SMTP se verifican con mocks; el correo no se entrega a Mailpit en la ejecución. | Observación: el canal correo está verificado por prueba unitaria, no por integración SMTP. |
 | QA-048II-02 | Integración API/DB         | El endpoint lista vía DB simulada; SQL ejecuta rollback separado.                                                    | Pendiente: integración sobre base de testing aislada.                                      |
-| QA-048II-03 | Formato                    | Ocho archivos preexistentes hacen fallar `format:check`.                                                             | Pendiente fuera del alcance de esta HU.                                                    |
-| QA-048II-04 | Build                      | Prerender Next falla para `/_global-error`.                                                                          | Pendiente de diagnóstico web/build.                                                        |
+| QA-048II-03 | Build                      | Prerender Next falla para `/_global-error`.                                                                          | Pendiente de diagnóstico web/build.                                                        |
 
 No se observó fuga de pedidos en los escenarios comprobados. La garantía de aislamiento se probó mediante autorización y filtro SQL inspeccionado, sin test HTTP→DB real.
 
@@ -82,4 +81,4 @@ No se observó fuga de pedidos en los escenarios comprobados. La garantía de ai
 
 ## 10. Resultado final
 
-**APROBADA CON OBSERVACIONES.** Los criterios funcionales tienen pruebas API/unitarias y la regla de destinatarios está comprobada. Para mayor confianza falta comprobar el flujo integrado contra una base aislada y el envío mediante Mailpit. Formato y build generales fallan por problemas no específicos de esta HU, así que la validación completa del pipeline queda pendiente.
+**APROBADA CON OBSERVACIONES.** Los criterios funcionales tienen pruebas API/unitarias y la regla de destinatarios está comprobada. Para mayor confianza falta comprobar el flujo integrado contra una base aislada y el envío mediante Mailpit. `format:check` pasa; el build general falla por un problema no específico de esta HU, así que la validación completa del pipeline queda pendiente.

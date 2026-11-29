@@ -44,18 +44,18 @@ Validaciones: administrador de tienda activa; pedido asociado a esa tienda; tran
 ### 5. Definition of Done (DoD)
 
 - [x] Endpoint autenticado cambia estado solo para pedido de la tienda administrada.
-- [ ] Transiciones aplicadas según matriz aprobada y errores de validación/conflicto siguen formato API.
+- [x] Transiciones aplicadas según matriz confirmada y errores de validación/conflicto siguen formato API.
 - [x] Estado e historial quedan en una transacción atribuida mediante `withUser`; inventario respeta trigger existente.
 - [ ] Pruebas cubren rol, propiedad, transiciones permitidas/prohibidas, concurrencia y persistencia de historial.
 - [x] OpenAPI describe contrato y errores.
 
-La matriz de transiciones aplicada y el contrato OpenAPI están documentados; permanece pendiente la aprobación explícita de negocio de la matriz. Las pruebas cubren rol, propiedad, transiciones y restricciones de historial/fecha con prueba SQL, pero no una carrera real de dos solicitudes ni integración HTTP contra PostgreSQL. Ver [reporte de testing](HU-047-reporte-testing.md).
+La matriz PENDIENTE→CONFIRMADO→DESPACHADO→ENTREGADO fue confirmada por el solicitante. Las pruebas cubren rol, propiedad, transiciones y restricciones de historial/fecha con prueba SQL, pero no una carrera real de dos solicitudes ni integración HTTP contra PostgreSQL. Ver [reporte de testing](HU-047-reporte-testing.md).
 
 ### 6. Consideraciones técnicas
 
 **Existente:** `estado_pedido`, `pedido`, `historial_estado`, `trg_pedido_historial` y `fn_pedido_estado()` en `db/migrations/0001_baseline.sql`; `DatabaseService.withUser`; `AuthGuard`, `RolesGuard`; `AliadosService.verificarAdministrador`; módulo `comercio`.
 **Implementado:** `PedidosController`, `PedidosService`, `PedidosRepository` y el esquema Zod compartido `cambiarEstadoPedidoSchema`. El servicio verifica administrador con `AliadosService.verificarAdministrador`, bloquea el pedido con `SELECT ... FOR UPDATE`, valida transición y actualiza en `DatabaseService.withUser`. PostgreSQL registra historial/actor/fecha y valida nuevamente la transición mediante el trigger existente.
-**Matriz usada por la API:** PENDIENTE→CONFIRMADO, CONFIRMADO→DESPACHADO y DESPACHADO→ENTREGADO. El trigger también acepta cancelación desde PENDIENTE/CONFIRMADO, pero esta operación API la rechaza para la tienda porque HU-049 define cancelación por tutor. Al completar un cambio ordinario se crea una notificación interna para el tutor; el aliado no recibe notificación de los cambios que inicia. La aprobación de negocio de la matriz no está documentada y queda pendiente de confirmación.
+**Matriz confirmada por el solicitante y aplicada por la API:** PENDIENTE→CONFIRMADO, CONFIRMADO→DESPACHADO y DESPACHADO→ENTREGADO. El trigger también acepta cancelación desde PENDIENTE/CONFIRMADO, pero esta operación API la rechaza para la tienda porque HU-049 define cancelación por tutor. Al completar un cambio ordinario se crea una notificación interna para el tutor; el aliado no recibe notificación de los cambios que inicia.
 No hay timestamps por transición en `pedido`; el historial ya aporta `cambiado_en`. Sin logística en el modelo.
 
 ### 7. Alcance
