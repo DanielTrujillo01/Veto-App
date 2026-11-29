@@ -14,7 +14,7 @@
 
 La suite existente cubre cancelación en PENDIENTE/CONFIRMADO, estados no cancelables, propiedad, conflicto de actualización y destinatario interno/correo. Una prueba unitaria inspecciona el contenido del correo. El smoke test SQL verifica que el trigger restituya el stock y registre estado/actor/fecha, además de impedir cancelar después de DESPACHADO.
 
-Pasaron las pruebas workspace: 43 suites/662 pruebas API, 18/278 shared y 7/29 web; también `db:test`, lint y typecheck. El formato global falla por ocho archivos preexistentes. El build workspace falla en prerender Next.js `/_global-error`; API y Figma sí compilaron. No se restableció la base de datos ni se añadieron pedidos demo.
+Pasaron las pruebas workspace: 43 suites/662 pruebas API, 18/278 shared y 7/29 web; también `db:test`, lint, typecheck y `format:check`. El build workspace falla en prerender Next.js `/_global-error`; API y Figma sí compilaron. No se restableció la base de datos ni se añadieron pedidos demo.
 
 ## 3. Matriz de cobertura de criterios
 
@@ -41,7 +41,7 @@ La prueba nueva HU-047 comprueba la regla vinculada de que una transición inici
 
 | Control           | Resultado            | Evidencia                                                                                                                              |
 | ----------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Formato global    | Fallido              | Ocho archivos preexistentes detectados por `docker compose run --rm --build --no-deps api pnpm format:check`.                          |
+| Formato global    | Aprobado             | `docker compose run --rm --build --no-deps api pnpm format:check`; todos los archivos coinciden con Prettier.                          |
 | Lint              | Aprobado             | `docker compose run --rm --no-deps api pnpm lint`.                                                                                     |
 | Tipado            | Aprobado             | `docker compose run --rm --no-deps api pnpm typecheck`.                                                                                |
 | Build             | Fallido parcialmente | Error Next en prerender `/_global-error`: `Cannot read properties of null (reading 'useContext')`; API/Figma compilan.                 |
@@ -61,7 +61,7 @@ Jest focal de cuatro HUs: `pedidos-tutor.controller.ts` y `pedidos.controller.ts
 | --------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
 | QA-049-01 | Integración         | La prueba HTTP usa DB mock; la prueba SQL del trigger corre aparte. No se prueba un rollback de API+stock bajo fallo intermedio contra PostgreSQL.                             | Observación pendiente; no se detectó incumplimiento en las pruebas ejecutadas. |
 | QA-049-02 | Integración externa | SMTP mockeado; no se ejercitó Mailpit. La especificación establece que fallo de correo no debe revertir cancelación, pero ese camino no está cubierto por la suite encontrada. | Falta prueba automatizada del manejo de fallo SMTP best effort.                |
-| QA-049-03 | Formato/build       | Formato global falla en archivos preexistentes; Next build falla en `/_global-error`.                                                                                          | Pendiente general, no se modificó lógica funcional.                            |
+| QA-049-03 | Build               | Next build falla en `/_global-error`.                                                                                                                                          | Pendiente general, no se modificó lógica funcional.                            |
 
 ## 8. Modificaciones realizadas
 
@@ -83,4 +83,4 @@ Jest focal de cuatro HUs: `pedidos-tutor.controller.ts` y `pedidos.controller.ts
 
 ## 10. Resultado final
 
-**APROBADA CON OBSERVACIONES.** Los criterios de cancelación, estados límite y destinatarios pasan pruebas y el trigger SQL de stock/historial supera los casos existentes. Falta mayor evidencia integrada para atomicidad y concurrencia reales y para el fallo SMTP best effort. El formato global y el build web impiden considerar aprobada la cadena CI completa; no se identificó defecto funcional reproducible de HU-049.
+**APROBADA CON OBSERVACIONES.** Los criterios de cancelación, estados límite y destinatarios pasan pruebas y el trigger SQL de stock/historial supera los casos existentes. Falta mayor evidencia integrada para atomicidad y concurrencia reales y para el fallo SMTP best effort. `format:check` pasa; el build web impide considerar aprobada la cadena CI completa. No se identificó defecto funcional reproducible de HU-049.
