@@ -4,6 +4,7 @@ import { AliadosModule } from '../src/modules/aliados/aliados.module';
 import { ClinicaModule } from '../src/modules/clinica/clinica.module';
 import { ConsultasRepository } from '../src/modules/clinica/consultas.repository';
 import { ConsultasService } from '../src/modules/clinica/consultas.service';
+import type { BloqueosService } from '../src/modules/servicios/bloqueos.service';
 import { IdentidadModule } from '../src/modules/identidad/identidad.module';
 import { hashContrasena } from '../src/modules/identidad/seguridad';
 import type { Consultor, DatabaseService } from '../src/database/database.service';
@@ -543,6 +544,7 @@ describe('ConsultasService.exigirPropia (para HU-037 y HU-042)', () => {
         db as DatabaseService,
         new ConsultasRepository(),
         new CitasService(),
+        {} as BloqueosService,
       ),
     };
   }

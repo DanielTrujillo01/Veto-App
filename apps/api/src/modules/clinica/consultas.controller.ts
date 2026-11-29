@@ -17,6 +17,7 @@ import {
   crearConsultaSchema,
   agregarFotoConsultaSchema,
   listarConsultasSchema,
+  programarControlSchema,
   registrarAnamnesisSchema,
   registrarPlanClinicoSchema,
 } from '@veto/shared';
@@ -105,6 +106,61 @@ export class ConsultasController {
   })
   listarFotos(@Req() request: RequestVeterinario, @Param('id', new ParseUUIDPipe()) id: string) {
     return this.consultas.listarFotos(request.veterinario.id, id);
+  }
+
+  @Post(':id/controles')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Programar un control de seguimiento (HU-041)',
+    description:
+      'Recibe { fechaControl } con zona horaria. El control dura una hora y reserva ese intervalo ' +
+      'del veterinario para que no se pueda reservar ningún servicio en ese horario.',
+  })
+  programarControl(
+    @Req() request: RequestVeterinario,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: unknown,
+  ) {
+    return this.consultas.programarControl(
+      request.usuario.id,
+      request.veterinario.id,
+      id,
+      validar(programarControlSchema, body),
+    );
+  }
+
+  @Get(':id/controles')
+  @ApiOperation({
+    summary: 'Consultar los controles de seguimiento de una consulta (HU-041)',
+    description: 'Solo el veterinario responsable puede ver sus controles programados.',
+  })
+  listarControles(
+    @Req() request: RequestVeterinario,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.consultas.listarControles(request.veterinario.id, id);
+  }
+
+  @Put(':id/controles/:controlId')
+  @ApiOperation({
+    summary: 'Cambiar la fecha de un control de seguimiento (HU-041)',
+    description:
+      'Recibe { fechaControl } con zona horaria. El control conserva una duración de una hora ' +
+      'y el nuevo horario debe estar disponible para el veterinario.',
+  })
+  actualizarControl(
+    @Req() request: RequestVeterinario,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('controlId', new ParseUUIDPipe()) controlId: string,
+    @Body() body: unknown,
+  ) {
+    return this.consultas.actualizarControl(
+      request.usuario.id,
+      request.veterinario.id,
+      id,
+      controlId,
+      validar(programarControlSchema, body),
+    );
   }
 
   @Put(':id/anamnesis')

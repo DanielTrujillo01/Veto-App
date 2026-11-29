@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { QueryResultRow } from 'pg';
 import type {
   AgregarFotoConsulta,
+  ControlSeguimiento,
   ConsultaDetalle,
   ConsultaResumen,
   CrearConsulta,
@@ -125,6 +126,104 @@ const COLUMNAS = `id, cita_id, cita_inicio, cita_fin, servicio, mascota_id, masc
  */
 @Injectable()
 export class ConsultasRepository {
+  async datosParaControl(
+    db: Consultor,
+    consultaId: string,
+    veterinarioId: string,
+  ): Promise<{ aliadoId: string; mascotaId: string; estado: EstadoConsulta } | null> {
+    const resultado = await db.query<{
+      aliado_id: string;
+      mascota_id: string;
+      estado: EstadoConsulta;
+    }>(
+      `SELECT c.aliado_id, q.mascota_id, q.estado
+         FROM consulta q
+         JOIN cita c ON c.id = q.cita_id
+        WHERE q.id = $1 AND q.veterinario_id = $2`,
+      [consultaId, veterinarioId],
+    );
+    const fila = resultado.rows[0];
+    return fila
+      ? { aliadoId: fila.aliado_id, mascotaId: fila.mascota_id, estado: fila.estado }
+      : null;
+  }
+
+  async insertarControl(
+    db: Consultor,
+    consultaId: string,
+    bloqueoId: string,
+    existente?: { id: string; creadoEn: Date | string },
+  ): Promise<string> {
+    const resultado = existente
+      ? await db.query<{ id: string }>(
+          `INSERT INTO consulta_control (id, consulta_id, bloqueo_id, creado_en, actualizado_en)
+           VALUES ($1, $2, $3, $4, now()) RETURNING id`,
+          [existente.id, consultaId, bloqueoId, existente.creadoEn],
+        )
+      : await db.query<{ id: string }>(
+          `INSERT INTO consulta_control (consulta_id, bloqueo_id)
+           VALUES ($1, $2) RETURNING id`,
+          [consultaId, bloqueoId],
+        );
+    return resultado.rows[0].id;
+  }
+
+  async borrarControl(
+    db: Consultor,
+    consultaId: string,
+    veterinarioId: string,
+    controlId: string,
+  ): Promise<{ id: string; bloqueoId: string; creadoEn: Date | string } | null> {
+    const resultado = await db.query<{
+      id: string;
+      bloqueo_id: string;
+      creado_en: Date | string;
+    }>(
+      `DELETE FROM consulta_control cc
+        USING consulta q
+        WHERE cc.id = $1 AND cc.consulta_id = $2
+          AND q.id = cc.consulta_id AND q.veterinario_id = $3
+        RETURNING cc.id, cc.bloqueo_id, cc.creado_en`,
+      [controlId, consultaId, veterinarioId],
+    );
+    const fila = resultado.rows[0];
+    return fila ? { id: fila.id, bloqueoId: fila.bloqueo_id, creadoEn: fila.creado_en } : null;
+  }
+
+  async listarControles(
+    db: Consultor,
+    consultaId: string,
+    veterinarioId: string,
+  ): Promise<ControlSeguimiento[]> {
+    const resultado = await db.query<{
+      id: string;
+      consulta_id: string;
+      mascota_id: string;
+      inicio: Date | string;
+      fin: Date | string;
+      creado_en: Date | string;
+      actualizado_en: Date | string;
+    }>(
+      `SELECT cc.id, cc.consulta_id, q.mascota_id, b.inicio, b.fin,
+              cc.creado_en, cc.actualizado_en
+         FROM consulta_control cc
+         JOIN consulta q ON q.id = cc.consulta_id
+         JOIN bloqueo_agenda b ON b.id = cc.bloqueo_id
+        WHERE cc.consulta_id = $1 AND q.veterinario_id = $2
+        ORDER BY b.inicio, cc.id`,
+      [consultaId, veterinarioId],
+    );
+    return resultado.rows.map((fila) => ({
+      id: fila.id,
+      consultaId: fila.consulta_id,
+      mascotaId: fila.mascota_id,
+      fechaControl: aTexto(fila.inicio),
+      fin: aTexto(fila.fin),
+      creadoEn: aTexto(fila.creado_en),
+      actualizadoEn: aTexto(fila.actualizado_en),
+    }));
+  }
+
   async agregarFoto(
     db: Consultor,
     consultaId: string,

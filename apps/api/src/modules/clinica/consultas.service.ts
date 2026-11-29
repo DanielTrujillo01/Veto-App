@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -6,17 +7,20 @@ import {
 } from '@nestjs/common';
 import type {
   AgregarFotoConsulta,
+  ControlSeguimiento,
   CrearConsulta,
   ConsultaDetalle,
   FotoConsulta,
   ListarConsultas,
   PaginaConsultas,
+  ProgramarControl,
   RegistrarAnamnesis,
   RegistrarPlanClinico,
 } from '@veto/shared';
 import { DatabaseService, type Consultor } from '../../database/database.service';
 import { esErrorPg, PG } from '../../common/validacion';
 import { CitasService } from '../citas/citas.service';
+import { BloqueosService } from '../servicios/bloqueos.service';
 import { ConsultasRepository } from './consultas.repository';
 
 const NO_ENCONTRADA = 'La consulta no existe o no está asignada a ti';
@@ -27,6 +31,7 @@ export class ConsultasService {
     private readonly db: DatabaseService,
     private readonly repo: ConsultasRepository,
     private readonly citas: CitasService,
+    private readonly bloqueos: BloqueosService,
   ) {}
 
   /** HU-014: las consultas del veterinario (solo las suyas), de la más reciente a la más antigua. */
@@ -71,6 +76,107 @@ export class ConsultasService {
   async listarFotos(veterinarioId: string, consultaId: string): Promise<FotoConsulta[]> {
     await this.exigirPropia(this.db, veterinarioId, consultaId);
     return this.repo.listarFotos(this.db, consultaId, veterinarioId);
+  }
+
+  /** HU-041: agenda un control de una hora y bloquea el mismo intervalo del calendario. */
+  async programarControl(
+    usuarioId: string,
+    veterinarioId: string,
+    consultaId: string,
+    datos: ProgramarControl,
+  ): Promise<ControlSeguimiento> {
+    return this.db.withUser(usuarioId, async (client) => {
+      const consulta = await this.datosConsultaAbierta(client, veterinarioId, consultaId);
+      const intervalo = this.intervaloControl(datos);
+      const bloqueo = await this.bloqueos.crearBloqueoControl(
+        client,
+        consulta.aliadoId,
+        veterinarioId,
+        intervalo.inicio,
+        intervalo.fin,
+      );
+      const controlId = await this.repo.insertarControl(client, consultaId, bloqueo.id);
+      return this.controlGuardado(client, consultaId, veterinarioId, controlId);
+    });
+  }
+
+  /** HU-041: lista los controles ligados a una consulta propia. */
+  async listarControles(veterinarioId: string, consultaId: string): Promise<ControlSeguimiento[]> {
+    await this.exigirPropia(this.db, veterinarioId, consultaId);
+    return this.repo.listarControles(this.db, consultaId, veterinarioId);
+  }
+
+  /** HU-041: mueve un control y su bloqueo de agenda dentro de una sola transacción. */
+  async actualizarControl(
+    usuarioId: string,
+    veterinarioId: string,
+    consultaId: string,
+    controlId: string,
+    datos: ProgramarControl,
+  ): Promise<ControlSeguimiento> {
+    return this.db.withUser(usuarioId, async (client) => {
+      const consulta = await this.datosConsultaAbierta(client, veterinarioId, consultaId);
+      const intervalo = this.intervaloControl(datos);
+      const anterior = await this.repo.borrarControl(client, consultaId, veterinarioId, controlId);
+      if (!anterior) throw new NotFoundException('El control no existe en esta consulta');
+
+      await this.bloqueos.eliminarBloqueoControl(
+        client,
+        consulta.aliadoId,
+        veterinarioId,
+        anterior.bloqueoId,
+      );
+      const bloqueo = await this.bloqueos.crearBloqueoControl(
+        client,
+        consulta.aliadoId,
+        veterinarioId,
+        intervalo.inicio,
+        intervalo.fin,
+      );
+      await this.repo.insertarControl(client, consultaId, bloqueo.id, {
+        id: anterior.id,
+        creadoEn: anterior.creadoEn,
+      });
+      return this.controlGuardado(client, consultaId, veterinarioId, controlId);
+    });
+  }
+
+  private async datosConsultaAbierta(client: Consultor, veterinarioId: string, consultaId: string) {
+    const consulta = await this.repo.datosParaControl(client, consultaId, veterinarioId);
+    if (!consulta) throw new NotFoundException(NO_ENCONTRADA);
+    if (consulta.estado !== 'ABIERTA') {
+      throw new ConflictException(
+        'No se pueden programar o mover controles en una consulta cerrada',
+      );
+    }
+    return consulta;
+  }
+
+  private intervaloControl(datos: ProgramarControl): { inicio: string; fin: string } {
+    const inicioMs = Date.parse(datos.fechaControl);
+    if (!Number.isFinite(inicioMs) || inicioMs <= Date.now()) {
+      throw new BadRequestException({
+        message: 'Revisa la fecha del control',
+        errores: { fechaControl: 'El control debe programarse para una fecha y hora futuras' },
+      });
+    }
+    return {
+      inicio: new Date(inicioMs).toISOString(),
+      fin: new Date(inicioMs + 60 * 60 * 1_000).toISOString(),
+    };
+  }
+
+  private async controlGuardado(
+    client: Consultor,
+    consultaId: string,
+    veterinarioId: string,
+    controlId: string,
+  ): Promise<ControlSeguimiento> {
+    const control = (await this.repo.listarControles(client, consultaId, veterinarioId)).find(
+      (item) => item.id === controlId,
+    );
+    if (!control) throw new NotFoundException('No se pudo recuperar el control guardado');
+    return control;
   }
 
   async crear(

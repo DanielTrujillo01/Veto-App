@@ -76,6 +76,16 @@ export type FotoConsulta = {
   url: string;
 };
 
+export type ControlSeguimiento = {
+  id: string;
+  consultaId: string;
+  mascotaId: string;
+  fechaControl: string;
+  fin: string;
+  creadoEn: string;
+  actualizadoEn: string;
+};
+
 const textoOpcional = (max: number) => z.string().trim().max(max).nullable().optional();
 const decimalOpcional = (max: number) =>
   z
@@ -148,6 +158,17 @@ export const agregarFotoConsultaSchema = z
   })
   .strict();
 export type AgregarFotoConsulta = z.infer<typeof agregarFotoConsultaSchema>;
+
+/** HU-041: fecha y hora futura del control, con zona explícita; el control dura una hora. */
+export const programarControlSchema = z
+  .object({
+    fechaControl: z.iso.datetime({
+      offset: true,
+      error: 'Usa fecha y hora con zona horaria, por ejemplo 2026-12-24T08:00:00-05:00',
+    }),
+  })
+  .strict();
+export type ProgramarControl = z.infer<typeof programarControlSchema>;
 
 export const crearConsultaSchema = datosConsultaSchema.extend({
   citaId: z.uuid('La cita debe ser un UUID válido'),
