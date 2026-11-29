@@ -230,4 +230,131 @@ export class ReservaService {
     if (!detalle) throw new NotFoundException('La cita no existe');
     return detalle;
   }
+
+  async cancelar(tutorId: string, citaId: string) {
+    return this.db.withUser(tutorId, async (client) => {
+      const cancelada = await this.citas.cancelarCitaDelTutor(client, tutorId, citaId);
+
+      if (!cancelada) {
+        throw new NotFoundException(
+          'La cita no existe, no pertenece al tutor o ya no se puede cancelar',
+        );
+      }
+
+      return { mensaje: 'Cita cancelada correctamente' };
+    });
+  }
+
+  async reprogramar(
+    tutorId: string,
+    citaId: string,
+    datos: { inicio: string },
+  ): Promise<CitaDetalle> {
+    return this.db.withUser(tutorId, async (client) => {
+      // 1. Obtener y bloquear la cita original
+      const cita = await this.citas.obtenerParaReprogramar(client, tutorId, citaId);
+
+      if (!cita) {
+        throw new NotFoundException('La cita no existe o ya no se puede reprogramar');
+      }
+
+      // 2. Validar que la fecha recibida sea válida
+      const inicio = new Date(datos.inicio);
+
+      if (Number.isNaN(inicio.getTime())) {
+        throw new BadRequestException('La fecha de inicio no es válida');
+      }
+
+
+      const servicio = await this.servicios.buscarDisponibleParaReservar(client, cita.servicioId);
+
+      if (!servicio) {
+        throw errorDeHorario('NO_DISPONIBLE');
+      }
+
+
+      const [veterinario] = await this.veterinarios.paraReservar(
+        client,
+        cita.aliadoId,
+        cita.veterinarioId,
+      );
+
+      if (!veterinario) {
+        throw errorDeHorario('NO_DISPONIBLE');
+      }
+
+
+      const fin = new Date(inicio.getTime() + servicio.duracionMin * MS_MINUTO);
+
+      const razon = await this.disponibilidad.razonNoDisponible(client, {
+        aliadoId: cita.aliadoId,
+        veterinarioId: veterinario.id,
+        duracionMin: servicio.duracionMin,
+        inicio,
+        excluirCitaId: citaId,
+      });
+
+      if (razon) {
+        throw errorDeHorario(razon);
+      }
+
+
+      const igual = await this.citas.buscarVigenteIgual(client, {
+        tutorId,
+        mascotaId: cita.mascotaId,
+        servicioId: cita.servicioId,
+        inicio: inicio.toISOString(),
+        excluirCitaId: citaId,
+      });
+
+      if (igual && igual !== citaId) {
+        throw conflictoDeReserva(
+          'DUPLICADA',
+          'Ya tienes una cita para esta mascota en ese horario',
+          { citaId: igual },
+        );
+      }
+
+
+      try {
+        const actualizada = await this.citas.reprogramarCitaDelTutor(client, {
+          tutorId,
+          citaId,
+          inicio: inicio.toISOString(),
+          fin: fin.toISOString(),
+        });
+
+        if (!actualizada) {
+          throw new NotFoundException('No fue posible reprogramar la cita');
+        }
+      } catch (error) {
+
+        if (esErrorPg(error, PG.EXCLUSION)) {
+          throw errorDeHorario('OCUPADO');
+        }
+
+        if (esErrorPg(error, PG.UNICO)) {
+          throw conflictoDeReserva(
+            'DUPLICADA',
+            'Ya tienes una cita para esta mascota en ese horario',
+          );
+        }
+
+        if (esErrorPg(error, PG.CHECK)) {
+          throw errorDeHorario('NO_DISPONIBLE', (error as Error).message);
+        }
+
+        throw error;
+      }
+
+
+      const actualizada = await this.citas.detalle(client, citaId);
+
+      if (!actualizada) {
+        throw new Error('La cita reprogramada no se pudo consultar');
+      }
+
+      return actualizada;
+    });
+  }
 }

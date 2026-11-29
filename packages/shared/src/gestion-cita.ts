@@ -54,6 +54,18 @@ export type CitaActualizada = CitaDetalle & {
   actualizadoPor: string;
 };
 
+/**
+ * HU-034: un tutor mueve su cita a otro espacio del calendario. El servicio y la mascota no
+ * cambian; la API calcula el fin con la duración vigente del servicio.
+ */
+export const reprogramarCitaTutorSchema = z.object({
+  inicio: z.iso.datetime({
+    offset: true,
+    error: 'Usa fecha y hora con zona horaria, por ejemplo 2026-12-24T08:00:00-05:00',
+  }),
+});
+export type ReprogramarCitaTutor = z.infer<typeof reprogramarCitaTutorSchema>;
+
 /** Un cambio de estado de una cita, tal como queda en `historial_estado`. */
 export type CambioDeEstado = {
   estadoAnterior: EstadoCita | null;
@@ -64,3 +76,19 @@ export type CambioDeEstado = {
   /** Observación o motivo del cambio. Solo la ve el aliado; para el tutor es `null`. */
   observacion: string | null;
 };
+
+export const listarAgendaCitasSchema = z.object({
+  estado: z
+    .enum([
+        'PENDIENTE',
+        'AGENDADA',
+        'FINALIZADA',
+        'NO_ASISTIO',
+        'CANCELADA',
+    ])
+    .nullable()
+    .optional()
+    .transform((value) => value ?? null),
+
+  limite: z.coerce.number().int().positive().max(100).default(50),
+});
