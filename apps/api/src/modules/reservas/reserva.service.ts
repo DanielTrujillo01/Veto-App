@@ -265,13 +265,11 @@ export class ReservaService {
         throw new BadRequestException('La fecha de inicio no es válida');
       }
 
-
       const servicio = await this.servicios.buscarDisponibleParaReservar(client, cita.servicioId);
 
       if (!servicio) {
         throw errorDeHorario('NO_DISPONIBLE');
       }
-
 
       const [veterinario] = await this.veterinarios.paraReservar(
         client,
@@ -282,7 +280,6 @@ export class ReservaService {
       if (!veterinario) {
         throw errorDeHorario('NO_DISPONIBLE');
       }
-
 
       const fin = new Date(inicio.getTime() + servicio.duracionMin * MS_MINUTO);
 
@@ -297,7 +294,6 @@ export class ReservaService {
       if (razon) {
         throw errorDeHorario(razon);
       }
-
 
       const igual = await this.citas.buscarVigenteIgual(client, {
         tutorId,
@@ -315,7 +311,6 @@ export class ReservaService {
         );
       }
 
-
       try {
         const actualizada = await this.citas.reprogramarCitaDelTutor(client, {
           tutorId,
@@ -328,7 +323,6 @@ export class ReservaService {
           throw new NotFoundException('No fue posible reprogramar la cita');
         }
       } catch (error) {
-
         if (esErrorPg(error, PG.EXCLUSION)) {
           throw errorDeHorario('OCUPADO');
         }
@@ -346,7 +340,6 @@ export class ReservaService {
 
         throw error;
       }
-
 
       const actualizada = await this.citas.detalle(client, citaId);
 

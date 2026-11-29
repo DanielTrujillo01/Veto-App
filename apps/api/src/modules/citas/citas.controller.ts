@@ -1,10 +1,4 @@
-import {
-  Controller,
-  Get,
-  UseGuards,
-  Req,
-  Query,
-} from '@nestjs/common';
+import { Controller, Get, UseGuards, Req, Query } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AuthGuard, type RequestAutenticada } from '../identidad/auth.guard';
 import { Roles, RolesGuard } from '../identidad/roles.guard';
@@ -56,18 +50,11 @@ export class CitasController {
   })
   @ApiQuery({ name: 'estado', required: false })
   @ApiQuery({ name: 'limite', required: false, type: Number })
-  agenda(
-    @Req() request: RequestAutenticada,
-    @Query() query: unknown,
-  ) {
+  agenda(@Req() request: RequestAutenticada, @Query() query: unknown) {
     const filtros = validar(listarAgendaCitasSchema, query);
 
     return this.database.withUser(request.usuario.id, async (client) => {
-      return this.citas.agendaPara(
-        client,
-        request.usuario.id,
-        filtros,
-      );
+      return this.citas.agendaPara(client, request.usuario.id, filtros);
     });
   }
 }

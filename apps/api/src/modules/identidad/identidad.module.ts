@@ -1,4 +1,4 @@
-import { Module,forwardRef} from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { CitasModule } from '../citas/citas.module';
 import { AuthGuard } from './auth.guard';
 import { CorreoService } from './correo.service';

@@ -79,13 +79,7 @@ export type CambioDeEstado = {
 
 export const listarAgendaCitasSchema = z.object({
   estado: z
-    .enum([
-        'PENDIENTE',
-        'AGENDADA',
-        'FINALIZADA',
-        'NO_ASISTIO',
-        'CANCELADA',
-    ])
+    .enum(['PENDIENTE', 'AGENDADA', 'FINALIZADA', 'NO_ASISTIO', 'CANCELADA'])
     .nullable()
     .optional()
     .transform((value) => value ?? null),

@@ -86,7 +86,13 @@ export class DisponibilidadService {
    */
   async razonNoDisponible(
     client: Consultor,
-    p: { aliadoId: string; veterinarioId: string; duracionMin: number; inicio: Date; excluirCitaId?: string;},
+    p: {
+      aliadoId: string;
+      veterinarioId: string;
+      duracionMin: number;
+      inicio: Date;
+      excluirCitaId?: string;
+    },
   ): Promise<RazonHorarioNoDisponible | null> {
     if (p.inicio.getTime() <= Date.now()) return 'PASADO';
 
@@ -100,7 +106,13 @@ export class DisponibilidadService {
       desde,
       hasta,
       duracionMin: p.duracionMin,
-      ocupados: await this.citas.ocupadosEntre(client, [p.veterinarioId], desde, hasta, p.excluirCitaId,),
+      ocupados: await this.citas.ocupadosEntre(
+        client,
+        [p.veterinarioId],
+        desde,
+        hasta,
+        p.excluirCitaId,
+      ),
     });
     if (libres.some((e) => Date.parse(e.inicio) === p.inicio.getTime())) return null;
 

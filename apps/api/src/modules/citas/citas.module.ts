@@ -1,4 +1,4 @@
-import { Module, forwardRef  } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { CitasService } from './citas.service';
 import { CitasController } from './citas.controller';
 import { IdentidadModule } from '../identidad/identidad.module';
@@ -14,7 +14,7 @@ import { IdentidadModule } from '../identidad/identidad.module';
  */
 @Module({
   imports: [forwardRef(() => IdentidadModule)],
-  controllers:[CitasController],
+  controllers: [CitasController],
   providers: [CitasService],
   exports: [CitasService],
 })
