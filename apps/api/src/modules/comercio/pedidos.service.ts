@@ -9,6 +9,8 @@ import type {
   CambiarEstadoPedido,
   EstadoPedido,
   EstadoPedidoTutor,
+  PedidoDetalle,
+  PedidoListado,
   PedidoListadoTienda,
   TipoAliado,
 } from '@veto/shared';
@@ -45,6 +47,25 @@ export class PedidosService {
     return this.db.withUser(usuarioId, async (client) => {
       await this.aliados.verificarAdministrador(client, usuarioId, aliadoId, TIENDAS);
       return this.repo.listarDeTienda(client, aliadoId);
+    });
+  }
+
+  async listarParaTutor(usuarioId: string): Promise<PedidoListado[]> {
+    return this.db.withUser(usuarioId, (client) => this.repo.listarDelTutor(client, usuarioId));
+  }
+
+  async consultarParaTienda(
+    usuarioId: string,
+    aliadoId: string,
+    pedidoId: string,
+  ): Promise<PedidoDetalle> {
+    return this.db.withUser(usuarioId, async (client) => {
+      await this.aliados.verificarAdministrador(client, usuarioId, aliadoId, TIENDAS);
+      const pedido = await this.repo.detalleParaTienda(client, pedidoId, aliadoId);
+      if (!pedido) {
+        throw new NotFoundException('El pedido no existe o no pertenece a esta tienda');
+      }
+      return pedido;
     });
   }
 

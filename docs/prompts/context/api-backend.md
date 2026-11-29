@@ -292,14 +292,17 @@ El catálogo conserva la lectura desde `v_catalogo_adopcion`, que restringe a pu
 
 Los filtros conservan disponibilidad actual (`activo`, moderación `PUBLICADO`, aliado `ACTIVO`) y fotos publicadas. `nombre` solo consulta `producto.nombre`; un texto vacío normalizado se omite. Las entradas inválidas devuelven `400`.
 
-### Pedidos de tienda (HU-048-II)
+### Pedidos (HU-048-II, HU-049 y HU-050)
 
-| Método y ruta                              | Acceso                                              | Entrada y respuesta                                                                                                                             |
-| ------------------------------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/aliados/:aliadoId/pedidos`       | ALIADO autenticado que administra una tienda activa | Lista pedidos de esa tienda con estado, fecha de creación e ítems (producto, precio unitario al comprar y cantidad); sin pedidos devuelve `[]`. |
-| `PATCH /api/pedidos/:pedidoId/cancelacion` | TUTOR autenticado                                   | Cancela un pedido propio en estado `PENDIENTE` o `CONFIRMADO`; devuelve `{ id, estado: "CANCELADO" }`.                                          |
+| Método y ruta                                  | Acceso                                              | Entrada y respuesta                                                                                                                             |
+| ---------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/pedidos`                             | TUTOR autenticado                                   | Lista pedidos propios con estado, fecha e ítems; nombre actual del producto y precio unitario guardado al comprar. Sin pedidos devuelve `[]`.   |
+| `GET /api/pedidos/:pedidoId`                   | TUTOR autenticado                                   | Devuelve detalle e historial del pedido propio; incluye estado, total, fecha e ítems.                                                           |
+| `GET /api/aliados/:aliadoId/pedidos`           | ALIADO autenticado que administra una tienda activa | Lista pedidos de esa tienda con estado, fecha de creación e ítems (producto, precio unitario al comprar y cantidad); sin pedidos devuelve `[]`. |
+| `GET /api/aliados/:aliadoId/pedidos/:pedidoId` | ALIADO autenticado que administra una tienda activa | Devuelve detalle de un pedido asociado a la tienda con estado, total, fecha e ítems.                                                            |
+| `PATCH /api/pedidos/:pedidoId/cancelacion`     | TUTOR autenticado                                   | Cancela un pedido propio en estado `PENDIENTE` o `CONFIRMADO`; devuelve `{ id, estado: "CANCELADO" }`.                                          |
 
-El listado no acepta paginación ni filtros. La cancelación bloquea el pedido y actualiza el estado dentro de una transacción; la base repone el stock y registra historial/actor. El tutor recibe `404` si el pedido no existe o no le pertenece; recibe `409` en estados no cancelables, con `estadoActual` y `causa`. La tienda recibe notificación interna y correo después de cancelar; si falla el SMTP, la cancelación se conserva y el fallo queda registrado. El tutor iniciador no recibe aviso de su propio cambio, según la regla funcional confirmada.
+Los listados de tutor y tienda no aceptan paginación ni filtros y ordenan por fecha de creación descendente. Las lecturas filtran por `tutor_id` o `aliado_id` para ocultar pedidos ajenos; los ítems usan el nombre vigente de `producto.nombre` y el precio histórico de `pedido_item.precio_unitario`. El detalle del tutor conserva el historial de estados. La cancelación bloquea el pedido y actualiza el estado dentro de una transacción; la base repone el stock y registra historial/actor. El tutor recibe `404` si el pedido no existe o no le pertenece; recibe `409` en estados no cancelables, con `estadoActual` y `causa`. La tienda recibe notificación interna y correo después de cancelar; si falla el SMTP, la cancelación se conserva y el fallo queda registrado. El tutor iniciador no recibe aviso de su propio cambio, según la regla funcional confirmada.
 
 ### Búsqueda general por palabra clave (HU-025)
 
