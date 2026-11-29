@@ -286,6 +286,11 @@ BEGIN
 
     UPDATE pedido SET estado = 'CANCELADO' WHERE id = ped;
     PERFORM pg_temp.debe_pasar('cancelar antes del despacho devuelve el stock (→ 5)', (SELECT stock FROM producto WHERE id = prod) = 5);
+    PERFORM pg_temp.debe_pasar('la cancelación registra estado, actor y fecha en el historial',
+        EXISTS (SELECT 1 FROM historial_estado
+                 WHERE entidad = 'pedido' AND entidad_id = ped
+                   AND estado_anterior = 'PENDIENTE' AND estado_nuevo = 'CANCELADO'
+                   AND cambiado_por = u_tutor AND cambiado_en IS NOT NULL));
     PERFORM pg_temp.debe_fallar('un pedido cancelado no se reactiva',
         format($q$UPDATE pedido SET estado='CONFIRMADO' WHERE id=%L$q$, ped), '23514');
 

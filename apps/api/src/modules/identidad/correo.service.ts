@@ -66,4 +66,29 @@ export class CorreoService {
       ].join('\n'),
     });
   }
+
+  async enviarAvisoPedidoCancelado(
+    correo: string,
+    nombre: string,
+    pedidoId: string,
+    tienda: string,
+  ): Promise<void> {
+    if (!this.disponible || !this.transporte || !this.env.SMTP_FROM) {
+      throw new ServiceUnavailableException('El envío de correos todavía no está configurado.');
+    }
+
+    await this.transporte.sendMail({
+      from: this.env.SMTP_FROM,
+      to: correo,
+      subject: 'Pedido cancelado en Veto',
+      text: [
+        `Hola${nombre ? ` ${nombre}` : ''},`,
+        '',
+        `Te informamos que el pedido ${pedidoId} de ${tienda} fue cancelado por el tutor.`,
+        'Puedes consultar el estado actualizado en Veto.',
+        '',
+        'Equipo Veto',
+      ].join('\n'),
+    });
+  }
 }

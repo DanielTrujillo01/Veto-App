@@ -16,6 +16,13 @@ interface PedidoBloqueado extends PedidoConEstado {
   tutor_id: string;
 }
 
+export interface PedidoParaCancelar extends PedidoConEstado {
+  tienda_usuario_id: string;
+  tienda_usuario_nombre: string;
+  tienda_usuario_correo: string;
+  tienda_nombre: string;
+}
+
 interface HistorialPedidoRow extends QueryResultRow {
   historial_id: string | null;
   estado_anterior: EstadoPedido | null;
@@ -34,6 +41,40 @@ interface PedidoListadoRow extends QueryResultRow {
 /** Consultas de pedidos dentro de la transacción del caso de uso. */
 @Injectable()
 export class PedidosRepository {
+  async bloquearParaCancelacion(
+    client: PoolClient,
+    pedidoId: string,
+    tutorId: string,
+  ): Promise<PedidoParaCancelar | null> {
+    const r = await client.query<PedidoParaCancelar>(
+      `SELECT p.id, p.estado,
+              u.id AS tienda_usuario_id, u.nombre AS tienda_usuario_nombre,
+              u.correo AS tienda_usuario_correo, a.nombre AS tienda_nombre
+         FROM pedido p
+         JOIN aliado a ON a.id = p.aliado_id
+         JOIN usuario u ON u.id = a.usuario_id
+        WHERE p.id = $1 AND p.tutor_id = $2
+        FOR UPDATE OF p`,
+      [pedidoId, tutorId],
+    );
+    return r.rows[0] ?? null;
+  }
+
+  async cancelarPedido(
+    client: PoolClient,
+    pedidoId: string,
+    tutorId: string,
+  ): Promise<PedidoConEstado | null> {
+    const r = await client.query<PedidoConEstado>(
+      `UPDATE pedido
+          SET estado = 'CANCELADO'
+        WHERE id = $1 AND tutor_id = $2 AND estado IN ('PENDIENTE', 'CONFIRMADO')
+       RETURNING id, estado`,
+      [pedidoId, tutorId],
+    );
+    return r.rows[0] ?? null;
+  }
+
   async listarDeTienda(client: PoolClient, aliadoId: string): Promise<PedidoListadoTienda[]> {
     const r = await client.query<PedidoListadoRow>(
       `SELECT d.id, d.estado, d.creado_en,

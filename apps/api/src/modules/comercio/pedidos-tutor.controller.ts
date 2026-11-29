@@ -1,4 +1,4 @@
-import { Controller, Get, Param, ParseUUIDPipe, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Patch, Req, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AuthGuard, type RequestAutenticada } from '../identidad/auth.guard';
 import { Roles, RolesGuard } from '../identidad/roles.guard';
@@ -29,5 +29,28 @@ export class PedidosTutorController {
     @Param('pedidoId', new ParseUUIDPipe()) pedidoId: string,
   ) {
     return this.pedidos.consultarParaTutor(request.usuario.id, pedidoId);
+  }
+
+  @Patch(':pedidoId/cancelacion')
+  @ApiOperation({
+    summary: 'Cancelar un pedido propio antes del despacho (HU-049)',
+    description:
+      'Solo permite cancelar pedidos PENDIENTE o CONFIRMADO. La base de datos registra el historial y repone el inventario en la misma transacción.',
+  })
+  @ApiResponse({ status: 200, description: 'El pedido quedó CANCELADO.' })
+  @ApiResponse({ status: 400, description: 'El identificador del pedido no es un UUID válido.' })
+  @ApiResponse({ status: 401, description: 'Se requiere una sesión autenticada.' })
+  @ApiResponse({ status: 403, description: 'La cuenta no tiene el rol Tutor.' })
+  @ApiResponse({ status: 404, description: 'El pedido no existe o no pertenece al tutor.' })
+  @ApiResponse({
+    status: 409,
+    description: 'El pedido no es cancelable; la respuesta incluye estado actual y causa.',
+  })
+  @ApiResponse({ status: 500, description: 'Error interno al cancelar el pedido.' })
+  cancelar(
+    @Req() request: RequestAutenticada,
+    @Param('pedidoId', new ParseUUIDPipe()) pedidoId: string,
+  ) {
+    return this.pedidos.cancelarParaTutor(request.usuario.id, pedidoId);
   }
 }
