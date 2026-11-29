@@ -4,6 +4,8 @@ import type {
   CambioEstadoPedido,
   EstadoPedido,
   ItemPedidoTienda,
+  PedidoDetalle,
+  PedidoListado,
   PedidoListadoTienda,
 } from '@veto/shared';
 
@@ -34,6 +36,14 @@ interface HistorialPedidoRow extends QueryResultRow {
 interface PedidoListadoRow extends QueryResultRow {
   id: string;
   estado: EstadoPedido;
+  creado_en: Date | string;
+  items: ItemPedidoTienda[];
+}
+
+interface PedidoDetalleRow extends QueryResultRow {
+  id: string;
+  estado: EstadoPedido;
+  total: number | string;
   creado_en: Date | string;
   items: ItemPedidoTienda[];
 }
@@ -75,7 +85,27 @@ export class PedidosRepository {
     return r.rows[0] ?? null;
   }
 
+  async listarDelTutor(client: PoolClient, tutorId: string): Promise<PedidoListado[]> {
+    return this.listarPorPropietario(client, 'd.tutor_id', tutorId);
+  }
+
   async listarDeTienda(client: PoolClient, aliadoId: string): Promise<PedidoListadoTienda[]> {
+    return this.listarPorPropietario(client, 'd.aliado_id', aliadoId);
+  }
+
+  async detalleParaTienda(
+    client: PoolClient,
+    pedidoId: string,
+    aliadoId: string,
+  ): Promise<PedidoDetalle | null> {
+    return this.detallePorPropietario(client, pedidoId, 'p.aliado_id', aliadoId);
+  }
+
+  private async listarPorPropietario(
+    client: PoolClient,
+    columnaPropietario: 'd.tutor_id' | 'd.aliado_id',
+    propietarioId: string,
+  ): Promise<PedidoListado[]> {
     const r = await client.query<PedidoListadoRow>(
       `SELECT d.id, d.estado, d.creado_en,
               COALESCE(
@@ -92,10 +122,10 @@ export class PedidosRepository {
          FROM pedido d
          LEFT JOIN pedido_item i ON i.pedido_id = d.id
          LEFT JOIN producto p ON p.id = i.producto_id
-        WHERE d.aliado_id = $1
+        WHERE ${columnaPropietario} = $1
         GROUP BY d.id
         ORDER BY d.creado_en DESC, d.id`,
-      [aliadoId],
+      [propietarioId],
     );
     return r.rows.map((pedido) => ({
       id: pedido.id,
@@ -109,23 +139,19 @@ export class PedidosRepository {
     client: PoolClient,
     pedidoId: string,
     tutorId: string,
-  ): Promise<{ pedido: PedidoConEstado; historial: CambioEstadoPedido[] } | null> {
-    const r = await client.query<PedidoConEstado & HistorialPedidoRow>(
-      `SELECT p.id, p.estado,
-              h.id AS historial_id, h.estado_anterior, h.estado_nuevo,
-              h.cambiado_en, h.cambiado_por
-         FROM pedido p
-         LEFT JOIN historial_estado h
-           ON h.entidad = 'pedido' AND h.entidad_id = p.id
-        WHERE p.id = $1 AND p.tutor_id = $2
-        ORDER BY h.id`,
-      [pedidoId, tutorId],
-    );
-    if (r.rows.length === 0) return null;
+  ): Promise<{ pedido: PedidoDetalle; historial: CambioEstadoPedido[] } | null> {
+    const pedido = await this.detallePorPropietario(client, pedidoId, 'p.tutor_id', tutorId);
+    if (!pedido) return null;
 
-    const { id, estado } = r.rows[0];
+    const r = await client.query<HistorialPedidoRow>(
+      `SELECT id AS historial_id, estado_anterior, estado_nuevo, cambiado_en, cambiado_por
+         FROM historial_estado
+        WHERE entidad = 'pedido' AND entidad_id = $1
+        ORDER BY id`,
+      [pedidoId],
+    );
     return {
-      pedido: { id, estado },
+      pedido,
       historial: r.rows
         .filter((row) => row.historial_id !== null)
         .map((row) => ({
@@ -134,6 +160,44 @@ export class PedidosRepository {
           cambiadoEn: new Date(row.cambiado_en as Date | string).toISOString(),
           cambiadoPor: row.cambiado_por,
         })),
+    };
+  }
+
+  private async detallePorPropietario(
+    client: PoolClient,
+    pedidoId: string,
+    columnaPropietario: 'p.tutor_id' | 'p.aliado_id',
+    propietarioId: string,
+  ): Promise<PedidoDetalle | null> {
+    const r = await client.query<PedidoDetalleRow>(
+      `SELECT p.id, p.estado, p.total::float8 AS total, p.creado_en,
+              COALESCE(
+                json_agg(
+                  json_build_object(
+                    'productoId', i.producto_id,
+                    'producto', pr.nombre,
+                    'precioUnitario', i.precio_unitario::float8,
+                    'cantidad', i.cantidad
+                  ) ORDER BY i.id
+                ) FILTER (WHERE i.id IS NOT NULL),
+                '[]'::json
+              ) AS items
+         FROM pedido p
+         LEFT JOIN pedido_item i ON i.pedido_id = p.id
+         LEFT JOIN producto pr ON pr.id = i.producto_id
+        WHERE p.id = $1 AND ${columnaPropietario} = $2
+        GROUP BY p.id`,
+      [pedidoId, propietarioId],
+    );
+    const pedido = r.rows[0];
+    if (!pedido) return null;
+
+    return {
+      id: pedido.id,
+      estado: pedido.estado,
+      total: Number(pedido.total),
+      creadoEn: new Date(pedido.creado_en).toISOString(),
+      items: pedido.items,
     };
   }
 

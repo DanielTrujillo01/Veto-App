@@ -17,6 +17,9 @@ export type CambioEstadoPedido = {
 export type EstadoPedidoTutor = {
   id: string;
   estado: (typeof ESTADOS_PEDIDO)[number];
+  total: number;
+  creadoEn: string;
+  items: ItemPedidoTienda[];
   historial: CambioEstadoPedido[];
 };
 
@@ -27,9 +30,16 @@ export type ItemPedidoTienda = {
   cantidad: number;
 };
 
-export type PedidoListadoTienda = {
+export type PedidoListado = {
   id: string;
   estado: (typeof ESTADOS_PEDIDO)[number];
   creadoEn: string;
   items: ItemPedidoTienda[];
+};
+
+/** Alias conservado para el contrato existente de HU-048-II. */
+export type PedidoListadoTienda = PedidoListado;
+
+export type PedidoDetalle = PedidoListado & {
+  total: number;
 };

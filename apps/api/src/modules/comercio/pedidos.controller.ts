@@ -32,6 +32,26 @@ export class PedidosController {
     return this.pedidos.listarParaTienda(request.usuario.id, aliadoId);
   }
 
+  @Get(':pedidoId')
+  @ApiOperation({
+    summary: 'Consultar el detalle de un pedido de la tienda (HU-050)',
+    description:
+      'Devuelve el detalle de un pedido asociado a la tienda administrada, con estado, total e ítems. El nombre refleja el catálogo actual y el precio unitario es el guardado al comprar.',
+  })
+  @ApiResponse({ status: 200, description: 'Detalle de un pedido de la tienda.' })
+  @ApiResponse({ status: 400, description: 'Algún identificador no es un UUID válido.' })
+  @ApiResponse({ status: 401, description: 'Se requiere una sesión autenticada.' })
+  @ApiResponse({ status: 403, description: 'La cuenta no puede administrar esta tienda.' })
+  @ApiResponse({ status: 404, description: 'La tienda o el pedido no existe o no corresponde.' })
+  @ApiResponse({ status: 500, description: 'Error interno al consultar el pedido.' })
+  consultar(
+    @Req() request: RequestAutenticada,
+    @Param('aliadoId', new ParseUUIDPipe()) aliadoId: string,
+    @Param('pedidoId', new ParseUUIDPipe()) pedidoId: string,
+  ) {
+    return this.pedidos.consultarParaTienda(request.usuario.id, aliadoId, pedidoId);
+  }
+
   @Patch(':pedidoId/estado')
   @ApiOperation({
     summary: 'Cambiar el estado de un pedido de la tienda (HU-047)',
