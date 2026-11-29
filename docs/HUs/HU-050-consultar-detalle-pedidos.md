@@ -72,7 +72,7 @@ Suite automatizada completa del workspace:
 docker compose run --rm --build --no-deps api pnpm test
 ```
 
-Resultado: API, 42 suites y 652 pruebas; `shared`, 18 suites y 278 pruebas; web, 7 suites y 29 pruebas. Total: 67 suites y 959 pruebas aprobadas. La imagen también compiló `shared` y la API.
+Resultado de la auditoría actual: API, 43 suites y 662 pruebas; `shared`, 18 suites y 278 pruebas; web, 7 suites y 29 pruebas. Total: 68 suites y 969 pruebas aprobadas. La imagen también compiló `shared` y la API.
 
 La prueba de humo de base de datos se ejecutó con:
 

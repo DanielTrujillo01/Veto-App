@@ -26,7 +26,7 @@
 ```
 
 Devuelve `[]` cuando no hay pedidos. Errores 400, 401, 403, 404 y 500.
-La notificación se debe conectar desde la operación que cancela (HU-049), no por polling ni desde el cambio ordinario HU-047. La lista está implementada; la comunicación de cancelación permanece pendiente de esa dependencia.
+La notificación de cancelación se genera en la operación de HU-049, no por polling ni desde el cambio ordinario HU-047. No existe una operación de cancelación propia de HU-048-II.
 
 ### 4. Errores HTTP esperados
 
@@ -40,14 +40,14 @@ La notificación se debe conectar desde la operación que cancela (HU-049), no p
 
 ### 5. Definition of Done (DoD)
 
-- [ ] Listado expone únicamente pedidos de tienda administrada.
-- [ ] Cancelación genera aviso dentro de la aplicación y por correo al usuario aliado correcto; los cambios que el aliado realiza no le generan aviso.
-- [ ] Pruebas de aislamiento, notificación y consistencia; OpenAPI actualizado.
+- [x] Listado expone únicamente pedidos de tienda administrada.
+- [x] Cancelación genera aviso dentro de la aplicación y por correo al usuario aliado correcto; los cambios que el aliado realiza no le generan aviso.
+- [x] Pruebas de aislamiento, notificación y consistencia; OpenAPI actualizado.
 
 ### 6. Consideraciones técnicas
 
 **Implementado:** endpoint de listado protegido, con aislamiento por `aliado_id`, estado, fecha y líneas de pedido (producto, precio unitario guardado y cantidad). Reutiliza `withUser` y `AliadosService.verificarAdministrador`.
-**Pendiente por dependencia HU-049:** notificar al usuario administrador de la tienda, dentro de la aplicación y por correo, cuando el tutor cancele. No se altera HU-047: sus cambios ordinarios no avisan al aliado. La cancelación aún no tiene una operación HTTP desde la cual emitir ambas comunicaciones.
+**Implementado mediante la dependencia HU-049:** cuando el tutor cancela, el sistema notifica internamente al usuario administrador de la tienda y envía correo. El envío SMTP ocurre después del commit; un fallo queda registrado y no revierte la cancelación. Los cambios ordinarios de HU-047 notifican al tutor y no al aliado que los inicia. El correo y la notificación interna se verifican con mocks/unit tests; el envío SMTP contra Mailpit no se comprobó en QA.
 
 ### 7. Alcance
 
@@ -63,7 +63,7 @@ La suite automatizada completa del workspace se ejecutó dentro del contenedor d
 docker compose run --rm --build --no-deps api pnpm test
 ```
 
-**Resultado:** correcto. La suite `test/hu048-pedidos-aliado.spec.ts` pasó dentro de las 40 suites de API (637 pruebas); `shared`: 18 suites y 278 pruebas; web: 7 suites y 29 pruebas. Total: 55 suites y 944 pruebas aprobadas. La imagen también compiló `shared` y la API antes de ejecutar las pruebas.
+**Resultado de la auditoría actual:** 43 suites y 662 pruebas API; 18 suites y 278 pruebas de `shared`; 7 suites y 29 pruebas web. Total: 68 suites y 969 pruebas aprobadas. La imagen Docker compiló `shared` y API antes de ejecutar la suite.
 
 Las pruebas de humo del esquema PostgreSQL se ejecutaron con la base local de Docker:
 

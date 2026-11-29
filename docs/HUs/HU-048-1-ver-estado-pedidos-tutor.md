@@ -42,9 +42,11 @@ Errores: 401, 404 no propio/inexistente, 400 UUID.
 
 ### 5. Definition of Done (DoD)
 
-- [ ] Tutor obtiene estado e historial solo de su pedido.
-- [ ] Cambio genera la comunicación aprobada, con estado coherente y sin duplicados.
+- [x] Tutor obtiene estado e historial solo de su pedido.
+- [x] Cambio genera la comunicación aprobada, con estado coherente y sin duplicados.
 - [ ] Pruebas de autorización, consistencia e integración; OpenAPI actualizado.
+
+La prueba de integración HTTP usa `DatabaseService` simulado y las reglas SQL se prueban aparte; no hay prueba de extremo a extremo HTTP→PostgreSQL. Ver [reporte de testing](HU-048-1-reporte-testing.md).
 
 ### 6. Consideraciones técnicas
 
