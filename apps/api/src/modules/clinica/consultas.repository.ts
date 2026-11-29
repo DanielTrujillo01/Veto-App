@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import type { QueryResultRow } from 'pg';
-import type { ConsultaDetalle, ConsultaResumen, EstadoConsulta } from '@veto/shared';
+import type {
+  ConsultaDetalle,
+  ConsultaResumen,
+  CrearConsulta,
+  EstadoConsulta,
+  RegistrarAnamnesis,
+} from '@veto/shared';
 import type { Consultor } from '../../database/database.service';
 
 interface FilaConsulta extends QueryResultRow {
@@ -18,6 +24,17 @@ interface FilaConsulta extends QueryResultRow {
   condicion_corporal: string | null;
   comportamiento: string | null;
   estado_general: string | null;
+  signos_clinicos_id: string | null;
+  peso_kg: number | string | null;
+  temperatura_c: number | string | null;
+  frecuencia_cardiaca: number | null;
+  frecuencia_respiratoria: number | null;
+  pulso: string | null;
+  mucosas: string | null;
+  llenado_capilar_seg: number | string | null;
+  glucemia_mg_dl: number | string | null;
+  presion_arterial: string | null;
+  signos_clinicos_creado_en: Date | string | null;
   estado: EstadoConsulta;
   cerrada_en: Date | string | null;
   creado_en: Date | string;
@@ -48,13 +65,33 @@ function aDetalle(f: FilaConsulta): ConsultaDetalle {
     condicionCorporal: f.condicion_corporal,
     comportamiento: f.comportamiento,
     estadoGeneral: f.estado_general,
+    signosClinicos: f.signos_clinicos_id
+      ? {
+          id: f.signos_clinicos_id,
+          pesoKg: aNumero(f.peso_kg),
+          temperaturaC: aNumero(f.temperatura_c),
+          frecuenciaCardiaca: f.frecuencia_cardiaca,
+          frecuenciaRespiratoria: f.frecuencia_respiratoria,
+          pulso: f.pulso,
+          mucosas: f.mucosas,
+          llenadoCapilarSeg: aNumero(f.llenado_capilar_seg),
+          glucemiaMgDl: aNumero(f.glucemia_mg_dl),
+          presionArterial: f.presion_arterial,
+          creadoEn: aTexto(f.signos_clinicos_creado_en as Date | string),
+        }
+      : null,
     creadaEn: aTexto(f.creado_en),
   };
 }
 
+const aNumero = (valor: number | string | null): number | null =>
+  valor === null ? null : Number(valor);
+
 const COLUMNAS = `id, cita_id, cita_inicio, cita_fin, servicio, mascota_id, mascota_nombre, especie,
        motivo_consulta, descripcion_propietario, estado_mental, condicion_corporal, comportamiento,
-       estado_general, estado, cerrada_en, creado_en`;
+  estado_general, estado, cerrada_en, creado_en, signos_clinicos_id, peso_kg, temperatura_c,
+  frecuencia_cardiaca, frecuencia_respiratoria, pulso, mucosas, llenado_capilar_seg,
+  glucemia_mg_dl, presion_arterial, signos_clinicos_creado_en`;
 
 /**
  * SQL de las consultas. Todas las lecturas filtran por `veterinario_id`: la autorización vive en
@@ -63,6 +100,86 @@ const COLUMNAS = `id, cita_id, cita_inicio, cita_fin, servicio, mascota_id, masc
  */
 @Injectable()
 export class ConsultasRepository {
+  async crear(
+    db: Consultor,
+    datos: {
+      citaId: string;
+      mascotaId: string;
+      veterinarioId: string;
+      datos: CrearConsulta;
+    },
+  ): Promise<string> {
+    const resultado = await db.query<{ id: string }>(
+      `INSERT INTO consulta
+         (cita_id, mascota_id, veterinario_id, motivo_consulta, descripcion_propietario,
+          estado_mental, condicion_corporal, comportamiento, estado_general)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING id`,
+      [
+        datos.citaId,
+        datos.mascotaId,
+        datos.veterinarioId,
+        datos.datos.motivoConsulta,
+        datos.datos.descripcionPropietario ?? null,
+        datos.datos.estadoMental ?? null,
+        datos.datos.condicionCorporal ?? null,
+        datos.datos.comportamiento ?? null,
+        datos.datos.estadoGeneral ?? null,
+      ],
+    );
+    const consultaId = resultado.rows[0].id;
+    return consultaId;
+  }
+
+  async guardarAnamnesis(
+    db: Consultor,
+    consultaId: string,
+    veterinarioId: string,
+    datos: RegistrarAnamnesis,
+  ): Promise<boolean> {
+    return this.guardarSignosClinicos(db, consultaId, veterinarioId, datos);
+  }
+
+  private async guardarSignosClinicos(
+    db: Consultor,
+    consultaId: string,
+    veterinarioId: string,
+    datos: RegistrarAnamnesis,
+  ): Promise<boolean> {
+    const resultado = await db.query(
+      `INSERT INTO consulta_signos_clinicos
+         (consulta_id, peso_kg, temperatura_c, frecuencia_cardiaca, frecuencia_respiratoria,
+          pulso, mucosas, llenado_capilar_seg, glucemia_mg_dl, presion_arterial)
+       SELECT c.id, $3, $4, $5, $6, $7, $8, $9, $10, $11
+         FROM consulta c
+        WHERE c.id = $1 AND c.veterinario_id = $2 AND c.estado = 'ABIERTA'
+       ON CONFLICT (consulta_id) DO UPDATE SET
+         peso_kg = EXCLUDED.peso_kg,
+         temperatura_c = EXCLUDED.temperatura_c,
+         frecuencia_cardiaca = EXCLUDED.frecuencia_cardiaca,
+         frecuencia_respiratoria = EXCLUDED.frecuencia_respiratoria,
+         pulso = EXCLUDED.pulso,
+         mucosas = EXCLUDED.mucosas,
+         llenado_capilar_seg = EXCLUDED.llenado_capilar_seg,
+         glucemia_mg_dl = EXCLUDED.glucemia_mg_dl,
+         presion_arterial = EXCLUDED.presion_arterial`,
+      [
+        consultaId,
+        veterinarioId,
+        datos.pesoKg ?? null,
+        datos.temperaturaC ?? null,
+        datos.frecuenciaCardiaca ?? null,
+        datos.frecuenciaRespiratoria ?? null,
+        datos.pulso ?? null,
+        datos.mucosas ?? null,
+        datos.llenadoCapilarSeg ?? null,
+        datos.glucemiaMgDl ?? null,
+        datos.presionArterial ?? null,
+      ],
+    );
+    return (resultado.rowCount ?? 0) > 0;
+  }
+
   async listar(
     db: Consultor,
     veterinarioId: string,

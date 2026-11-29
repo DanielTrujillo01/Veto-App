@@ -41,8 +41,67 @@ export type ConsultaDetalle = ConsultaResumen & {
   condicionCorporal: string | null;
   comportamiento: string | null;
   estadoGeneral: string | null;
+  signosClinicos: SignosClinicos | null;
   creadaEn: string;
 };
+
+export type SignosClinicos = {
+  id: string;
+  pesoKg: number | null;
+  temperaturaC: number | null;
+  frecuenciaCardiaca: number | null;
+  frecuenciaRespiratoria: number | null;
+  pulso: string | null;
+  mucosas: string | null;
+  llenadoCapilarSeg: number | null;
+  glucemiaMgDl: number | null;
+  presionArterial: string | null;
+  creadoEn: string;
+};
+
+const textoOpcional = (max: number) => z.string().trim().max(max).nullable().optional();
+const decimalOpcional = (max: number) =>
+  z
+    .number()
+    .finite()
+    .min(0)
+    .max(max)
+    .refine((valor) => Number.isInteger(valor * 100), 'Usa máximo dos decimales')
+    .nullable()
+    .optional();
+
+/** Datos propios de la consulta, capturados al crearla. */
+const datosConsultaSchema = z
+  .object({
+    motivoConsulta: z.string().trim().min(1, 'El motivo de consulta es obligatorio').max(500),
+    descripcionPropietario: textoOpcional(2_000),
+    estadoMental: textoOpcional(300),
+    condicionCorporal: textoOpcional(300),
+    comportamiento: textoOpcional(500),
+    estadoGeneral: textoOpcional(500),
+  })
+  .strict();
+
+/** HU-038: datos de signos clínicos; consultaId se toma de la ruta. */
+export const registrarAnamnesisSchema = z
+  .object({
+    pesoKg: decimalOpcional(9_999.99),
+    temperaturaC: decimalOpcional(99.99),
+    frecuenciaCardiaca: z.number().int().min(0).max(32_767).nullable().optional(),
+    frecuenciaRespiratoria: z.number().int().min(0).max(32_767).nullable().optional(),
+    pulso: textoOpcional(120),
+    mucosas: textoOpcional(300),
+    llenadoCapilarSeg: decimalOpcional(99.99),
+    glucemiaMgDl: decimalOpcional(9_999.99),
+    presionArterial: textoOpcional(120),
+  })
+  .strict();
+export type RegistrarAnamnesis = z.infer<typeof registrarAnamnesisSchema>;
+
+export const crearConsultaSchema = datosConsultaSchema.extend({
+  citaId: z.uuid('La cita debe ser un UUID válido'),
+});
+export type CrearConsulta = z.infer<typeof crearConsultaSchema>;
 
 export type PaginaConsultas = {
   items: ConsultaResumen[];

@@ -1,6 +1,19 @@
-import { Controller, Get, Param, ParseUUIDPipe, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { listarConsultasSchema } from '@veto/shared';
+import { crearConsultaSchema, listarConsultasSchema, registrarAnamnesisSchema } from '@veto/shared';
 import { validar } from '../../common/validacion';
 import { VeterinarioGuard, type RequestVeterinario } from '../aliados/veterinario.guard';
 import { AuthGuard } from '../identidad/auth.guard';
@@ -31,6 +44,24 @@ export class ConsultasController {
     );
   }
 
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Crear una consulta para una cita atendida (HU-037)',
+    description:
+      'La cita debe estar asignada al veterinario autenticado y estar AGENDADA o FINALIZADA. ' +
+      'Recibe citaId y los campos de consulta: motivoConsulta (obligatorio), ' +
+      'descripcionPropietario, estadoMental, condicionCorporal, comportamiento y estadoGeneral. ' +
+      'Los signos clínicos se registran en el endpoint de anamnesis.',
+  })
+  crear(@Req() request: RequestVeterinario, @Body() body: unknown) {
+    return this.consultas.crear(
+      request.usuario.id,
+      request.veterinario.id,
+      validar(crearConsultaSchema, body),
+    );
+  }
+
   @Get(':id')
   @ApiOperation({
     summary: 'Consultar el detalle de una consulta propia (HU-014)',
@@ -38,5 +69,26 @@ export class ConsultasController {
   })
   obtener(@Req() request: RequestVeterinario, @Param('id', new ParseUUIDPipe()) id: string) {
     return this.consultas.obtenerDelVeterinario(request.veterinario.id, id);
+  }
+
+  @Put(':id/anamnesis')
+  @ApiOperation({
+    summary: 'Registrar o actualizar los signos clínicos de una consulta (HU-038)',
+    description:
+      'Solo para consultas abiertas asignadas al veterinario autenticado. Recibe únicamente ' +
+      'pesoKg, temperaturaC, frecuenciaCardiaca, frecuenciaRespiratoria, pulso, mucosas, ' +
+      'llenadoCapilarSeg, glucemiaMgDl y presionArterial; todos son opcionales.',
+  })
+  registrarAnamnesis(
+    @Req() request: RequestVeterinario,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: unknown,
+  ) {
+    return this.consultas.registrarAnamnesis(
+      request.usuario.id,
+      request.veterinario.id,
+      id,
+      validar(registrarAnamnesisSchema, body),
+    );
   }
 }

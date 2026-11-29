@@ -1,6 +1,19 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import type { ConsultaDetalle, ListarConsultas, PaginaConsultas } from '@veto/shared';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import type {
+  CrearConsulta,
+  ConsultaDetalle,
+  ListarConsultas,
+  PaginaConsultas,
+  RegistrarAnamnesis,
+} from '@veto/shared';
 import { DatabaseService, type Consultor } from '../../database/database.service';
+import { esErrorPg, PG } from '../../common/validacion';
+import { CitasService } from '../citas/citas.service';
 import { ConsultasRepository } from './consultas.repository';
 
 const NO_ENCONTRADA = 'La consulta no existe o no está asignada a ti';
@@ -10,6 +23,7 @@ export class ConsultasService {
   constructor(
     private readonly db: DatabaseService,
     private readonly repo: ConsultasRepository,
+    private readonly citas: CitasService,
   ) {}
 
   /** HU-014: las consultas del veterinario (solo las suyas), de la más reciente a la más antigua. */
@@ -33,6 +47,60 @@ export class ConsultasService {
     const consulta = await this.repo.buscarDelVeterinario(this.db, consultaId, veterinarioId);
     if (!consulta) throw new NotFoundException(NO_ENCONTRADA);
     return consulta;
+  }
+
+  async crear(
+    usuarioId: string,
+    veterinarioId: string,
+    datos: CrearConsulta,
+  ): Promise<ConsultaDetalle> {
+    return this.db.withUser(usuarioId, async (client) => {
+      const cita = await this.citas.datosParaCrearConsulta(client, datos.citaId, veterinarioId);
+      if (!cita) throw new NotFoundException('La cita no existe o no está asignada a ti');
+      if (cita.estado !== 'AGENDADA' && cita.estado !== 'FINALIZADA') {
+        throw new UnprocessableEntityException(
+          'Solo puedes crear una consulta para una cita agendada o finalizada',
+        );
+      }
+
+      let consultaId: string;
+      try {
+        consultaId = await this.repo.crear(client, {
+          citaId: datos.citaId,
+          mascotaId: cita.mascotaId,
+          veterinarioId,
+          datos,
+        });
+      } catch (error) {
+        if (esErrorPg(error, PG.UNICO)) {
+          throw new ConflictException('Ya existe una consulta para esta cita');
+        }
+        throw error;
+      }
+
+      const consulta = await this.repo.buscarDelVeterinario(client, consultaId, veterinarioId);
+      if (!consulta) throw new NotFoundException(NO_ENCONTRADA);
+      return consulta;
+    });
+  }
+
+  /** HU-037: registra o reemplaza la anamnesis de una consulta abierta propia. */
+  async registrarAnamnesis(
+    usuarioId: string,
+    veterinarioId: string,
+    consultaId: string,
+    datos: RegistrarAnamnesis,
+  ): Promise<ConsultaDetalle> {
+    return this.db.withUser(usuarioId, async (client) => {
+      await this.exigirPropia(client, veterinarioId, consultaId);
+      const guardada = await this.repo.guardarAnamnesis(client, consultaId, veterinarioId, datos);
+      if (!guardada) {
+        throw new ConflictException('No se puede registrar anamnesis en una consulta cerrada');
+      }
+      const consulta = await this.repo.buscarDelVeterinario(client, consultaId, veterinarioId);
+      if (!consulta) throw new NotFoundException(NO_ENCONTRADA);
+      return consulta;
+    });
   }
 
   /**
