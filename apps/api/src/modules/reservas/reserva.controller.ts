@@ -1,9 +1,12 @@
 import {
+  Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   ParseUUIDPipe,
   Post,
   Query,
@@ -12,6 +15,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { reprogramarCitaTutorSchema } from '@veto/shared';
+import { validar } from '../../common/validacion';
 import type { Response } from 'express';
 import { AuthGuard, type RequestAutenticada } from '../identidad/auth.guard';
 import { Roles, RolesGuard } from '../identidad/roles.guard';
@@ -90,5 +95,39 @@ export class CitaDetalleController {
     @Param('citaId', new ParseUUIDPipe()) citaId: string,
   ) {
     return this.reserva.detalleDeCita(request.usuario.id, citaId);
+  }
+
+  @Delete(':citaId')
+  @Roles('TUTOR')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Cancela una cita futura del tutor',
+    description:
+      'Solo cancela una cita propia que siga PENDIENTE o AGENDADA y cuya hora de inicio aún no haya llegado.',
+  })
+  async cancelar(
+    @Req() request: RequestAutenticada,
+    @Param('citaId', new ParseUUIDPipe()) citaId: string,
+  ) {
+    await this.reserva.cancelar(request.usuario.id, citaId);
+  }
+
+  @Patch(':citaId/reprogramar')
+  @Roles('TUTOR')
+  @ApiOperation({
+    summary: 'Reprograma una cita futura del tutor',
+    description:
+      'Body { inicio }. Conserva el servicio, mascota y veterinario; la API calcula el fin y valida disponibilidad, bloqueos, cruces y citas duplicadas.',
+  })
+  reprogramar(
+    @Req() request: RequestAutenticada,
+    @Param('citaId', new ParseUUIDPipe()) citaId: string,
+    @Body() body: unknown,
+  ) {
+    return this.reserva.reprogramar(
+      request.usuario.id,
+      citaId,
+      validar(reprogramarCitaTutorSchema, body),
+    );
   }
 }
