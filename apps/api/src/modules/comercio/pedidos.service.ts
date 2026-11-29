@@ -4,9 +4,15 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { CambiarEstadoPedido, EstadoPedido, TipoAliado } from '@veto/shared';
+import type {
+  CambiarEstadoPedido,
+  EstadoPedido,
+  EstadoPedidoTutor,
+  TipoAliado,
+} from '@veto/shared';
 import { DatabaseService } from '../../database/database.service';
 import { AliadosService } from '../aliados/aliados.service';
+import { NotificacionesService } from '../notificaciones/notificaciones.service';
 import { PedidosRepository, type PedidoConEstado } from './pedidos.repository';
 
 const TIENDAS: TipoAliado[] = ['TIENDA'];
@@ -26,6 +32,7 @@ export class PedidosService {
     private readonly db: DatabaseService,
     private readonly repo: PedidosRepository,
     private readonly aliados: AliadosService,
+    private readonly notificaciones: NotificacionesService,
   ) {}
 
   async cambiarEstado(
@@ -50,7 +57,9 @@ export class PedidosService {
       }
 
       // Repetir el mismo destino es idempotente y no genera una entrada adicional de historial.
-      if (pedido.estado === datos.estado) return pedido;
+      if (pedido.estado === datos.estado) {
+        return { id: pedido.id, estado: pedido.estado };
+      }
 
       if (!TRANSICIONES_TIENDA[pedido.estado].includes(datos.estado)) {
         throw new ConflictException({
@@ -69,7 +78,23 @@ export class PedidosService {
       if (!actualizado) {
         throw new NotFoundException('El pedido no existe o no pertenece a esta tienda');
       }
+      await this.notificaciones.crearSinRomper(client, {
+        usuarioId: pedido.tutor_id,
+        tipo: 'PEDIDO_ESTADO',
+        mensaje: `El estado de tu pedido cambió a ${actualizado.estado}.`,
+        referenciaId: pedidoId,
+      });
       return actualizado;
+    });
+  }
+
+  async consultarParaTutor(usuarioId: string, pedidoId: string): Promise<EstadoPedidoTutor> {
+    return this.db.withUser(usuarioId, async (client) => {
+      const resultado = await this.repo.detalleParaTutor(client, pedidoId, usuarioId);
+      if (!resultado) {
+        throw new NotFoundException('El pedido no existe o no pertenece a tu cuenta');
+      }
+      return { ...resultado.pedido, historial: resultado.historial };
     });
   }
 }
