@@ -294,11 +294,12 @@ Los filtros conservan disponibilidad actual (`activo`, moderación `PUBLICADO`, 
 
 ### Pedidos de tienda (HU-048-II)
 
-| Método y ruta                        | Acceso                                              | Entrada y respuesta                                                                                                                             |
-| ------------------------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/aliados/:aliadoId/pedidos` | ALIADO autenticado que administra una tienda activa | Lista pedidos de esa tienda con estado, fecha de creación e ítems (producto, precio unitario al comprar y cantidad); sin pedidos devuelve `[]`. |
+| Método y ruta                              | Acceso                                              | Entrada y respuesta                                                                                                                             |
+| ------------------------------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/aliados/:aliadoId/pedidos`       | ALIADO autenticado que administra una tienda activa | Lista pedidos de esa tienda con estado, fecha de creación e ítems (producto, precio unitario al comprar y cantidad); sin pedidos devuelve `[]`. |
+| `PATCH /api/pedidos/:pedidoId/cancelacion` | TUTOR autenticado                                   | Cancela un pedido propio en estado `PENDIENTE` o `CONFIRMADO`; devuelve `{ id, estado: "CANCELADO" }`.                                          |
 
-La ruta no acepta paginación ni filtros. La notificación interna y por correo al aliado al cancelarse un pedido depende de la operación de cancelación de HU-049 y aún no está conectada.
+El listado no acepta paginación ni filtros. La cancelación bloquea el pedido y actualiza el estado dentro de una transacción; la base repone el stock y registra historial/actor. El tutor recibe `404` si el pedido no existe o no le pertenece; recibe `409` en estados no cancelables, con `estadoActual` y `causa`. La tienda recibe notificación interna y correo después de cancelar; si falla el SMTP, la cancelación se conserva y el fallo queda registrado. El tutor iniciador no recibe aviso de su propio cambio, según la regla funcional confirmada.
 
 ### Búsqueda general por palabra clave (HU-025)
 

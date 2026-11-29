@@ -2,6 +2,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import type {
@@ -14,6 +15,7 @@ import type {
 import { DatabaseService } from '../../database/database.service';
 import { AliadosService } from '../aliados/aliados.service';
 import { NotificacionesService } from '../notificaciones/notificaciones.service';
+import { CorreoService } from '../identidad/correo.service';
 import { PedidosRepository, type PedidoConEstado } from './pedidos.repository';
 
 const TIENDAS: TipoAliado[] = ['TIENDA'];
@@ -29,11 +31,14 @@ const TRANSICIONES_TIENDA: Record<EstadoPedido, readonly EstadoPedido[]> = {
 
 @Injectable()
 export class PedidosService {
+  private readonly logger = new Logger(PedidosService.name);
+
   constructor(
     private readonly db: DatabaseService,
     private readonly repo: PedidosRepository,
     private readonly aliados: AliadosService,
     private readonly notificaciones: NotificacionesService,
+    private readonly correo: CorreoService,
   ) {}
 
   async listarParaTienda(usuarioId: string, aliadoId: string): Promise<PedidoListadoTienda[]> {
@@ -98,6 +103,78 @@ export class PedidosService {
         throw new NotFoundException('El pedido no existe o no pertenece a tu cuenta');
       }
       return { ...resultado.pedido, historial: resultado.historial };
+    });
+  }
+
+  async cancelarParaTutor(usuarioId: string, pedidoId: string): Promise<PedidoConEstado> {
+    const resultado = await this.db.withUser(usuarioId, async (client) => {
+      const pedido = await this.repo.bloquearParaCancelacion(client, pedidoId, usuarioId);
+      if (!pedido) {
+        throw new NotFoundException('El pedido no existe o no pertenece a tu cuenta');
+      }
+
+      if (!(['PENDIENTE', 'CONFIRMADO'] as EstadoPedido[]).includes(pedido.estado)) {
+        throw this.errorPedidoNoCancelable(pedido.estado);
+      }
+
+      const cancelado = await this.repo.cancelarPedido(client, pedidoId, usuarioId);
+      if (!cancelado) {
+        throw new ConflictException({
+          message: 'El pedido cambió y ya no se puede cancelar',
+          codigo: 'PEDIDO_NO_CANCELABLE',
+          estadoActual: pedido.estado,
+          causa: 'El estado del pedido cambió durante la cancelación',
+        });
+      }
+
+      await this.notificaciones.crearSinRomper(client, {
+        usuarioId: pedido.tienda_usuario_id,
+        tipo: 'PEDIDO_CANCELADO',
+        mensaje: `El pedido ${pedido.id} fue cancelado por el tutor.`,
+        referenciaId: pedido.id,
+      });
+
+      return {
+        pedido: cancelado,
+        destinatario: {
+          correo: pedido.tienda_usuario_correo,
+          nombre: pedido.tienda_usuario_nombre,
+          tienda: pedido.tienda_nombre,
+        },
+      };
+    });
+
+    // El correo se envía después del commit: un fallo SMTP no revierte la cancelación ni el stock.
+    try {
+      await this.correo.enviarAvisoPedidoCancelado(
+        resultado.destinatario.correo,
+        resultado.destinatario.nombre,
+        resultado.pedido.id,
+        resultado.destinatario.tienda,
+      );
+    } catch (error) {
+      const codigo =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String(error.code)
+          : 'sin código';
+      this.logger.error(`No se pudo enviar el aviso de cancelación del pedido (${codigo})`);
+    }
+
+    return resultado.pedido;
+  }
+
+  private errorPedidoNoCancelable(estado: EstadoPedido): ConflictException {
+    const causa =
+      estado === 'DESPACHADO'
+        ? 'El pedido ya fue despachado'
+        : estado === 'ENTREGADO'
+          ? 'El pedido ya fue entregado'
+          : 'El pedido ya está cancelado';
+    return new ConflictException({
+      message: `No se puede cancelar un pedido en estado ${estado}`,
+      codigo: 'PEDIDO_NO_CANCELABLE',
+      estadoActual: estado,
+      causa,
     });
   }
 }
