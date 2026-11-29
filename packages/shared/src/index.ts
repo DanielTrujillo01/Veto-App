@@ -21,4 +21,5 @@ export * from './reserva';
 export * from './texto-libre';
 export * from './gestion-cita';
 export * from './carrito';
+export * from './pedido';
 export * from './zona-horaria';

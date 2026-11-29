@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { AliadosModule } from '../aliados/aliados.module';
 import { IdentidadModule } from '../identidad/identidad.module';
+import { PedidosController } from './pedidos.controller';
+import { PedidosRepository } from './pedidos.repository';
+import { PedidosService } from './pedidos.service';
 import { ProductosGestionController } from './productos-gestion.controller';
 import { ProductosGestionRepository } from './productos-gestion.repository';
 import { ProductosGestionService } from './productos-gestion.service';
@@ -19,12 +22,14 @@ import { ProductosService } from './productos.service';
  */
 @Module({
   imports: [IdentidadModule, AliadosModule],
-  controllers: [ProductosController, ProductosGestionController],
+  controllers: [ProductosController, ProductosGestionController, PedidosController],
   providers: [
     ProductosService,
     ProductosRepository,
     ProductosGestionService,
     ProductosGestionRepository,
+    PedidosRepository,
+    PedidosService,
   ],
   exports: [ProductosService],
 })
