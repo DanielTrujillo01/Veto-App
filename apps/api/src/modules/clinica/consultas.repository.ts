@@ -6,6 +6,7 @@ import type {
   CrearConsulta,
   EstadoConsulta,
   RegistrarAnamnesis,
+  RegistrarPlanClinico,
 } from '@veto/shared';
 import type { Consultor } from '../../database/database.service';
 
@@ -35,6 +36,14 @@ interface FilaConsulta extends QueryResultRow {
   glucemia_mg_dl: number | string | null;
   presion_arterial: string | null;
   signos_clinicos_creado_en: Date | string | null;
+  plan_clinico_id: string | null;
+  lista_problemas: string | null;
+  diagnostico_presuntivo: string | null;
+  tratamiento: string | null;
+  examenes: string | null;
+  observaciones: string | null;
+  plan_clinico_creado_en: Date | string | null;
+  plan_clinico_actualizado_en: Date | string | null;
   estado: EstadoConsulta;
   cerrada_en: Date | string | null;
   creado_en: Date | string;
@@ -80,6 +89,18 @@ function aDetalle(f: FilaConsulta): ConsultaDetalle {
           creadoEn: aTexto(f.signos_clinicos_creado_en as Date | string),
         }
       : null,
+    planClinico: f.plan_clinico_id
+      ? {
+          id: f.plan_clinico_id,
+          listaProblemas: f.lista_problemas as string,
+          diagnosticoPresuntivo: f.diagnostico_presuntivo as string,
+          tratamiento: f.tratamiento,
+          examenes: f.examenes,
+          observaciones: f.observaciones,
+          creadoEn: aTexto(f.plan_clinico_creado_en as Date | string),
+          actualizadoEn: aTexto(f.plan_clinico_actualizado_en as Date | string),
+        }
+      : null,
     creadaEn: aTexto(f.creado_en),
   };
 }
@@ -91,7 +112,9 @@ const COLUMNAS = `id, cita_id, cita_inicio, cita_fin, servicio, mascota_id, masc
        motivo_consulta, descripcion_propietario, estado_mental, condicion_corporal, comportamiento,
   estado_general, estado, cerrada_en, creado_en, signos_clinicos_id, peso_kg, temperatura_c,
   frecuencia_cardiaca, frecuencia_respiratoria, pulso, mucosas, llenado_capilar_seg,
-  glucemia_mg_dl, presion_arterial, signos_clinicos_creado_en`;
+  glucemia_mg_dl, presion_arterial, signos_clinicos_creado_en, plan_clinico_id,
+  lista_problemas, diagnostico_presuntivo, tratamiento, examenes, observaciones,
+  plan_clinico_creado_en, plan_clinico_actualizado_en`;
 
 /**
  * SQL de las consultas. Todas las lecturas filtran por `veterinario_id`: la autorización vive en
@@ -100,6 +123,42 @@ const COLUMNAS = `id, cita_id, cita_inicio, cita_fin, servicio, mascota_id, masc
  */
 @Injectable()
 export class ConsultasRepository {
+  async guardarPlanClinico(
+    db: Consultor,
+    consultaId: string,
+    veterinarioId: string,
+    datos: RegistrarPlanClinico,
+  ): Promise<boolean> {
+    const resultado = await db.query(
+      `WITH consulta_abierta AS (
+         SELECT id
+           FROM consulta
+          WHERE id = $1 AND veterinario_id = $2 AND estado = 'ABIERTA'
+          FOR UPDATE
+       )
+       INSERT INTO consulta_plan_clinico
+         (consulta_id, lista_problemas, diagnostico_presuntivo, tratamiento, examenes, observaciones)
+       SELECT id, $3, $4, $5, $6, $7 FROM consulta_abierta
+       ON CONFLICT (consulta_id) DO UPDATE SET
+         lista_problemas = EXCLUDED.lista_problemas,
+         diagnostico_presuntivo = EXCLUDED.diagnostico_presuntivo,
+         tratamiento = EXCLUDED.tratamiento,
+         examenes = EXCLUDED.examenes,
+         observaciones = EXCLUDED.observaciones,
+         actualizado_en = now()`,
+      [
+        consultaId,
+        veterinarioId,
+        datos.listaProblemas,
+        datos.diagnosticoPresuntivo,
+        datos.tratamiento ?? null,
+        datos.examenes ?? null,
+        datos.observaciones ?? null,
+      ],
+    );
+    return (resultado.rowCount ?? 0) > 0;
+  }
+
   async crear(
     db: Consultor,
     datos: {

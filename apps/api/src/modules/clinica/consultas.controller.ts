@@ -13,7 +13,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { crearConsultaSchema, listarConsultasSchema, registrarAnamnesisSchema } from '@veto/shared';
+import {
+  crearConsultaSchema,
+  listarConsultasSchema,
+  registrarAnamnesisSchema,
+  registrarPlanClinicoSchema,
+} from '@veto/shared';
 import { validar } from '../../common/validacion';
 import { VeterinarioGuard, type RequestVeterinario } from '../aliados/veterinario.guard';
 import { AuthGuard } from '../identidad/auth.guard';
@@ -89,6 +94,27 @@ export class ConsultasController {
       request.veterinario.id,
       id,
       validar(registrarAnamnesisSchema, body),
+    );
+  }
+
+  @Put(':id/plan-clinico')
+  @ApiOperation({
+    summary: 'Registrar o actualizar el plan clínico de una consulta (HU-039)',
+    description:
+      'Solo para consultas abiertas asignadas al veterinario autenticado. ' +
+      'listaProblemas y diagnosticoPresuntivo son obligatorios; tratamiento, examenes y ' +
+      'observaciones son opcionales. Devuelve el detalle actualizado de la consulta.',
+  })
+  registrarPlanClinico(
+    @Req() request: RequestVeterinario,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: unknown,
+  ) {
+    return this.consultas.registrarPlanClinico(
+      request.usuario.id,
+      request.veterinario.id,
+      id,
+      validar(registrarPlanClinicoSchema, body),
     );
   }
 }

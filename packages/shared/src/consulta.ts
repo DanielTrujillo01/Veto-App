@@ -42,7 +42,19 @@ export type ConsultaDetalle = ConsultaResumen & {
   comportamiento: string | null;
   estadoGeneral: string | null;
   signosClinicos: SignosClinicos | null;
+  planClinico: PlanClinico | null;
   creadaEn: string;
+};
+
+export type PlanClinico = {
+  id: string;
+  listaProblemas: string;
+  diagnosticoPresuntivo: string;
+  tratamiento: string | null;
+  examenes: string | null;
+  observaciones: string | null;
+  creadoEn: string;
+  actualizadoEn: string;
 };
 
 export type SignosClinicos = {
@@ -97,6 +109,22 @@ export const registrarAnamnesisSchema = z
   })
   .strict();
 export type RegistrarAnamnesis = z.infer<typeof registrarAnamnesisSchema>;
+
+/** HU-039: el problema y el diagnóstico son requeridos; las demás secciones pueden quedar vacías. */
+export const registrarPlanClinicoSchema = z
+  .object({
+    listaProblemas: z.string().trim().min(1, 'La lista de problemas es obligatoria').max(4_000),
+    diagnosticoPresuntivo: z
+      .string()
+      .trim()
+      .min(1, 'El diagnóstico presuntivo es obligatorio')
+      .max(4_000),
+    tratamiento: textoOpcional(4_000),
+    examenes: textoOpcional(4_000),
+    observaciones: textoOpcional(4_000),
+  })
+  .strict();
+export type RegistrarPlanClinico = z.infer<typeof registrarPlanClinicoSchema>;
 
 export const crearConsultaSchema = datosConsultaSchema.extend({
   citaId: z.uuid('La cita debe ser un UUID válido'),

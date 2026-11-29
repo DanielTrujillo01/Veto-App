@@ -10,6 +10,7 @@ import type {
   ListarConsultas,
   PaginaConsultas,
   RegistrarAnamnesis,
+  RegistrarPlanClinico,
 } from '@veto/shared';
 import { DatabaseService, type Consultor } from '../../database/database.service';
 import { esErrorPg, PG } from '../../common/validacion';
@@ -96,6 +97,25 @@ export class ConsultasService {
       const guardada = await this.repo.guardarAnamnesis(client, consultaId, veterinarioId, datos);
       if (!guardada) {
         throw new ConflictException('No se puede registrar anamnesis en una consulta cerrada');
+      }
+      const consulta = await this.repo.buscarDelVeterinario(client, consultaId, veterinarioId);
+      if (!consulta) throw new NotFoundException(NO_ENCONTRADA);
+      return consulta;
+    });
+  }
+
+  /** HU-039: registra o reemplaza el plan clínico de una consulta abierta propia. */
+  async registrarPlanClinico(
+    usuarioId: string,
+    veterinarioId: string,
+    consultaId: string,
+    datos: RegistrarPlanClinico,
+  ): Promise<ConsultaDetalle> {
+    return this.db.withUser(usuarioId, async (client) => {
+      await this.exigirPropia(client, veterinarioId, consultaId);
+      const guardado = await this.repo.guardarPlanClinico(client, consultaId, veterinarioId, datos);
+      if (!guardado) {
+        throw new ConflictException('No se puede editar el plan clínico de una consulta cerrada');
       }
       const consulta = await this.repo.buscarDelVeterinario(client, consultaId, veterinarioId);
       if (!consulta) throw new NotFoundException(NO_ENCONTRADA);
