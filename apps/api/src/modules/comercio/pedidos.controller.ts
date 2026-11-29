@@ -1,4 +1,4 @@
-import { Body, Controller, Param, ParseUUIDPipe, Patch, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Req, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { cambiarEstadoPedidoSchema } from '@veto/shared';
 import { validar } from '../../common/validacion';
@@ -12,6 +12,25 @@ import { PedidosService } from './pedidos.service';
 @Roles('ALIADO')
 export class PedidosController {
   constructor(private readonly pedidos: PedidosService) {}
+
+  @Get()
+  @ApiOperation({
+    summary: 'Consultar los pedidos de la tienda administrada (HU-048-II)',
+    description:
+      'Lista todos los pedidos de la tienda con estado y líneas de producto, del más reciente al más antiguo. Sin pedidos devuelve [].',
+  })
+  @ApiResponse({ status: 200, description: 'Pedidos asociados exclusivamente a la tienda.' })
+  @ApiResponse({ status: 400, description: 'El identificador de tienda no es un UUID válido.' })
+  @ApiResponse({ status: 401, description: 'Se requiere una sesión autenticada.' })
+  @ApiResponse({ status: 403, description: 'La cuenta no puede administrar esta tienda.' })
+  @ApiResponse({ status: 404, description: 'La tienda no existe.' })
+  @ApiResponse({ status: 500, description: 'Error interno al consultar los pedidos.' })
+  listar(
+    @Req() request: RequestAutenticada,
+    @Param('aliadoId', new ParseUUIDPipe()) aliadoId: string,
+  ) {
+    return this.pedidos.listarParaTienda(request.usuario.id, aliadoId);
+  }
 
   @Patch(':pedidoId/estado')
   @ApiOperation({

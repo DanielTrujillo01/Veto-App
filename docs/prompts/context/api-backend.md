@@ -1,8 +1,7 @@
 # API backend de Veto
 
 Inventario de las rutas HTTP implementadas por la API NestJS. La documentación se basa en los
-controladores, servicios y esquemas Zod actuales del repositorio: 89 rutas de aplicación y
-`GET /api/health`.
+controladores, servicios y esquemas Zod actuales del repositorio e incluye `GET /api/health`.
 
 ## Información general
 
@@ -292,6 +291,14 @@ El catálogo conserva la lectura desde `v_catalogo_adopcion`, que restringe a pu
 | `GET /api/productos`            | Público | Filtros opcionales `categoriaId` (entero positivo), `nombre` (coincidencia parcial, ignora mayúsculas/acentos y normaliza espacios) y `orden=nombre\|precio_asc\|precio_desc`. Se combinan; devuelve `ProductoCatalogo[]` o `[]`. |
 
 Los filtros conservan disponibilidad actual (`activo`, moderación `PUBLICADO`, aliado `ACTIVO`) y fotos publicadas. `nombre` solo consulta `producto.nombre`; un texto vacío normalizado se omite. Las entradas inválidas devuelven `400`.
+
+### Pedidos de tienda (HU-048-II)
+
+| Método y ruta                        | Acceso                                              | Entrada y respuesta                                                                                                                             |
+| ------------------------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/aliados/:aliadoId/pedidos` | ALIADO autenticado que administra una tienda activa | Lista pedidos de esa tienda con estado, fecha de creación e ítems (producto, precio unitario al comprar y cantidad); sin pedidos devuelve `[]`. |
+
+La ruta no acepta paginación ni filtros. La notificación interna y por correo al aliado al cancelarse un pedido depende de la operación de cancelación de HU-049 y aún no está conectada.
 
 ### Búsqueda general por palabra clave (HU-025)
 
