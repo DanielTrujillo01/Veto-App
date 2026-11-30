@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { ESTADOS_MASCOTA_ADOPCION, SEXOS_ANIMAL, TAMANOS_MASCOTA } from './enums';
+import {
+  ESTADOS_MASCOTA_ADOPCION,
+  SEXOS_ANIMAL,
+  TAMANOS_MASCOTA,
+  type EstadoSolicitud,
+} from './enums';
 import { urlImagenSchema } from './imagen';
 import { celularSchema, numeroDocumentoSchema } from './usuario';
 
@@ -186,4 +191,14 @@ export type SolicitudAdopcionCreada = {
   mascotaAdopcionId: string;
   estado: string;
   creadoEn: string;
+};
+
+/** HU-091: estado vigente de una solicitud enviada por el tutor autenticado. */
+export type SolicitudAdopcionTutor = {
+  id: string;
+  mascotaAdopcionId: string;
+  mascotaNombre: string;
+  estado: EstadoSolicitud;
+  creadoEn: string;
+  estadoActualizadoEn: string;
 };

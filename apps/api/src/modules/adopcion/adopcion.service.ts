@@ -17,6 +17,7 @@ import type {
   BorradorSolicitudAdopcion,
   GuardarPasoSolicitudAdopcion,
   SolicitudAdopcionCreada,
+  SolicitudAdopcionTutor,
 } from '@veto/shared';
 import { datosPersonalesCompletosSchema } from '@veto/shared';
 import { DatabaseService } from '../../database/database.service';
@@ -29,6 +30,11 @@ export class AdopcionService {
     private readonly database: DatabaseService,
     private readonly repository: AdopcionRepository,
   ) {}
+
+  /** HU-091: consulta el estado actual directamente de las solicitudes del tutor. */
+  listarSolicitudesDelTutor(tutorId: string): Promise<SolicitudAdopcionTutor[]> {
+    return this.repository.listarSolicitudesDelTutor(this.database, tutorId);
+  }
 
   async obtenerBorradorSolicitud(
     tutorId: string,

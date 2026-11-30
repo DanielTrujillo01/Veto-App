@@ -8,6 +8,7 @@ import type {
   DatosPersonalesSolicitud,
   GuardarPasoSolicitudAdopcion,
   SolicitudAdopcionCreada,
+  SolicitudAdopcionTutor,
   EditarMascotaAdopcion,
   FiltrosCatalogoAdopcion,
   PublicarMascotaAdopcion,
@@ -101,6 +102,43 @@ const COLUMNAS_PUBLICAS = `id, nombre, especie_id, especie, edad_meses, sexo, ta
 
 @Injectable()
 export class AdopcionRepository {
+  async listarSolicitudesDelTutor(
+    client: Consultor,
+    tutorId: string,
+  ): Promise<SolicitudAdopcionTutor[]> {
+    const resultado = await client.query<{
+      id: string;
+      mascota_adopcion_id: string;
+      mascota_nombre: string;
+      estado: SolicitudAdopcionTutor['estado'];
+      creado_en: Date | string;
+      estado_actualizado_en: Date | string;
+    }>(
+      `SELECT s.id, s.mascota_adopcion_id, m.nombre AS mascota_nombre, s.estado, s.creado_en,
+              COALESCE(h.cambiado_en, s.creado_en) AS estado_actualizado_en
+         FROM solicitud_adopcion s
+         JOIN mascota_adopcion m ON m.id = s.mascota_adopcion_id
+         LEFT JOIN LATERAL (
+           SELECT cambiado_en
+             FROM historial_estado
+            WHERE entidad = 'solicitud_adopcion' AND entidad_id = s.id
+            ORDER BY id DESC
+            LIMIT 1
+         ) h ON true
+        WHERE s.tutor_id = $1
+        ORDER BY s.creado_en DESC, s.id DESC`,
+      [tutorId],
+    );
+    return resultado.rows.map((fila) => ({
+      id: fila.id,
+      mascotaAdopcionId: fila.mascota_adopcion_id,
+      mascotaNombre: fila.mascota_nombre,
+      estado: fila.estado,
+      creadoEn: new Date(fila.creado_en).toISOString(),
+      estadoActualizadoEn: new Date(fila.estado_actualizado_en).toISOString(),
+    }));
+  }
+
   async publicacionDisponible(client: Consultor, mascotaId: string): Promise<boolean> {
     const resultado = await client.query(
       `SELECT id FROM mascota_adopcion WHERE id = $1 AND estado = 'DISPONIBLE'`,

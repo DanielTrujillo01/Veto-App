@@ -102,6 +102,14 @@ export class AdopcionController {
     );
   }
 
+  @Get('mis-solicitudes')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('TUTOR')
+  @ApiOperation({ summary: 'Consultar las solicitudes de adopción y su estado vigente (HU-091)' })
+  misSolicitudes(@Req() request: RequestAutenticada) {
+    return this.adopcion.listarSolicitudesDelTutor(request.usuario.id);
+  }
+
   @Get(':mascotaId/solicitud')
   @UseGuards(AuthGuard, RolesGuard)
   @Roles('TUTOR')
