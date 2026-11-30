@@ -190,6 +190,9 @@ BEGIN
     PERFORM pg_temp.debe_fallar('veterinario de otro aliado como responsable',
         format($q$INSERT INTO consulta (cita_id, mascota_id, veterinario_id, motivo_consulta) VALUES (%L,%L,%L,'x')$q$, cita2, masc, vet2), '23514');
     UPDATE consulta SET comportamiento = 'Tranquilo' WHERE id = cons;            -- abierta: editable
+    INSERT INTO consulta_signos_clinicos (consulta_id, peso_kg) VALUES (cons, 28);
+    PERFORM pg_temp.debe_fallar('no se anotan correcciones en consulta abierta',
+        format($q$INSERT INTO consulta_anotacion (consulta_id, autor_id, campo, texto) VALUES (%L,%L,'comportamiento','x')$q$, cons, u_vet), '23514');
     PERFORM pg_temp.debe_fallar('cerrar sin fecha y responsable',
         format($q$UPDATE consulta SET estado='CERRADA' WHERE id=%L$q$, cons), '23514');
     UPDATE consulta SET estado='CERRADA', cerrada_en=now(), cerrada_por=u_vet WHERE id = cons;
@@ -197,6 +200,12 @@ BEGIN
         format($q$UPDATE consulta SET comportamiento='otro' WHERE id=%L$q$, cons), '55000');
     PERFORM pg_temp.debe_fallar('consulta cerrada no se borra',
         format($q$DELETE FROM consulta WHERE id=%L$q$, cons), '55000');
+    PERFORM pg_temp.debe_fallar('los signos de consulta cerrada no se editan',
+        format($q$UPDATE consulta_signos_clinicos SET peso_kg=27 WHERE consulta_id=%L$q$, cons), '55000');
+    PERFORM set_config('app.usuario_id', u_tutor::text, true);
+    PERFORM pg_temp.debe_fallar('solo el veterinario responsable puede anotar correcciones',
+        format($q$INSERT INTO consulta_anotacion (consulta_id, autor_id, campo, texto) VALUES (%L,%L,'comportamiento','x')$q$, cons, u_tutor), '23514');
+    PERFORM set_config('app.usuario_id', u_vet::text, true);
     INSERT INTO consulta_anotacion (consulta_id, autor_id, campo, texto) VALUES (cons, u_vet, 'comportamiento', 'Era inquieto, no tranquilo');
     PERFORM pg_temp.debe_fallar('las anotaciones no se editan',
         $q$UPDATE consulta_anotacion SET texto='x'$q$, '55000');

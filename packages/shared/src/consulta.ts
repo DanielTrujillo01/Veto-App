@@ -36,6 +36,7 @@ export type ConsultaResumen = {
 /** Detalle de una consulta propia: el resumen más la anamnesis. */
 export type ConsultaDetalle = ConsultaResumen & {
   citaFin: string;
+  cerradaPor: string | null;
   descripcionPropietario: string | null;
   estadoMental: string | null;
   condicionCorporal: string | null;
@@ -84,6 +85,15 @@ export type ControlSeguimiento = {
   fin: string;
   creadoEn: string;
   actualizadoEn: string;
+};
+
+export type AnotacionConsulta = {
+  id: string;
+  consultaId: string;
+  campo: string;
+  texto: string;
+  autorId: string;
+  creadoEn: string;
 };
 
 const textoOpcional = (max: number) => z.string().trim().max(max).nullable().optional();
@@ -169,6 +179,15 @@ export const programarControlSchema = z
   })
   .strict();
 export type ProgramarControl = z.infer<typeof programarControlSchema>;
+
+/** HU-042: una corrección nueva debe indicar el campo original y su aclaración. */
+export const crearAnotacionConsultaSchema = z
+  .object({
+    campo: z.string().trim().min(1, 'Indica el campo que estás corrigiendo').max(120),
+    texto: z.string().trim().min(1, 'El texto de la corrección es obligatorio').max(4_000),
+  })
+  .strict();
+export type CrearAnotacionConsulta = z.infer<typeof crearAnotacionConsultaSchema>;
 
 export const crearConsultaSchema = datosConsultaSchema.extend({
   citaId: z.uuid('La cita debe ser un UUID válido'),

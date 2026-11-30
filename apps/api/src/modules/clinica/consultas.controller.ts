@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   ParseUUIDPipe,
   Post,
   Put,
@@ -16,6 +17,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   crearConsultaSchema,
   agregarFotoConsultaSchema,
+  crearAnotacionConsultaSchema,
   listarConsultasSchema,
   programarControlSchema,
   registrarAnamnesisSchema,
@@ -76,6 +78,50 @@ export class ConsultasController {
   })
   obtener(@Req() request: RequestVeterinario, @Param('id', new ParseUUIDPipe()) id: string) {
     return this.consultas.obtenerDelVeterinario(request.veterinario.id, id);
+  }
+
+  @Patch(':id/cerrar')
+  @ApiOperation({
+    summary: 'Cerrar una consulta propia (HU-042)',
+    description:
+      'Solo el veterinario responsable puede cerrar la consulta. El cierre es definitivo y ' +
+      'registra el usuario y la fecha/hora; una consulta ya cerrada responde 409.',
+  })
+  cerrar(@Req() request: RequestVeterinario, @Param('id', new ParseUUIDPipe()) id: string) {
+    return this.consultas.cerrar(request.usuario.id, request.veterinario.id, id);
+  }
+
+  @Post(':id/anotaciones')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Registrar una corrección a una consulta cerrada (HU-042)',
+    description:
+      'Recibe { campo, texto }. Solo el veterinario responsable puede anotar una consulta cerrada. ' +
+      'La API agrega autor y fecha/hora de la sesión; la anotación no se edita ni se elimina.',
+  })
+  anotarCorreccion(
+    @Req() request: RequestVeterinario,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: unknown,
+  ) {
+    return this.consultas.anotarCorreccion(
+      request.usuario.id,
+      request.veterinario.id,
+      id,
+      validar(crearAnotacionConsultaSchema, body),
+    );
+  }
+
+  @Get(':id/anotaciones')
+  @ApiOperation({
+    summary: 'Consultar el historial de correcciones de una consulta propia (HU-042)',
+    description: 'Las anotaciones se devuelven en orden cronológico con campo, autor y fecha/hora.',
+  })
+  listarAnotaciones(
+    @Req() request: RequestVeterinario,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    return this.consultas.listarAnotaciones(request.veterinario.id, id);
   }
 
   @Post(':id/fotos')

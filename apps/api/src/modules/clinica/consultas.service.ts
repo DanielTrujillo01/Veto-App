@@ -6,9 +6,11 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type {
+  AnotacionConsulta,
   AgregarFotoConsulta,
   ControlSeguimiento,
   CrearConsulta,
+  CrearAnotacionConsulta,
   ConsultaDetalle,
   FotoConsulta,
   ListarConsultas,
@@ -55,6 +57,51 @@ export class ConsultasService {
     const consulta = await this.repo.buscarDelVeterinario(this.db, consultaId, veterinarioId);
     if (!consulta) throw new NotFoundException(NO_ENCONTRADA);
     return consulta;
+  }
+
+  /** HU-042: cierra la consulta una sola vez y deja registrado quién lo hizo. */
+  async cerrar(
+    usuarioId: string,
+    veterinarioId: string,
+    consultaId: string,
+  ): Promise<ConsultaDetalle> {
+    return this.db.withUser(usuarioId, async (client) => {
+      await this.exigirPropia(client, veterinarioId, consultaId);
+      const cerrada = await this.repo.cerrar(client, consultaId, veterinarioId, usuarioId);
+      if (!cerrada) throw new ConflictException('La consulta ya está cerrada');
+      const consulta = await this.repo.buscarDelVeterinario(client, consultaId, veterinarioId);
+      if (!consulta) throw new NotFoundException(NO_ENCONTRADA);
+      return consulta;
+    });
+  }
+
+  /** HU-042: añade una corrección inmutable a una consulta cerrada propia. */
+  async anotarCorreccion(
+    usuarioId: string,
+    veterinarioId: string,
+    consultaId: string,
+    datos: CrearAnotacionConsulta,
+  ): Promise<AnotacionConsulta> {
+    return this.db.withUser(usuarioId, async (client) => {
+      await this.exigirPropia(client, veterinarioId, consultaId);
+      const anotacion = await this.repo.crearAnotacion(
+        client,
+        consultaId,
+        veterinarioId,
+        usuarioId,
+        datos,
+      );
+      if (!anotacion) {
+        throw new ConflictException('Las correcciones solo se registran en consultas cerradas');
+      }
+      return anotacion;
+    });
+  }
+
+  /** HU-042: consulta el historial inmutable de correcciones de la consulta propia. */
+  async listarAnotaciones(veterinarioId: string, consultaId: string): Promise<AnotacionConsulta[]> {
+    await this.exigirPropia(this.db, veterinarioId, consultaId);
+    return this.repo.listarAnotaciones(this.db, consultaId, veterinarioId);
   }
 
   /** HU-040: agrega una URL de foto a una consulta abierta propia. */

@@ -2,10 +2,12 @@ import { Injectable } from '@nestjs/common';
 import type { QueryResultRow } from 'pg';
 import type {
   AgregarFotoConsulta,
+  AnotacionConsulta,
   ControlSeguimiento,
   ConsultaDetalle,
   ConsultaResumen,
   CrearConsulta,
+  CrearAnotacionConsulta,
   EstadoConsulta,
   FotoConsulta,
   RegistrarAnamnesis,
@@ -49,6 +51,7 @@ interface FilaConsulta extends QueryResultRow {
   plan_clinico_actualizado_en: Date | string | null;
   estado: EstadoConsulta;
   cerrada_en: Date | string | null;
+  cerrada_por: string | null;
   creado_en: Date | string;
 }
 
@@ -72,6 +75,7 @@ function aDetalle(f: FilaConsulta): ConsultaDetalle {
   return {
     ...aResumen(f),
     citaFin: aTexto(f.cita_fin),
+    cerradaPor: f.cerrada_por ?? null,
     descripcionPropietario: f.descripcion_propietario,
     estadoMental: f.estado_mental,
     condicionCorporal: f.condicion_corporal,
@@ -117,7 +121,7 @@ const COLUMNAS = `id, cita_id, cita_inicio, cita_fin, servicio, mascota_id, masc
   frecuencia_cardiaca, frecuencia_respiratoria, pulso, mucosas, llenado_capilar_seg,
   glucemia_mg_dl, presion_arterial, signos_clinicos_creado_en, plan_clinico_id,
   lista_problemas, diagnostico_presuntivo, tratamiento, examenes, observaciones,
-  plan_clinico_creado_en, plan_clinico_actualizado_en`;
+  plan_clinico_creado_en, plan_clinico_actualizado_en, cerrada_por`;
 
 /**
  * SQL de las consultas. Todas las lecturas filtran por `veterinario_id`: la autorización vive en
@@ -126,6 +130,91 @@ const COLUMNAS = `id, cita_id, cita_inicio, cita_fin, servicio, mascota_id, masc
  */
 @Injectable()
 export class ConsultasRepository {
+  async cerrar(
+    db: Consultor,
+    consultaId: string,
+    veterinarioId: string,
+    usuarioId: string,
+  ): Promise<boolean> {
+    const resultado = await db.query(
+      `UPDATE consulta
+          SET estado = 'CERRADA', cerrada_en = now(), cerrada_por = $3
+        WHERE id = $1 AND veterinario_id = $2 AND estado = 'ABIERTA'
+        RETURNING id`,
+      [consultaId, veterinarioId, usuarioId],
+    );
+    return (resultado.rowCount ?? 0) > 0;
+  }
+
+  async crearAnotacion(
+    db: Consultor,
+    consultaId: string,
+    veterinarioId: string,
+    autorId: string,
+    datos: CrearAnotacionConsulta,
+  ): Promise<AnotacionConsulta | null> {
+    const resultado = await db.query<{
+      id: string;
+      consulta_id: string;
+      autor_id: string;
+      campo: string;
+      texto: string;
+      creado_en: Date | string;
+    }>(
+      `WITH consulta_cerrada AS (
+         SELECT id
+           FROM consulta
+          WHERE id = $1 AND veterinario_id = $2 AND estado = 'CERRADA'
+          FOR UPDATE
+       )
+       INSERT INTO consulta_anotacion (consulta_id, autor_id, campo, texto)
+       SELECT id, $3, $4, $5 FROM consulta_cerrada
+       RETURNING id, consulta_id, autor_id, campo, texto, creado_en`,
+      [consultaId, veterinarioId, autorId, datos.campo, datos.texto],
+    );
+    const fila = resultado.rows[0];
+    return fila
+      ? {
+          id: fila.id,
+          consultaId: fila.consulta_id,
+          campo: fila.campo,
+          texto: fila.texto,
+          autorId: fila.autor_id,
+          creadoEn: aTexto(fila.creado_en),
+        }
+      : null;
+  }
+
+  async listarAnotaciones(
+    db: Consultor,
+    consultaId: string,
+    veterinarioId: string,
+  ): Promise<AnotacionConsulta[]> {
+    const resultado = await db.query<{
+      id: string;
+      consulta_id: string;
+      campo: string;
+      texto: string;
+      autor_id: string;
+      creado_en: Date | string;
+    }>(
+      `SELECT a.id, a.consulta_id, a.campo, a.texto, a.autor_id, a.creado_en
+         FROM consulta_anotacion a
+         JOIN consulta q ON q.id = a.consulta_id
+        WHERE a.consulta_id = $1 AND q.veterinario_id = $2
+        ORDER BY a.creado_en, a.id`,
+      [consultaId, veterinarioId],
+    );
+    return resultado.rows.map((fila) => ({
+      id: fila.id,
+      consultaId: fila.consulta_id,
+      campo: fila.campo,
+      texto: fila.texto,
+      autorId: fila.autor_id,
+      creadoEn: aTexto(fila.creado_en),
+    }));
+  }
+
   async datosParaControl(
     db: Consultor,
     consultaId: string,
