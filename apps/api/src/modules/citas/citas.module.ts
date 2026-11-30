@@ -1,5 +1,7 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { CitasService } from './citas.service';
+import { CitasController } from './citas.controller';
+import { IdentidadModule } from '../identidad/identidad.module';
 
 /**
  * Módulo citas: Agendamiento y ciclo de vida de la cita.
@@ -11,6 +13,8 @@ import { CitasService } from './citas.service';
  * lo pide a través de un servicio exportado por este módulo, nunca con SQL directo.
  */
 @Module({
+  imports: [forwardRef(() => IdentidadModule)],
+  controllers: [CitasController],
   providers: [CitasService],
   exports: [CitasService],
 })
