@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ESTADOS_MASCOTA_ADOPCION, SEXOS_ANIMAL, TAMANOS_MASCOTA } from './enums';
 import { urlImagenSchema } from './imagen';
+import { celularSchema, numeroDocumentoSchema } from './usuario';
 
 export const MAX_FOTOS_ADOPCION = 10;
 export const MAX_VIDEO_ADOPCION = 1;
@@ -87,4 +88,102 @@ export type MascotaAdopcion = Omit<
 
 export type MascotaAdopcionPublica = Omit<MascotaAdopcion, 'estado' | 'creadoEn'> & {
   especie: string;
+};
+
+/** HU-090: etapas de respuestas del formulario que puede cambiar sin migrar su estructura. */
+export const PASOS_SOLICITUD_ADOPCION = [
+  'datos-personales',
+  'hogar',
+  'experiencia',
+  'motivacion',
+] as const;
+export type PasoSolicitudAdopcion = (typeof PASOS_SOLICITUD_ADOPCION)[number];
+
+export const datosPersonalesSolicitudSchema = z
+  .object({
+    nombreCompleto: z.string().trim().min(1).max(120).optional(),
+    telefono: celularSchema.optional(),
+    cedula: numeroDocumentoSchema.optional(),
+    direccion: z.string().trim().min(1).max(250).optional(),
+  })
+  .strict();
+export const datosPersonalesCompletosSchema = z
+  .object({
+    nombreCompleto: z.string().trim().min(1).max(120),
+    telefono: celularSchema,
+    cedula: numeroDocumentoSchema,
+    direccion: z.string().trim().min(1).max(250),
+  })
+  .strict();
+export type DatosPersonalesSolicitud = z.infer<typeof datosPersonalesCompletosSchema>;
+
+export const hogarSolicitudSchema = z
+  .object({
+    tipoVivienda: z.string().trim().min(1, 'El tipo de vivienda es obligatorio').max(80),
+    esPropia: z.boolean(),
+    permiteMascotas: z.boolean(),
+    tieneJardin: z.boolean(),
+    personasEnCasa: z.number().int().min(1).max(100),
+    alergicosEnCasa: z.boolean(),
+  })
+  .strict();
+export type HogarSolicitud = z.infer<typeof hogarSolicitudSchema>;
+
+export const experienciaSolicitudSchema = z
+  .object({
+    haTenidoMascotasAntes: z.boolean(),
+    tieneMascotasActualmente: z.boolean(),
+    descripcionMascotasActuales: z.string().trim().max(2_000).nullable().optional(),
+    experienciaConAnimalesEspeciales: z.string().trim().max(2_000).nullable(),
+  })
+  .strict()
+  .refine(
+    (datos) =>
+      !datos.tieneMascotasActualmente ||
+      Boolean(datos.descripcionMascotasActuales && datos.descripcionMascotasActuales.length > 0),
+    {
+      message: 'Describe las mascotas que tienes actualmente',
+      path: ['descripcionMascotasActuales'],
+    },
+  );
+export type ExperienciaSolicitud = z.infer<typeof experienciaSolicitudSchema>;
+
+export const guardarPasoSolicitudAdopcionSchema = z.discriminatedUnion('paso', [
+  z
+    .object({ paso: z.literal('datos-personales'), respuestas: datosPersonalesSolicitudSchema })
+    .strict(),
+  z.object({ paso: z.literal('hogar'), respuestas: hogarSolicitudSchema }).strict(),
+  z.object({ paso: z.literal('experiencia'), respuestas: experienciaSolicitudSchema }).strict(),
+  z
+    .object({
+      paso: z.literal('motivacion'),
+      respuestas: z
+        .object({
+          motivacion: z
+            .string()
+            .trim()
+            .min(10, 'Explica por qué quieres adoptar (mínimo 10 caracteres)')
+            .max(2_000),
+        })
+        .strict(),
+    })
+    .strict(),
+]);
+export type GuardarPasoSolicitudAdopcion = z.infer<typeof guardarPasoSolicitudAdopcionSchema>;
+
+export type BorradorSolicitudAdopcion = {
+  mascotaAdopcionId: string;
+  datosPersonales: DatosPersonalesSolicitud | null;
+  hogar: HogarSolicitud | null;
+  experiencia: ExperienciaSolicitud | null;
+  motivacion: string | null;
+  actualizadoEn: string;
+  siguientePaso: PasoSolicitudAdopcion | 'enviar';
+};
+
+export type SolicitudAdopcionCreada = {
+  id: string;
+  mascotaAdopcionId: string;
+  estado: string;
+  creadoEn: string;
 };

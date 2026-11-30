@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  BadRequestException,
 } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import type {
@@ -13,8 +14,13 @@ import type {
   MascotaAdopcionPublica,
   ListarMascotasAdopcion,
   PublicarMascotaAdopcion,
+  BorradorSolicitudAdopcion,
+  GuardarPasoSolicitudAdopcion,
+  SolicitudAdopcionCreada,
 } from '@veto/shared';
+import { datosPersonalesCompletosSchema } from '@veto/shared';
 import { DatabaseService } from '../../database/database.service';
+import { esErrorPg, PG } from '../../common/validacion';
 import { AdopcionRepository } from './adopcion.repository';
 
 @Injectable()
@@ -23,6 +29,112 @@ export class AdopcionService {
     private readonly database: DatabaseService,
     private readonly repository: AdopcionRepository,
   ) {}
+
+  async obtenerBorradorSolicitud(
+    tutorId: string,
+    mascotaId: string,
+  ): Promise<BorradorSolicitudAdopcion | null> {
+    return this.database.withUser(tutorId, async (client) => {
+      await this.exigirPublicacionDisponible(client, mascotaId);
+      if (await this.repository.tieneSolicitudActiva(client, mascotaId, tutorId)) {
+        throw new ConflictException('Ya tienes una solicitud activa para esta mascota');
+      }
+      return this.repository.obtenerBorrador(client, mascotaId, tutorId);
+    });
+  }
+
+  async guardarPasoSolicitud(
+    tutorId: string,
+    mascotaId: string,
+    datos: GuardarPasoSolicitudAdopcion,
+    identidadTutor: { nombreCompleto: string; telefono: string; cedula: string | null },
+  ): Promise<BorradorSolicitudAdopcion> {
+    return this.database.withUser(tutorId, async (client) => {
+      await this.exigirPublicacionDisponible(client, mascotaId);
+      if (await this.repository.tieneSolicitudActiva(client, mascotaId, tutorId)) {
+        throw new ConflictException('Ya tienes una solicitud activa para esta mascota');
+      }
+      const borrador = await this.repository.obtenerBorrador(client, mascotaId, tutorId, true);
+      if (datos.paso === 'hogar' && !borrador?.datosPersonales) {
+        throw new BadRequestException('Completa y guarda primero el paso de datos personales');
+      }
+      if (datos.paso === 'experiencia' && !borrador?.hogar) {
+        throw new BadRequestException('Completa y guarda primero el paso del hogar');
+      }
+      if (datos.paso === 'motivacion' && !borrador?.experiencia) {
+        throw new BadRequestException('Completa y guarda primero el paso de experiencia');
+      }
+      let datosPaso = datos;
+      if (datos.paso === 'datos-personales') {
+        const personales = datosPersonalesCompletosSchema.safeParse({
+          nombreCompleto:
+            datos.respuestas.nombreCompleto ??
+            identidadTutor.nombreCompleto ??
+            borrador?.datosPersonales?.nombreCompleto,
+          telefono:
+            datos.respuestas.telefono ??
+            identidadTutor.telefono ??
+            borrador?.datosPersonales?.telefono,
+          cedula:
+            datos.respuestas.cedula ?? identidadTutor.cedula ?? borrador?.datosPersonales?.cedula,
+          direccion: datos.respuestas.direccion ?? borrador?.datosPersonales?.direccion,
+        });
+        if (!personales.success) {
+          const errores: Record<string, string> = {};
+          for (const error of personales.error.issues) {
+            const campo = error.path.join('.') || '_';
+            errores[campo] ??=
+              campo === 'cedula'
+                ? 'Completa la cédula en el formulario o en tu perfil'
+                : `Completa ${campo} en el formulario o en tu perfil`;
+          }
+          throw new BadRequestException({
+            message: 'Completa los datos personales requeridos',
+            errores,
+          });
+        }
+        datosPaso = { paso: 'datos-personales', respuestas: personales.data };
+      }
+      return this.repository.guardarPaso(client, mascotaId, tutorId, datosPaso);
+    });
+  }
+
+  async enviarSolicitud(tutorId: string, mascotaId: string): Promise<SolicitudAdopcionCreada> {
+    return this.database.withUser(tutorId, async (client) => {
+      await this.exigirPublicacionDisponible(client, mascotaId);
+      try {
+        const solicitud = await this.repository.crearSolicitud(client, mascotaId, tutorId);
+        if (solicitud) return solicitud;
+        const borrador = await this.repository.obtenerBorrador(client, mascotaId, tutorId);
+        const pendientes: string[] = [];
+        if (!borrador?.datosPersonales) {
+          pendientes.push('datos personales');
+        }
+        if (!borrador?.hogar) {
+          pendientes.push('hogar');
+        }
+        if (!borrador?.experiencia) {
+          pendientes.push('experiencia');
+        }
+        if (!borrador?.motivacion) pendientes.push('motivación para adoptar');
+        throw new BadRequestException({
+          message: 'Completa todos los pasos antes de enviar la solicitud',
+          pendientes,
+        });
+      } catch (error) {
+        if (esErrorPg(error, PG.UNICO)) {
+          throw new ConflictException('Ya tienes una solicitud activa para esta mascota');
+        }
+        throw error;
+      }
+    });
+  }
+
+  private async exigirPublicacionDisponible(client: PoolClient, mascotaId: string): Promise<void> {
+    if (!(await this.repository.publicacionDisponible(client, mascotaId))) {
+      throw new NotFoundException('La mascota no está disponible para recibir solicitudes');
+    }
+  }
 
   async publicar(usuarioId: string, datos: PublicarMascotaAdopcion): Promise<MascotaAdopcion> {
     return this.database.withUser(usuarioId, async (client) => {

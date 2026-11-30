@@ -4,6 +4,10 @@ import { MAX_FOTOS_ADOPCION } from '@veto/shared';
 import type {
   MascotaAdopcion,
   MascotaAdopcionPublica,
+  BorradorSolicitudAdopcion,
+  DatosPersonalesSolicitud,
+  GuardarPasoSolicitudAdopcion,
+  SolicitudAdopcionCreada,
   EditarMascotaAdopcion,
   FiltrosCatalogoAdopcion,
   PublicarMascotaAdopcion,
@@ -39,6 +43,43 @@ interface MascotaAdopcionPublicaRow extends QueryResultRow {
   video_url: string | null;
 }
 
+function aBorrador(row: {
+  mascota_adopcion_id: string;
+  datos_personales: Record<string, unknown>;
+  hogar: Record<string, unknown>;
+  experiencia: Record<string, unknown>;
+  motivacion: string | null;
+  actualizado_en: Date | string;
+}): BorradorSolicitudAdopcion {
+  const datosPersonales = Object.keys(row.datos_personales).length
+    ? (row.datos_personales as unknown as DatosPersonalesSolicitud)
+    : null;
+  const hogar = Object.keys(row.hogar).length
+    ? (row.hogar as BorradorSolicitudAdopcion['hogar'])
+    : null;
+  const experiencia = Object.keys(row.experiencia).length
+    ? (row.experiencia as unknown as NonNullable<BorradorSolicitudAdopcion['experiencia']>)
+    : null;
+  const siguientePaso = !datosPersonales
+    ? 'datos-personales'
+    : !hogar
+      ? 'hogar'
+      : !experiencia
+        ? 'experiencia'
+        : row.motivacion === null
+          ? 'motivacion'
+          : 'enviar';
+  return {
+    mascotaAdopcionId: row.mascota_adopcion_id,
+    datosPersonales,
+    hogar,
+    experiencia,
+    motivacion: row.motivacion,
+    actualizadoEn: new Date(row.actualizado_en).toISOString(),
+    siguientePaso,
+  };
+}
+
 function aMascotaPublica(row: MascotaAdopcionPublicaRow): MascotaAdopcionPublica {
   return {
     id: row.id,
@@ -60,6 +101,130 @@ const COLUMNAS_PUBLICAS = `id, nombre, especie_id, especie, edad_meses, sexo, ta
 
 @Injectable()
 export class AdopcionRepository {
+  async publicacionDisponible(client: Consultor, mascotaId: string): Promise<boolean> {
+    const resultado = await client.query(
+      `SELECT id FROM mascota_adopcion WHERE id = $1 AND estado = 'DISPONIBLE'`,
+      [mascotaId],
+    );
+    return resultado.rows.length > 0;
+  }
+
+  async tieneSolicitudActiva(
+    client: Consultor,
+    mascotaId: string,
+    tutorId: string,
+  ): Promise<boolean> {
+    const resultado = await client.query(
+      `SELECT id FROM solicitud_adopcion
+        WHERE mascota_adopcion_id = $1 AND tutor_id = $2
+          AND estado NOT IN ('CANCELADA', 'RECHAZADA')`,
+      [mascotaId, tutorId],
+    );
+    return resultado.rows.length > 0;
+  }
+
+  async obtenerBorrador(
+    client: Consultor,
+    mascotaId: string,
+    tutorId: string,
+    bloquear = false,
+  ): Promise<BorradorSolicitudAdopcion | null> {
+    const resultado = await client.query<{
+      mascota_adopcion_id: string;
+      datos_personales: Record<string, unknown>;
+      hogar: Record<string, unknown>;
+      experiencia: Record<string, unknown>;
+      motivacion: string | null;
+      actualizado_en: Date | string;
+    }>(
+      `SELECT mascota_adopcion_id, datos_personales, hogar, experiencia, motivacion, actualizado_en
+         FROM solicitud_adopcion_borrador
+        WHERE mascota_adopcion_id = $1 AND tutor_id = $2${bloquear ? ' FOR UPDATE' : ''}`,
+      [mascotaId, tutorId],
+    );
+    const fila = resultado.rows[0];
+    return fila ? aBorrador(fila) : null;
+  }
+
+  async guardarPaso(
+    client: Consultor,
+    mascotaId: string,
+    tutorId: string,
+    datos: GuardarPasoSolicitudAdopcion,
+  ): Promise<BorradorSolicitudAdopcion> {
+    const columna =
+      datos.paso === 'datos-personales'
+        ? 'datos_personales'
+        : datos.paso === 'hogar'
+          ? 'hogar'
+          : datos.paso === 'experiencia'
+            ? 'experiencia'
+            : 'motivacion';
+    const resultado = await client.query<{
+      mascota_adopcion_id: string;
+      datos_personales: Record<string, unknown>;
+      hogar: Record<string, unknown>;
+      experiencia: Record<string, unknown>;
+      motivacion: string | null;
+      actualizado_en: Date | string;
+    }>(
+      `INSERT INTO solicitud_adopcion_borrador (mascota_adopcion_id, tutor_id, ${columna})
+       VALUES ($1, $2, $3)
+       ON CONFLICT (mascota_adopcion_id, tutor_id)
+       DO UPDATE SET ${columna} = EXCLUDED.${columna}, actualizado_en = now()
+       RETURNING mascota_adopcion_id, datos_personales, hogar, experiencia, motivacion, actualizado_en`,
+      [
+        mascotaId,
+        tutorId,
+        datos.paso === 'motivacion' ? datos.respuestas.motivacion : datos.respuestas,
+      ],
+    );
+    return aBorrador(resultado.rows[0]);
+  }
+
+  async crearSolicitud(
+    client: Consultor,
+    mascotaId: string,
+    tutorId: string,
+  ): Promise<SolicitudAdopcionCreada | null> {
+    const resultado = await client.query<{
+      id: string;
+      mascota_adopcion_id: string;
+      estado: string;
+      creado_en: Date | string;
+    }>(
+      `INSERT INTO solicitud_adopcion
+         (mascota_adopcion_id, tutor_id, datos_personales, hogar_experiencia, motivacion)
+       SELECT b.mascota_adopcion_id, b.tutor_id, b.datos_personales,
+              jsonb_build_object('hogar', b.hogar, 'experiencia', b.experiencia), b.motivacion
+         FROM solicitud_adopcion_borrador b
+         JOIN mascota_adopcion m ON m.id = b.mascota_adopcion_id AND m.estado = 'DISPONIBLE'
+        WHERE b.mascota_adopcion_id = $1 AND b.tutor_id = $2 AND b.motivacion IS NOT NULL
+          AND b.datos_personales <> '{}'::jsonb
+          AND b.datos_personales ?& ARRAY['nombreCompleto', 'telefono', 'cedula', 'direccion']
+          AND length(btrim(b.datos_personales->>'nombreCompleto')) > 0
+          AND length(btrim(b.datos_personales->>'telefono')) > 0
+          AND length(btrim(b.datos_personales->>'cedula')) > 0
+          AND length(btrim(b.datos_personales->>'direccion')) > 0
+          AND b.hogar <> '{}'::jsonb AND b.experiencia <> '{}'::jsonb
+       RETURNING id, mascota_adopcion_id, estado, creado_en`,
+      [mascotaId, tutorId],
+    );
+    const fila = resultado.rows[0];
+    if (!fila) return null;
+    await client.query(
+      `DELETE FROM solicitud_adopcion_borrador
+        WHERE mascota_adopcion_id = $1 AND tutor_id = $2`,
+      [mascotaId, tutorId],
+    );
+    return {
+      id: fila.id,
+      mascotaAdopcionId: fila.mascota_adopcion_id,
+      estado: fila.estado,
+      creadoEn: new Date(fila.creado_en).toISOString(),
+    };
+  }
+
   async insertar(
     client: PoolClient,
     fundacionId: string,

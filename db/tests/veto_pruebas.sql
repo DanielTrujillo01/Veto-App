@@ -325,6 +325,22 @@ BEGIN
     PERFORM pg_temp.debe_pasar('una publicación pausada sale del catálogo', NOT EXISTS (SELECT 1 FROM v_catalogo_adopcion WHERE id = mad));
     UPDATE mascota_adopcion SET estado = 'DISPONIBLE' WHERE id = mad;
 
+    INSERT INTO solicitud_adopcion_borrador (mascota_adopcion_id, tutor_id, datos_personales)
+        VALUES (mad, u_tutor, '{"nombre":"Tutor Uno"}');
+    UPDATE solicitud_adopcion_borrador
+       SET hogar = '{"vivienda":"apartamento"}',
+           experiencia = '{"mascotasAnteriores":true}',
+           motivacion = 'Quiero ofrecer un hogar responsable'
+     WHERE mascota_adopcion_id = mad AND tutor_id = u_tutor;
+    PERFORM pg_temp.debe_pasar('el borrador conserva los datos de todos los pasos',
+        (SELECT datos_personales->>'nombre' = 'Tutor Uno'
+                AND hogar->>'vivienda' = 'apartamento'
+                AND experiencia->>'mascotasAnteriores' = 'true'
+                AND motivacion = 'Quiero ofrecer un hogar responsable'
+           FROM solicitud_adopcion_borrador
+          WHERE mascota_adopcion_id = mad AND tutor_id = u_tutor));
+    DELETE FROM solicitud_adopcion_borrador WHERE mascota_adopcion_id = mad AND tutor_id = u_tutor;
+
     INSERT INTO solicitud_adopcion (mascota_adopcion_id, tutor_id, datos_personales, hogar_experiencia, motivacion)
         VALUES (mad, u_tutor, '{"nombre":"Tutor Uno"}', '{"vivienda":"apartamento"}', 'Quiero un compañero');
     PERFORM pg_temp.debe_fallar('solicitud activa duplicada para la misma mascota',

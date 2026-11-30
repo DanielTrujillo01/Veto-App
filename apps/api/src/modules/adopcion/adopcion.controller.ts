@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -20,6 +21,8 @@ import {
   filtrarCatalogoAdopcionSchema,
   listarMascotasAdopcionSchema,
   publicarMascotaAdopcionSchema,
+  guardarPasoSolicitudAdopcionSchema,
+  PASOS_SOLICITUD_ADOPCION,
   TAMANOS_MASCOTA,
 } from '@veto/shared';
 import { validar } from '../../common/validacion';
@@ -97,6 +100,52 @@ export class AdopcionController {
       request.usuario.id,
       validar(listarMascotasAdopcionSchema, query),
     );
+  }
+
+  @Get(':mascotaId/solicitud')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('TUTOR')
+  @ApiOperation({
+    summary: 'Recuperar el borrador de solicitud del tutor para una mascota (HU-090)',
+  })
+  obtenerBorradorSolicitud(
+    @Req() request: RequestAutenticada,
+    @Param('mascotaId', new ParseUUIDPipe()) mascotaId: string,
+  ) {
+    return this.adopcion.obtenerBorradorSolicitud(request.usuario.id, mascotaId);
+  }
+
+  @Put(':mascotaId/solicitud/pasos/:paso')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('TUTOR')
+  @ApiOperation({ summary: 'Guardar respuestas validadas de un paso del formulario (HU-090)' })
+  guardarPasoSolicitud(
+    @Req() request: RequestAutenticada,
+    @Param('mascotaId', new ParseUUIDPipe()) mascotaId: string,
+    @Param('paso') paso: string,
+    @Body() body: unknown,
+  ) {
+    if (!PASOS_SOLICITUD_ADOPCION.includes(paso as (typeof PASOS_SOLICITUD_ADOPCION)[number])) {
+      throw new BadRequestException('El paso del formulario no es válido');
+    }
+    const datos = validar(guardarPasoSolicitudAdopcionSchema, { paso, respuestas: body });
+    return this.adopcion.guardarPasoSolicitud(request.usuario.id, mascotaId, datos, {
+      nombreCompleto: request.usuario.nombre,
+      telefono: request.usuario.celular,
+      cedula: request.usuario.numeroDocumento ?? null,
+    });
+  }
+
+  @Post(':mascotaId/solicitud')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('TUTOR')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Enviar la solicitud completa del tutor para una mascota (HU-090)' })
+  enviarSolicitud(
+    @Req() request: RequestAutenticada,
+    @Param('mascotaId', new ParseUUIDPipe()) mascotaId: string,
+  ) {
+    return this.adopcion.enviarSolicitud(request.usuario.id, mascotaId);
   }
 
   @Put(':id')
