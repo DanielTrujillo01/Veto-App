@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { CitasModule } from '../citas/citas.module';
 import { AuthGuard } from './auth.guard';
 import { CorreoService } from './correo.service';
@@ -21,7 +21,7 @@ import { RolesGuard } from './roles.guard';
  * lo pide a través de un servicio exportado por este módulo, nunca con SQL directo.
  */
 @Module({
-  imports: [CitasModule],
+  imports: [forwardRef(() => CitasModule)],
   controllers: [IdentidadController, RegistroUsuariosController, GoogleAuthController],
   providers: [
     IdentidadService,

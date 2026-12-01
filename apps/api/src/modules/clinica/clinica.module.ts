@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
 import { AliadosModule } from '../aliados/aliados.module';
 import { IdentidadModule } from '../identidad/identidad.module';
-import { ConsultasController } from './consultas.controller';
+import { MascotasModule } from '../mascotas/mascotas.module';
+import { ConsultasController, ConsultasMascotaController } from './consultas.controller';
 import { ConsultasRepository } from './consultas.repository';
 import { ConsultasService } from './consultas.service';
 
@@ -15,8 +16,8 @@ import { ConsultasService } from './consultas.service';
  * lo pide a través de un servicio exportado por este módulo, nunca con SQL directo.
  */
 @Module({
-  imports: [IdentidadModule, AliadosModule],
-  controllers: [ConsultasController],
+  imports: [IdentidadModule, AliadosModule, MascotasModule],
+  controllers: [ConsultasController, ConsultasMascotaController],
   providers: [ConsultasService, ConsultasRepository],
   exports: [ConsultasService],
 })

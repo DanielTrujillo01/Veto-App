@@ -120,6 +120,52 @@ export class CitasService {
   }
 
   /**
+   * Cancela una cita futura concreta del tutor. Solo se pueden cancelar las citas que todavía
+   * están vigentes; el filtro por tutor evita modificar una cita ajena. El trigger de la base
+   * registra el cambio de estado con el usuario de la transacción.
+   */
+  async cancelarCitaDelTutor(
+    client: PoolClient,
+    tutorId: string,
+    citaId: string,
+  ): Promise<boolean> {
+    const resultado = await client.query(
+      `UPDATE cita
+          SET estado = 'CANCELADA'
+        WHERE id = $1
+          AND tutor_id = $2
+          AND estado IN ('PENDIENTE', 'AGENDADA')
+          AND inicio > now()`,
+      [citaId, tutorId],
+    );
+    return (resultado.rowCount ?? 0) > 0;
+  }
+
+  /**
+   * Reprograma una cita futura concreta del tutor. La nueva fecha debe ser posterior al reloj
+   * de la base y conservar un intervalo válido. Los triggers de `cita` comprueban además el
+   * horario, bloqueos y solapamientos, y guardan la fecha anterior en el historial.
+   */
+  async reprogramarCitaDelTutor(
+    client: PoolClient,
+    datos: { tutorId: string; citaId: string; inicio: string; fin: string },
+  ): Promise<boolean> {
+    const resultado = await client.query(
+      `UPDATE cita
+          SET inicio = $3::timestamptz,
+              fin = $4::timestamptz
+        WHERE id = $1
+          AND tutor_id = $2
+          AND estado IN ('PENDIENTE', 'AGENDADA')
+          AND inicio > now()
+          AND $3::timestamptz > now()
+          AND $4::timestamptz > $3::timestamptz`,
+      [datos.citaId, datos.tutorId, datos.inicio, datos.fin],
+    );
+    return (resultado.rowCount ?? 0) > 0;
+  }
+
+  /**
    * HU-022: citas vigentes (PENDIENTE o AGENDADA) de un veterinario que se cruzan con
    * [inicio, fin). Sirve para avisar qué hay que reprogramar antes de bloquear ese intervalo.
    */
@@ -128,19 +174,29 @@ export class CitasService {
     veterinarioId: string,
     inicio: string,
     fin: string,
+    excluirCitaId?: string,
   ): Promise<{ id: string; inicio: string; fin: string; estado: string }[]> {
+    const conExclusion = excluirCitaId !== undefined;
     const r = await client.query<{
       id: string;
       inicio: Date | string;
       fin: Date | string;
       estado: string;
     }>(
-      `SELECT id, inicio, fin, estado FROM cita
+      conExclusion
+        ? `SELECT id, inicio, fin, estado FROM cita
+      WHERE veterinario_id = $1
+        AND estado IN ('PENDIENTE', 'AGENDADA')
+        AND tstzrange(inicio, fin) && tstzrange($2::timestamptz, $3::timestamptz)
+        AND id <> $4::uuid
+      ORDER BY inicio`
+        : `SELECT id, inicio, fin, estado FROM cita
         WHERE veterinario_id = $1 AND estado IN ('PENDIENTE', 'AGENDADA')
           AND tstzrange(inicio, fin) && tstzrange($2::timestamptz, $3::timestamptz)
         ORDER BY inicio`,
-      [veterinarioId, inicio, fin],
+      conExclusion ? [veterinarioId, inicio, fin, excluirCitaId] : [veterinarioId, inicio, fin],
     );
+
     return r.rows.map((c) => ({
       id: c.id,
       inicio: new Date(c.inicio).toISOString(),
@@ -159,18 +215,29 @@ export class CitasService {
     veterinarioIds: string[],
     desde: string,
     hasta: string,
+    excluirCitaId?: string,
   ): Promise<{ veterinarioId: string; inicio: string; fin: string }[]> {
     if (veterinarioIds.length === 0) return [];
+    const conExclusion = excluirCitaId !== undefined;
+
     const r = await client.query<{
       veterinario_id: string;
       inicio: Date | string;
       fin: Date | string;
     }>(
-      `SELECT veterinario_id, inicio, fin FROM cita
+      conExclusion
+        ? `SELECT veterinario_id, inicio, fin FROM cita
+      WHERE veterinario_id = ANY($1::uuid[])
+        AND estado IN ('PENDIENTE', 'AGENDADA')
+        AND fin > $2::date::timestamptz
+        AND inicio < ($3::date + 1)::timestamptz
+        AND id <> $4::uuid`
+        : `SELECT veterinario_id, inicio, fin FROM cita
         WHERE veterinario_id = ANY($1::uuid[]) AND estado IN ('PENDIENTE', 'AGENDADA')
           AND fin > $2::date::timestamptz AND inicio < ($3::date + 1)::timestamptz`,
-      [veterinarioIds, desde, hasta],
+      conExclusion ? [veterinarioIds, desde, hasta, excluirCitaId] : [veterinarioIds, desde, hasta],
     );
+
     return r.rows.map((c) => ({
       veterinarioId: c.veterinario_id,
       inicio: new Date(c.inicio).toISOString(),
@@ -352,14 +419,32 @@ export class CitasService {
   /** HU-031: id de la cita vigente (PENDIENTE o AGENDADA) igual a esta, si el tutor ya la tiene. */
   async buscarVigenteIgual(
     client: Consultor,
-    datos: { tutorId: string; mascotaId: string; servicioId: string; inicio: string },
+    datos: {
+      tutorId: string;
+      mascotaId: string;
+      servicioId: string;
+      inicio: string;
+      excluirCitaId?: string;
+    },
   ): Promise<string | null> {
+    const conExclusion = datos.excluirCitaId !== undefined;
     const r = await client.query<{ id: string }>(
-      `SELECT id FROM cita
+      conExclusion
+        ? `SELECT id FROM cita
+      WHERE tutor_id = $1
+        AND mascota_id = $2
+        AND servicio_id = $3
+        AND inicio = $4
+        AND estado IN ('PENDIENTE', 'AGENDADA')
+        AND id <> $5::uuid`
+        : `SELECT id FROM cita
         WHERE tutor_id = $1 AND mascota_id = $2 AND servicio_id = $3 AND inicio = $4
           AND estado IN ('PENDIENTE', 'AGENDADA')`,
-      [datos.tutorId, datos.mascotaId, datos.servicioId, datos.inicio],
+      conExclusion
+        ? [datos.tutorId, datos.mascotaId, datos.servicioId, datos.inicio, datos.excluirCitaId]
+        : [datos.tutorId, datos.mascotaId, datos.servicioId, datos.inicio],
     );
+
     return r.rows[0]?.id ?? null;
   }
 
@@ -528,5 +613,57 @@ export class CitasService {
       [servicioId],
     );
     return Boolean(resultado.rows[0]?.tiene);
+  }
+
+  async citasDelTutor(client: Consultor, tutorId: string): Promise<CitaDetalle[]> {
+    const r = await client.query<DetalleRow>(
+      `${SELECT_DETALLE}
+        WHERE d.tutor_id = $1
+        ORDER BY
+        CASE WHEN d.inicio >= now() THEN 0 ELSE 1 END,
+        d.inicio ASC,
+        d.id`,
+      [tutorId],
+    );
+
+    return r.rows.map(aDetalle);
+  }
+
+  async obtenerParaReprogramar(
+    client: Consultor,
+    tutorId: string,
+    citaId: string,
+  ): Promise<{
+    aliadoId: string;
+    servicioId: string;
+    veterinarioId: string;
+    mascotaId: string;
+  } | null> {
+    const r = await client.query<{
+      aliado_id: string;
+      servicio_id: string;
+      veterinario_id: string;
+      mascota_id: string;
+    }>(
+      `SELECT aliado_id, servicio_id, veterinario_id, mascota_id
+       FROM cita
+      WHERE id = $1
+        AND tutor_id = $2
+        AND estado IN ('PENDIENTE', 'AGENDADA')
+        AND inicio > now()
+      FOR UPDATE`,
+      [citaId, tutorId],
+    );
+
+    const fila = r.rows[0];
+
+    return fila
+      ? {
+          aliadoId: fila.aliado_id,
+          servicioId: fila.servicio_id,
+          veterinarioId: fila.veterinario_id,
+          mascotaId: fila.mascota_id,
+        }
+      : null;
   }
 }
