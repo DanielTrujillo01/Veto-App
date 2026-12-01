@@ -341,18 +341,18 @@ BEGIN
           WHERE mascota_adopcion_id = mad AND tutor_id = u_tutor));
     DELETE FROM solicitud_adopcion_borrador WHERE mascota_adopcion_id = mad AND tutor_id = u_tutor;
 
-    INSERT INTO solicitud_adopcion (mascota_adopcion_id, tutor_id, datos_personales, hogar_experiencia, motivacion)
-        VALUES (mad, u_tutor, '{"nombre":"Tutor Uno"}', '{"vivienda":"apartamento"}', 'Quiero un compañero');
+    INSERT INTO solicitud_adopcion (mascota_adopcion_id, tutor_id, datos_personales, hogar, experiencia, motivacion)
+        VALUES (mad, u_tutor, '{"nombre":"Tutor Uno"}', '{"tipoVivienda":"apartamento"}', '{"haTenidoMascotasAntes":true}', 'Quiero un compañero');
     PERFORM pg_temp.debe_fallar('solicitud activa duplicada para la misma mascota',
-        format($q$INSERT INTO solicitud_adopcion (mascota_adopcion_id, tutor_id, datos_personales, hogar_experiencia, motivacion)
-                  VALUES (%L,%L,'{}','{}','otra vez')$q$, mad, u_tutor), '23505');
+        format($q$INSERT INTO solicitud_adopcion (mascota_adopcion_id, tutor_id, datos_personales, hogar, experiencia, motivacion)
+                  VALUES (%L,%L,'{}','{}','{}','otra vez')$q$, mad, u_tutor), '23505');
     PERFORM pg_temp.debe_fallar('rechazar una solicitud sin motivo',
         format($q$UPDATE solicitud_adopcion SET estado='RECHAZADA' WHERE mascota_adopcion_id=%L$q$, mad), '23514');
     PERFORM pg_temp.debe_fallar('calificación fuera de 1 a 5',
         format($q$UPDATE solicitud_adopcion SET calificacion = 9 WHERE mascota_adopcion_id=%L$q$, mad), '23514');
     UPDATE solicitud_adopcion SET estado = 'CANCELADA' WHERE mascota_adopcion_id = mad;
-    INSERT INTO solicitud_adopcion (mascota_adopcion_id, tutor_id, datos_personales, hogar_experiencia, motivacion)
-        VALUES (mad, u_tutor, '{}', '{}', 'ahora sí');
+    INSERT INTO solicitud_adopcion (mascota_adopcion_id, tutor_id, datos_personales, hogar, experiencia, motivacion)
+        VALUES (mad, u_tutor, '{}', '{}', '{}', 'ahora sí');
     PERFORM pg_temp.debe_pasar('tras cancelar se permite una nueva solicitud', true);
 
     -- ---------- Administración, notificaciones, reportes ----------

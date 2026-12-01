@@ -214,6 +214,13 @@ describe('HU-090 · formulario de solicitud de adopción por pasos', () => {
       mascotaAdopcionId: MASCOTA_ID,
       estado: 'ENVIADA',
     });
+    const insercionSolicitud = datos.consultas.find(
+      (consulta) =>
+        consulta.sql.includes('INSERT INTO solicitud_adopcion') &&
+        !consulta.sql.includes('INSERT INTO solicitud_adopcion_borrador'),
+    )?.sql;
+    expect(insercionSolicitud).toContain('datos_personales, hogar, experiencia, motivacion');
+    expect(insercionSolicitud).not.toContain('hogar_experiencia');
     expect(
       datos.consultas.some((consulta) =>
         consulta.sql.includes('DELETE FROM solicitud_adopcion_borrador'),

@@ -232,9 +232,9 @@ export class AdopcionRepository {
       creado_en: Date | string;
     }>(
       `INSERT INTO solicitud_adopcion
-         (mascota_adopcion_id, tutor_id, datos_personales, hogar_experiencia, motivacion)
+         (mascota_adopcion_id, tutor_id, datos_personales, hogar, experiencia, motivacion)
        SELECT b.mascota_adopcion_id, b.tutor_id, b.datos_personales,
-              jsonb_build_object('hogar', b.hogar, 'experiencia', b.experiencia), b.motivacion
+              b.hogar, b.experiencia, b.motivacion
          FROM solicitud_adopcion_borrador b
          JOIN mascota_adopcion m ON m.id = b.mascota_adopcion_id AND m.estado = 'DISPONIBLE'
         WHERE b.mascota_adopcion_id = $1 AND b.tutor_id = $2 AND b.motivacion IS NOT NULL
