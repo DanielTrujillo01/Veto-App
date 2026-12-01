@@ -202,3 +202,10 @@ export type SolicitudAdopcionTutor = {
   creadoEn: string;
   estadoActualizadoEn: string;
 };
+
+/** HU-092: resultado de cancelar una solicitud propia. */
+export type SolicitudAdopcionCancelada = {
+  id: string;
+  estado: 'CANCELADA';
+  estadoActualizadoEn: string;
+};

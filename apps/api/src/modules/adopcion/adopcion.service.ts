@@ -18,6 +18,7 @@ import type {
   GuardarPasoSolicitudAdopcion,
   SolicitudAdopcionCreada,
   SolicitudAdopcionTutor,
+  SolicitudAdopcionCancelada,
 } from '@veto/shared';
 import { datosPersonalesCompletosSchema } from '@veto/shared';
 import { DatabaseService } from '../../database/database.service';
@@ -30,6 +31,25 @@ export class AdopcionService {
     private readonly database: DatabaseService,
     private readonly repository: AdopcionRepository,
   ) {}
+
+  /** HU-092: cancela una solicitud del tutor si el proceso aún permite retirarla. */
+  cancelarSolicitud(tutorId: string, solicitudId: string): Promise<SolicitudAdopcionCancelada> {
+    return this.database.withUser(tutorId, async (client) => {
+      const estado = await this.repository.bloquearSolicitudPropia(client, solicitudId, tutorId);
+      if (!estado) throw new NotFoundException('La solicitud no existe o no te pertenece');
+      if (!ESTADOS_CANCELABLES_SOLICITUD.some((estadoPermitido) => estadoPermitido === estado)) {
+        throw new ConflictException(
+          `No puedes cancelar una solicitud en estado ${estado}. ` +
+            'Solo se cancelan solicitudes ENVIADA, EN_REVISION, ENTREVISTA o APROBADA.',
+        );
+      }
+      const cancelada = await this.repository.marcarSolicitudCancelada(client, solicitudId);
+      if (!cancelada) {
+        throw new ConflictException('La solicitud cambió y ya no se puede cancelar');
+      }
+      return cancelada;
+    });
+  }
 
   /** HU-091: consulta el estado actual directamente de las solicitudes del tutor. */
   listarSolicitudesDelTutor(tutorId: string): Promise<SolicitudAdopcionTutor[]> {
@@ -245,3 +265,5 @@ const TRANSICIONES: Record<MascotaAdopcion['estado'], MascotaAdopcion['estado'][
   ADOPTADA: [],
   RETIRADA: [],
 };
+
+const ESTADOS_CANCELABLES_SOLICITUD = ['ENVIADA', 'EN_REVISION', 'ENTREVISTA', 'APROBADA'] as const;

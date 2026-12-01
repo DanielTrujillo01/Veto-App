@@ -8,6 +8,7 @@ import type {
   DatosPersonalesSolicitud,
   GuardarPasoSolicitudAdopcion,
   SolicitudAdopcionCreada,
+  SolicitudAdopcionCancelada,
   SolicitudAdopcionTutor,
   EditarMascotaAdopcion,
   FiltrosCatalogoAdopcion,
@@ -102,6 +103,48 @@ const COLUMNAS_PUBLICAS = `id, nombre, especie_id, especie, edad_meses, sexo, ta
 
 @Injectable()
 export class AdopcionRepository {
+  async bloquearSolicitudPropia(
+    client: Consultor,
+    solicitudId: string,
+    tutorId: string,
+  ): Promise<SolicitudAdopcionTutor['estado'] | null> {
+    const resultado = await client.query<{ estado: SolicitudAdopcionTutor['estado'] }>(
+      `SELECT estado FROM solicitud_adopcion
+        WHERE id = $1 AND tutor_id = $2
+        FOR UPDATE`,
+      [solicitudId, tutorId],
+    );
+    return resultado.rows[0]?.estado ?? null;
+  }
+
+  async marcarSolicitudCancelada(
+    client: Consultor,
+    solicitudId: string,
+  ): Promise<SolicitudAdopcionCancelada | null> {
+    const resultado = await client.query<{ id: string; estado: 'CANCELADA' }>(
+      `UPDATE solicitud_adopcion
+          SET estado = 'CANCELADA'
+        WHERE id = $1
+        RETURNING id, estado`,
+      [solicitudId],
+    );
+    const fila = resultado.rows[0];
+    if (!fila) return null;
+    const historial = await client.query<{ cambiado_en: Date | string }>(
+      `SELECT cambiado_en FROM historial_estado
+        WHERE entidad = 'solicitud_adopcion' AND entidad_id = $1
+        ORDER BY id DESC LIMIT 1`,
+      [solicitudId],
+    );
+    const cambio = historial.rows[0];
+    if (!cambio) throw new Error('No se encontró el historial de cancelación de la solicitud');
+    return {
+      id: fila.id,
+      estado: fila.estado,
+      estadoActualizadoEn: new Date(cambio.cambiado_en).toISOString(),
+    };
+  }
+
   async listarSolicitudesDelTutor(
     client: Consultor,
     tutorId: string,

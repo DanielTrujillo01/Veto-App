@@ -110,6 +110,17 @@ export class AdopcionController {
     return this.adopcion.listarSolicitudesDelTutor(request.usuario.id);
   }
 
+  @Patch('mis-solicitudes/:solicitudId/cancelar')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('TUTOR')
+  @ApiOperation({ summary: 'Cancelar una solicitud propia cuando el estado lo permite (HU-092)' })
+  cancelarSolicitud(
+    @Req() request: RequestAutenticada,
+    @Param('solicitudId', new ParseUUIDPipe()) solicitudId: string,
+  ) {
+    return this.adopcion.cancelarSolicitud(request.usuario.id, solicitudId);
+  }
+
   @Get(':mascotaId/solicitud')
   @UseGuards(AuthGuard, RolesGuard)
   @Roles('TUTOR')
