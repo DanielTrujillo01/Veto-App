@@ -35,6 +35,36 @@ export class ConsultasService {
     return consulta;
   }
 
+  /** Historial paginado de consultas de una mascota perteneciente al tutor. */
+  async listarDeMascotaDelTutor(
+    tutorId: string,
+    mascotaId: string,
+    filtros: ListarConsultas,
+  ): Promise<PaginaConsultas> {
+    const { items, total } = await this.repo.listarDeMascotaDelTutor(this.db, mascotaId, tutorId, {
+      estado: filtros.estado,
+      limite: filtros.limite,
+      desplazamiento: (filtros.pagina - 1) * filtros.limite,
+    });
+    return { items, total, pagina: filtros.pagina, limite: filtros.limite };
+  }
+
+  /** Detalle clínico de una consulta asociada a una mascota del tutor. */
+  async obtenerDeMascotaDelTutor(
+    tutorId: string,
+    mascotaId: string,
+    consultaId: string,
+  ): Promise<ConsultaDetalle> {
+    const consulta = await this.repo.buscarDeMascotaDelTutor(
+      this.db,
+      consultaId,
+      mascotaId,
+      tutorId,
+    );
+    if (!consulta) throw new NotFoundException('La consulta no existe para esta mascota');
+    return consulta;
+  }
+
   /**
    * Para las acciones que modifican una consulta (registrar anamnesis, cerrar, anotar:
    * HU-037, 042): lanza 404 si la consulta no es del veterinario. Llamar con el `client` de la

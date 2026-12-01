@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { AliadosModule } from '../aliados/aliados.module';
 import { CitasModule } from '../citas/citas.module';
-import { MascotasModule } from '../mascotas/mascotas.module';
 import { IdentidadModule } from '../identidad/identidad.module';
-import { ConsultasController } from './consultas.controller';
+import { MascotasModule } from '../mascotas/mascotas.module';
+import { ConsultasController, ConsultasMascotaController } from './consultas.controller';
 import { ConsultasRepository } from './consultas.repository';
 import { ConsultasService } from './consultas.service';
 import {
@@ -28,6 +28,7 @@ import { HistoriaClinicaService } from './historia-clinica.service';
   imports: [IdentidadModule, AliadosModule, CitasModule, MascotasModule],
   controllers: [
     ConsultasController,
+    ConsultasMascotaController,
     RegistroClinicoController,
     HistoriaClinicaController,
     HistorialMascotaController,

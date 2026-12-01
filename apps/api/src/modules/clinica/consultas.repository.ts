@@ -86,6 +86,37 @@ export class ConsultasRepository {
     return { items: filas.rows.map(aResumen), total: total.rows[0]?.total ?? 0 };
   }
 
+  /** Consultas de una mascota, solo cuando la mascota pertenece al tutor autenticado. */
+  async listarDeMascotaDelTutor(
+    db: Consultor,
+    mascotaId: string,
+    tutorId: string,
+    filtros: { estado?: EstadoConsulta; limite: number; desplazamiento: number },
+  ): Promise<{ items: ConsultaResumen[]; total: number }> {
+    const estado = filtros.estado ?? null;
+    const filas = await db.query<FilaConsulta>(
+      `SELECT d.*
+         FROM v_consulta_detalle d
+         JOIN cita c ON c.id = d.cita_id
+        WHERE d.mascota_id = $1
+          AND c.tutor_id = $2
+          AND ($3::estado_consulta IS NULL OR d.estado = $3)
+        ORDER BY d.cita_inicio DESC, d.id
+        LIMIT $4 OFFSET $5`,
+      [mascotaId, tutorId, estado, filtros.limite, filtros.desplazamiento],
+    );
+    const total = await db.query<{ total: number }>(
+      `SELECT count(*)::int AS total
+         FROM v_consulta_detalle d
+         JOIN cita c ON c.id = d.cita_id
+        WHERE d.mascota_id = $1
+          AND c.tutor_id = $2
+          AND ($3::estado_consulta IS NULL OR d.estado = $3)`,
+      [mascotaId, tutorId, estado],
+    );
+    return { items: filas.rows.map(aResumen), total: total.rows[0]?.total ?? 0 };
+  }
+
   /** La consulta solo si es de este veterinario; null si no existe o es de otro. */
   async buscarDelVeterinario(
     db: Consultor,
@@ -97,6 +128,23 @@ export class ConsultasRepository {
          FROM v_consulta_detalle
         WHERE id = $1 AND veterinario_id = $2`,
       [consultaId, veterinarioId],
+    );
+    return r.rows[0] ? aDetalle(r.rows[0]) : null;
+  }
+
+  /** Detalle de una consulta de la mascota del tutor, o null si no corresponde a ambos. */
+  async buscarDeMascotaDelTutor(
+    db: Consultor,
+    consultaId: string,
+    mascotaId: string,
+    tutorId: string,
+  ): Promise<ConsultaDetalle | null> {
+    const r = await db.query<FilaConsulta>(
+      `SELECT d.*
+         FROM v_consulta_detalle d
+         JOIN cita c ON c.id = d.cita_id
+        WHERE d.id = $1 AND d.mascota_id = $2 AND c.tutor_id = $3`,
+      [consultaId, mascotaId, tutorId],
     );
     return r.rows[0] ? aDetalle(r.rows[0]) : null;
   }
