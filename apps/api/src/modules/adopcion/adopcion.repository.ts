@@ -331,10 +331,12 @@ export class AdopcionRepository {
       mascota_adopcion_id: string;
       mascota_nombre: string;
       estado: SolicitudAdopcionTutor['estado'];
+      motivo_decision: string | null;
       creado_en: Date | string;
       estado_actualizado_en: Date | string;
     }>(
-      `SELECT s.id, s.mascota_adopcion_id, m.nombre AS mascota_nombre, s.estado, s.creado_en,
+      `SELECT s.id, s.mascota_adopcion_id, m.nombre AS mascota_nombre, s.estado,
+              s.motivo_decision, s.creado_en,
               COALESCE(h.cambiado_en, s.creado_en) AS estado_actualizado_en
          FROM solicitud_adopcion s
          JOIN mascota_adopcion m ON m.id = s.mascota_adopcion_id
@@ -354,6 +356,7 @@ export class AdopcionRepository {
       mascotaAdopcionId: fila.mascota_adopcion_id,
       mascotaNombre: fila.mascota_nombre,
       estado: fila.estado,
+      motivoDecision: fila.motivo_decision,
       creadoEn: new Date(fila.creado_en).toISOString(),
       estadoActualizadoEn: new Date(fila.estado_actualizado_en).toISOString(),
     }));

@@ -14,6 +14,7 @@ const SOLICITUD_ID = '99999999-9999-4999-8999-999999999999';
 describe('HU-091 · consulta de solicitudes del tutor', () => {
   it('devuelve estado y fechas actuales de las solicitudes propias', async () => {
     let estado = 'EN_REVISION';
+    let motivoDecision: string | null = 'Se requiere validar la adaptación del hogar.';
     let estadoActualizado = new Date('2026-11-30T14:00:00Z');
     const { db, consultas } = crearBdFalsa((sql, valores) => {
       if (sql.includes('FROM solicitud_adopcion s')) {
@@ -26,6 +27,7 @@ describe('HU-091 · consulta de solicitudes del tutor', () => {
               mascota_adopcion_id: '88888888-8888-4888-8888-888888888888',
               mascota_nombre: 'Nube',
               estado,
+              motivo_decision: motivoDecision,
               creado_en: new Date('2026-11-28T12:00:00Z'),
               estado_actualizado_en: estadoActualizado,
             } as Fila,
@@ -45,12 +47,14 @@ describe('HU-091 · consulta de solicitudes del tutor', () => {
         mascotaAdopcionId: '88888888-8888-4888-8888-888888888888',
         mascotaNombre: 'Nube',
         estado: 'EN_REVISION',
+        motivoDecision: 'Se requiere validar la adaptación del hogar.',
         creadoEn: '2026-11-28T12:00:00.000Z',
         estadoActualizadoEn: '2026-11-30T14:00:00.000Z',
       },
     ]);
 
     estado = 'ENTREVISTA';
+    motivoDecision = 'La entrevista quedó programada con la familia.';
     estadoActualizado = new Date('2026-11-30T15:00:00Z');
     const trasCambio = await request(app.getHttpServer())
       .get('/api/adopciones/mis-solicitudes')
@@ -59,6 +63,7 @@ describe('HU-091 · consulta de solicitudes del tutor', () => {
     expect(trasCambio.body[0]).toMatchObject({
       id: SOLICITUD_ID,
       estado: 'ENTREVISTA',
+      motivoDecision: 'La entrevista quedó programada con la familia.',
       estadoActualizadoEn: '2026-11-30T15:00:00.000Z',
     });
     expect(

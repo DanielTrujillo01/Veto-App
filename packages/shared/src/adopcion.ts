@@ -200,6 +200,7 @@ export type SolicitudAdopcionTutor = {
   mascotaAdopcionId: string;
   mascotaNombre: string;
   estado: EstadoSolicitud;
+  motivoDecision: string | null;
   creadoEn: string;
   estadoActualizadoEn: string;
 };
