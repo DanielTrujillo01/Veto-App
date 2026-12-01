@@ -102,6 +102,17 @@ export class AdopcionController {
     );
   }
 
+  @Get('mis-publicaciones/:mascotaId/solicitudes')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('ALIADO')
+  @ApiOperation({ summary: 'Listar solicitudes recibidas para una mascota propia (HU-093)' })
+  solicitudesDeMascota(
+    @Req() request: RequestAutenticada,
+    @Param('mascotaId', new ParseUUIDPipe()) mascotaId: string,
+  ) {
+    return this.adopcion.listarSolicitudesDeMascota(request.usuario.id, mascotaId);
+  }
+
   @Get('mis-solicitudes')
   @UseGuards(AuthGuard, RolesGuard)
   @Roles('TUTOR')

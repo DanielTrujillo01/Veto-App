@@ -209,3 +209,17 @@ export type SolicitudAdopcionCancelada = {
   estado: 'CANCELADA';
   estadoActualizadoEn: string;
 };
+
+/** HU-093: solicitud recibida por una fundación para revisar el proceso de adopción. */
+export type SolicitudAdopcionFundacion = {
+  id: string;
+  mascotaAdopcionId: string;
+  mascotaNombre: string;
+  estado: EstadoSolicitud;
+  datosPersonales: DatosPersonalesSolicitud;
+  hogar: HogarSolicitud;
+  experiencia: ExperienciaSolicitud;
+  motivacion: string;
+  creadoEn: string;
+  estadoActualizadoEn: string;
+};

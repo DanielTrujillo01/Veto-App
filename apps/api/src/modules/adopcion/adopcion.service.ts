@@ -19,6 +19,7 @@ import type {
   SolicitudAdopcionCreada,
   SolicitudAdopcionTutor,
   SolicitudAdopcionCancelada,
+  SolicitudAdopcionFundacion,
 } from '@veto/shared';
 import { datosPersonalesCompletosSchema } from '@veto/shared';
 import { DatabaseService } from '../../database/database.service';
@@ -54,6 +55,20 @@ export class AdopcionService {
   /** HU-091: consulta el estado actual directamente de las solicitudes del tutor. */
   listarSolicitudesDelTutor(tutorId: string): Promise<SolicitudAdopcionTutor[]> {
     return this.repository.listarSolicitudesDelTutor(this.database, tutorId);
+  }
+
+  /** HU-093: lista solicitudes de una publicación que pertenece a la fundación autenticada. */
+  listarSolicitudesDeMascota(
+    usuarioId: string,
+    mascotaId: string,
+  ): Promise<SolicitudAdopcionFundacion[]> {
+    return this.database.withUser(usuarioId, async (client) => {
+      const fundacionId = await this.fundacionActiva(client, usuarioId);
+      if (!(await this.repository.publicacionDeFundacion(client, mascotaId, fundacionId))) {
+        throw new NotFoundException('La publicación no existe o no pertenece a tu fundación');
+      }
+      return this.repository.listarSolicitudesDePublicacion(client, mascotaId, fundacionId);
+    });
   }
 
   async obtenerBorradorSolicitud(
