@@ -11,6 +11,9 @@ import type {
   SolicitudAdopcionCancelada,
   SolicitudAdopcionTutor,
   SolicitudAdopcionFundacion,
+  SolicitudAdopcionDetalleFundacion,
+  SolicitudAdopcionDecision,
+  DecisionSolicitudAdopcion,
   EditarMascotaAdopcion,
   FiltrosCatalogoAdopcion,
   PublicarMascotaAdopcion,
@@ -104,6 +107,120 @@ const COLUMNAS_PUBLICAS = `id, nombre, especie_id, especie, edad_meses, sexo, ta
 
 @Injectable()
 export class AdopcionRepository {
+  async detalleSolicitudDeFundacion(
+    client: Consultor,
+    solicitudId: string,
+    fundacionId: string,
+  ): Promise<SolicitudAdopcionDetalleFundacion | null> {
+    const resultado = await client.query<{
+      id: string;
+      mascota_adopcion_id: string;
+      mascota_nombre: string;
+      estado: SolicitudAdopcionFundacion['estado'];
+      datos_personales: SolicitudAdopcionFundacion['datosPersonales'];
+      hogar: SolicitudAdopcionFundacion['hogar'];
+      experiencia: SolicitudAdopcionFundacion['experiencia'];
+      motivacion: string;
+      creado_en: Date | string;
+      estado_actualizado_en: Date | string;
+      calificacion: number | null;
+      motivo_decision: string | null;
+      decidido_por: string | null;
+      decidido_en: Date | string | null;
+    }>(
+      `SELECT s.id, s.mascota_adopcion_id, m.nombre AS mascota_nombre, s.estado,
+              s.datos_personales, s.hogar, s.experiencia, s.motivacion, s.creado_en,
+              COALESCE(h.cambiado_en, s.creado_en) AS estado_actualizado_en,
+              s.calificacion, s.motivo_decision, s.decidido_por, s.decidido_en
+         FROM solicitud_adopcion s
+         JOIN mascota_adopcion m ON m.id = s.mascota_adopcion_id
+         LEFT JOIN LATERAL (
+           SELECT cambiado_en FROM historial_estado
+            WHERE entidad = 'solicitud_adopcion' AND entidad_id = s.id
+            ORDER BY id DESC LIMIT 1
+         ) h ON true
+        WHERE s.id = $1 AND m.fundacion_id = $2`,
+      [solicitudId, fundacionId],
+    );
+    const fila = resultado.rows[0];
+    if (!fila) return null;
+    return {
+      id: fila.id,
+      mascotaAdopcionId: fila.mascota_adopcion_id,
+      mascotaNombre: fila.mascota_nombre,
+      estado: fila.estado,
+      datosPersonales: fila.datos_personales,
+      hogar: fila.hogar,
+      experiencia: fila.experiencia,
+      motivacion: fila.motivacion,
+      creadoEn: new Date(fila.creado_en).toISOString(),
+      estadoActualizadoEn: new Date(fila.estado_actualizado_en).toISOString(),
+      calificacion: fila.calificacion,
+      motivoDecision: fila.motivo_decision,
+      decididoPor: fila.decidido_por,
+      decididoEn: fila.decidido_en ? new Date(fila.decidido_en).toISOString() : null,
+    };
+  }
+
+  async bloquearSolicitudDeFundacion(
+    client: Consultor,
+    solicitudId: string,
+    fundacionId: string,
+  ): Promise<SolicitudAdopcionFundacion['estado'] | null> {
+    const resultado = await client.query<{ estado: SolicitudAdopcionFundacion['estado'] }>(
+      `SELECT s.estado
+         FROM solicitud_adopcion s
+         JOIN mascota_adopcion m ON m.id = s.mascota_adopcion_id
+        WHERE s.id = $1 AND m.fundacion_id = $2
+        FOR UPDATE OF s`,
+      [solicitudId, fundacionId],
+    );
+    return resultado.rows[0]?.estado ?? null;
+  }
+
+  async guardarDecisionSolicitud(
+    client: Consultor,
+    solicitudId: string,
+    usuarioId: string,
+    decision: DecisionSolicitudAdopcion,
+  ): Promise<SolicitudAdopcionDecision | null> {
+    await client.query("SELECT set_config('app.motivo', $1, true)", [decision.motivo ?? '']);
+    const resultado = await client.query<{
+      id: string;
+      estado: SolicitudAdopcionDecision['estado'];
+      calificacion: number | null;
+      motivo_decision: string | null;
+      decidido_por: string;
+      decidido_en: Date | string;
+    }>(
+      `UPDATE solicitud_adopcion
+          SET estado = COALESCE($2::estado_solicitud, estado),
+              calificacion = COALESCE($3::smallint, calificacion),
+              motivo_decision = COALESCE($4::text, motivo_decision),
+              decidido_por = $5,
+              decidido_en = now()
+        WHERE id = $1
+        RETURNING id, estado, calificacion, motivo_decision, decidido_por, decidido_en`,
+      [
+        solicitudId,
+        decision.estado ?? null,
+        decision.calificacion ?? null,
+        decision.motivo ?? null,
+        usuarioId,
+      ],
+    );
+    const fila = resultado.rows[0];
+    if (!fila) return null;
+    return {
+      id: fila.id,
+      estado: fila.estado,
+      calificacion: fila.calificacion,
+      motivoDecision: fila.motivo_decision,
+      decididoPor: fila.decidido_por,
+      decididoEn: new Date(fila.decidido_en).toISOString(),
+    };
+  }
+
   async publicacionDeFundacion(
     client: Consultor,
     mascotaId: string,

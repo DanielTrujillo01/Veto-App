@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  ESTADOS_SOLICITUD,
   ESTADOS_MASCOTA_ADOPCION,
   SEXOS_ANIMAL,
   TAMANOS_MASCOTA,
@@ -222,4 +223,46 @@ export type SolicitudAdopcionFundacion = {
   motivacion: string;
   creadoEn: string;
   estadoActualizadoEn: string;
+};
+
+export const decisionSolicitudAdopcionSchema = z
+  .object({
+    estado: z.enum(ESTADOS_SOLICITUD).optional(),
+    calificacion: z.number().int().min(1).max(5).optional(),
+    motivo: z.string().trim().min(1).max(2_000).optional(),
+  })
+  .strict()
+  .superRefine((decision, contexto) => {
+    if (decision.estado === undefined && decision.calificacion === undefined) {
+      contexto.addIssue({
+        code: 'custom',
+        message: 'Indica un estado o una calificación para guardar la revisión',
+      });
+    }
+    if ((decision.estado === 'RECHAZADA' || decision.estado === 'CANCELADA') && !decision.motivo) {
+      contexto.addIssue({
+        code: 'custom',
+        path: ['motivo'],
+        message: 'El motivo es obligatorio para rechazar o cancelar la solicitud',
+      });
+    }
+  });
+export type DecisionSolicitudAdopcion = z.infer<typeof decisionSolicitudAdopcionSchema>;
+
+/** HU-094: formulario recibido y datos de la última revisión de la fundación. */
+export type SolicitudAdopcionDetalleFundacion = SolicitudAdopcionFundacion & {
+  calificacion: number | null;
+  motivoDecision: string | null;
+  decididoPor: string | null;
+  decididoEn: string | null;
+};
+
+/** HU-094: resultado de registrar una revisión o transición de estado. */
+export type SolicitudAdopcionDecision = {
+  id: string;
+  estado: EstadoSolicitud;
+  calificacion: number | null;
+  motivoDecision: string | null;
+  decididoPor: string;
+  decididoEn: string;
 };

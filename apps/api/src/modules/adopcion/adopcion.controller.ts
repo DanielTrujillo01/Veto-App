@@ -17,6 +17,7 @@ import {
 import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   cambiarEstadoMascotaAdopcionSchema,
+  decisionSolicitudAdopcionSchema,
   editarMascotaAdopcionSchema,
   filtrarCatalogoAdopcionSchema,
   listarMascotasAdopcionSchema,
@@ -111,6 +112,33 @@ export class AdopcionController {
     @Param('mascotaId', new ParseUUIDPipe()) mascotaId: string,
   ) {
     return this.adopcion.listarSolicitudesDeMascota(request.usuario.id, mascotaId);
+  }
+
+  @Get('mis-publicaciones/solicitudes/:solicitudId')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('ALIADO')
+  @ApiOperation({ summary: 'Consultar el formulario de una solicitud propia (HU-094)' })
+  detalleSolicitudDeFundacion(
+    @Req() request: RequestAutenticada,
+    @Param('solicitudId', new ParseUUIDPipe()) solicitudId: string,
+  ) {
+    return this.adopcion.obtenerSolicitudParaFundacion(request.usuario.id, solicitudId);
+  }
+
+  @Patch('mis-publicaciones/solicitudes/:solicitudId/decision')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('ALIADO')
+  @ApiOperation({ summary: 'Calificar o actualizar el estado de una solicitud (HU-094)' })
+  decidirSolicitud(
+    @Req() request: RequestAutenticada,
+    @Param('solicitudId', new ParseUUIDPipe()) solicitudId: string,
+    @Body() body: unknown,
+  ) {
+    return this.adopcion.decidirSolicitud(
+      request.usuario.id,
+      solicitudId,
+      validar(decisionSolicitudAdopcionSchema, body),
+    );
   }
 
   @Get('mis-solicitudes')

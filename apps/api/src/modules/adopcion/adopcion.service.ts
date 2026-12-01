@@ -20,6 +20,9 @@ import type {
   SolicitudAdopcionTutor,
   SolicitudAdopcionCancelada,
   SolicitudAdopcionFundacion,
+  SolicitudAdopcionDetalleFundacion,
+  SolicitudAdopcionDecision,
+  DecisionSolicitudAdopcion,
 } from '@veto/shared';
 import { datosPersonalesCompletosSchema } from '@veto/shared';
 import { DatabaseService } from '../../database/database.service';
@@ -68,6 +71,70 @@ export class AdopcionService {
         throw new NotFoundException('La publicación no existe o no pertenece a tu fundación');
       }
       return this.repository.listarSolicitudesDePublicacion(client, mascotaId, fundacionId);
+    });
+  }
+
+  /** HU-094: abre los datos del formulario solo para la fundación propietaria. */
+  obtenerSolicitudParaFundacion(
+    usuarioId: string,
+    solicitudId: string,
+  ): Promise<SolicitudAdopcionDetalleFundacion> {
+    return this.database.withUser(usuarioId, async (client) => {
+      const fundacionId = await this.fundacionActiva(client, usuarioId);
+      const solicitud = await this.repository.detalleSolicitudDeFundacion(
+        client,
+        solicitudId,
+        fundacionId,
+      );
+      if (!solicitud)
+        throw new NotFoundException('La solicitud no existe o no pertenece a tu fundación');
+      return solicitud;
+    });
+  }
+
+  /** HU-094: guarda calificación y/o un cambio válido del proceso de adopción. */
+  decidirSolicitud(
+    usuarioId: string,
+    solicitudId: string,
+    decision: DecisionSolicitudAdopcion,
+  ): Promise<SolicitudAdopcionDecision> {
+    return this.database.withUser(usuarioId, async (client) => {
+      const fundacionId = await this.fundacionActiva(client, usuarioId);
+      const estadoActual = await this.repository.bloquearSolicitudDeFundacion(
+        client,
+        solicitudId,
+        fundacionId,
+      );
+      if (!estadoActual) {
+        throw new NotFoundException('La solicitud no existe o no pertenece a tu fundación');
+      }
+      if (decision.estado === estadoActual && decision.calificacion === undefined) {
+        throw new ConflictException(`La solicitud ya está en estado ${estadoActual}`);
+      }
+      if (decision.estado && decision.estado !== estadoActual) {
+        const siguientes = TRANSICIONES_SOLICITUD[estadoActual];
+        if (!siguientes.includes(decision.estado)) {
+          throw new ConflictException(
+            `No se puede cambiar la solicitud de ${estadoActual} a ${decision.estado}`,
+          );
+        }
+      }
+      if (
+        decision.calificacion !== undefined &&
+        !ESTADOS_CALIFICABLES_SOLICITUD.some((estado) => estado === estadoActual)
+      ) {
+        throw new ConflictException(
+          `No se puede calificar una solicitud en estado ${estadoActual}`,
+        );
+      }
+      const guardada = await this.repository.guardarDecisionSolicitud(
+        client,
+        solicitudId,
+        usuarioId,
+        decision,
+      );
+      if (!guardada) throw new ConflictException('La solicitud cambió durante la revisión');
+      return guardada;
     });
   }
 
@@ -282,3 +349,21 @@ const TRANSICIONES: Record<MascotaAdopcion['estado'], MascotaAdopcion['estado'][
 };
 
 const ESTADOS_CANCELABLES_SOLICITUD = ['ENVIADA', 'EN_REVISION', 'ENTREVISTA', 'APROBADA'] as const;
+const ESTADOS_CALIFICABLES_SOLICITUD = [
+  'ENVIADA',
+  'EN_REVISION',
+  'ENTREVISTA',
+  'APROBADA',
+] as const;
+const TRANSICIONES_SOLICITUD: Record<
+  SolicitudAdopcionFundacion['estado'],
+  SolicitudAdopcionFundacion['estado'][]
+> = {
+  ENVIADA: ['EN_REVISION', 'CANCELADA'],
+  EN_REVISION: ['ENTREVISTA', 'APROBADA', 'RECHAZADA', 'CANCELADA'],
+  ENTREVISTA: ['APROBADA', 'RECHAZADA', 'CANCELADA'],
+  APROBADA: ['ADOPCION_COMPLETADA', 'CANCELADA'],
+  RECHAZADA: [],
+  ADOPCION_COMPLETADA: [],
+  CANCELADA: [],
+};
