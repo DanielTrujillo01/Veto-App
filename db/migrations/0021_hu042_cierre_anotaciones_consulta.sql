@@ -31,6 +31,14 @@ SELECT k.id,
        s.nombre AS servicio,
        m.nombre AS mascota_nombre,
        e.nombre AS especie,
+       k.cerrada_por,
+       uv.nombre AS veterinario_nombre,
+       a.nombre  AS aliado_nombre,
+       c.estado  AS cita_estado,
+       c.recomendaciones,
+       k.creado_por,
+       k.actualizado_en,
+       k.actualizado_por,
        pc.id AS plan_clinico_id,
        pc.lista_problemas,
        pc.diagnostico_presuntivo,
@@ -38,15 +46,17 @@ SELECT k.id,
        pc.examenes,
        pc.observaciones,
        pc.creado_en AS plan_clinico_creado_en,
-       pc.actualizado_en AS plan_clinico_actualizado_en,
-       k.cerrada_por
+       pc.actualizado_en AS plan_clinico_actualizado_en
   FROM consulta k
   JOIN cita c     ON c.id = k.cita_id
   JOIN servicio s ON s.id = c.servicio_id
   JOIN mascota m  ON m.id = k.mascota_id
   JOIN especie e  ON e.id = m.especie_id
   LEFT JOIN consulta_signos_clinicos sc ON sc.consulta_id = k.id
-  LEFT JOIN consulta_plan_clinico pc ON pc.consulta_id = k.id;
+  LEFT JOIN consulta_plan_clinico pc ON pc.consulta_id = k.id
+  JOIN veterinario v ON v.id = k.veterinario_id
+  JOIN usuario uv ON uv.id = v.usuario_id
+  JOIN aliado a ON a.id = c.aliado_id;
 
 CREATE FUNCTION fn_consulta_cierre_validar() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE

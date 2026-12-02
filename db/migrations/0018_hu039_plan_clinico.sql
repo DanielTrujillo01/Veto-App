@@ -43,6 +43,14 @@ SELECT k.id,
        s.nombre AS servicio,
        m.nombre AS mascota_nombre,
        e.nombre AS especie,
+       k.cerrada_por,
+       uv.nombre AS veterinario_nombre,
+       a.nombre  AS aliado_nombre,
+       c.estado  AS cita_estado,
+       c.recomendaciones,
+       k.creado_por,
+       k.actualizado_en,
+       k.actualizado_por,
        pc.id AS plan_clinico_id,
        pc.lista_problemas,
        pc.diagnostico_presuntivo,
@@ -57,4 +65,7 @@ SELECT k.id,
   JOIN mascota m  ON m.id = k.mascota_id
   JOIN especie e  ON e.id = m.especie_id
   LEFT JOIN consulta_signos_clinicos sc ON sc.consulta_id = k.id
-  LEFT JOIN consulta_plan_clinico pc ON pc.consulta_id = k.id;
+  LEFT JOIN consulta_plan_clinico pc ON pc.consulta_id = k.id
+  JOIN veterinario v ON v.id = k.veterinario_id
+  JOIN usuario uv ON uv.id = v.usuario_id
+  JOIN aliado a ON a.id = c.aliado_id;

@@ -73,42 +73,70 @@ CREATE TRIGGER trg_consulta_auditar BEFORE UPDATE ON consulta
 
 -- 5. v_consulta_detalle (0003) suma, al final, lo que la historia clínica muestra de cada
 --    atención: responsable, aliado, estado de la cita, recomendaciones y la trazabilidad.
-CREATE OR REPLACE VIEW v_consulta_detalle AS
-SELECT k.id,
-       k.cita_id,
-       k.veterinario_id,
-       k.mascota_id,
-       k.motivo_consulta,
-       k.descripcion_propietario,
-       k.estado_mental,
-       k.condicion_corporal,
-       k.comportamiento,
-       k.estado_general,
-       k.estado,
-       k.cerrada_en,
-       k.creado_en,
-       c.aliado_id,
-       c.inicio AS cita_inicio,
-       c.fin    AS cita_fin,
-       s.nombre AS servicio,
-       m.nombre AS mascota_nombre,
-       e.nombre AS especie,
-       uv.nombre AS veterinario_nombre,
-       a.nombre  AS aliado_nombre,
-       c.estado  AS cita_estado,
-       c.recomendaciones,
-       k.creado_por,
-       k.actualizado_en,
-       k.actualizado_por,
-       k.cerrada_por
-  FROM consulta k
-  JOIN cita c         ON c.id = k.cita_id
-  JOIN servicio s     ON s.id = c.servicio_id
-  JOIN mascota m      ON m.id = k.mascota_id
-  JOIN especie e      ON e.id = m.especie_id
-  JOIN veterinario v  ON v.id = k.veterinario_id
-  JOIN usuario uv     ON uv.id = v.usuario_id
-  JOIN aliado a       ON a.id = c.aliado_id;
+DO $$
+BEGIN
+    -- Algunas bases ya tienen 0018/0021 aplicadas aunque 0017 se haya agregado después.
+    -- En ese caso, conservar también las columnas del plan antes de anexar las nuevas.
+    IF to_regclass('veto.consulta_plan_clinico') IS NOT NULL THEN
+        EXECUTE $view$
+            CREATE OR REPLACE VIEW v_consulta_detalle AS
+            SELECT k.id, k.cita_id, k.veterinario_id, k.mascota_id,
+                   k.motivo_consulta, k.descripcion_propietario, k.estado_mental,
+                   k.condicion_corporal, k.comportamiento, k.estado_general,
+                   k.estado, k.cerrada_en, k.creado_en,
+                   sc.id AS signos_clinicos_id, sc.peso_kg, sc.temperatura_c,
+                   sc.frecuencia_cardiaca, sc.frecuencia_respiratoria, sc.pulso,
+                   sc.mucosas, sc.llenado_capilar_seg, sc.glucemia_mg_dl,
+                   sc.presion_arterial, sc.creado_en AS signos_clinicos_creado_en,
+                   c.aliado_id, c.inicio AS cita_inicio, c.fin AS cita_fin,
+                   s.nombre AS servicio, m.nombre AS mascota_nombre, e.nombre AS especie,
+                   pc.id AS plan_clinico_id, pc.lista_problemas, pc.diagnostico_presuntivo,
+                   pc.tratamiento, pc.examenes, pc.observaciones,
+                   pc.creado_en AS plan_clinico_creado_en,
+                   pc.actualizado_en AS plan_clinico_actualizado_en,
+                   k.cerrada_por,
+                   uv.nombre AS veterinario_nombre, a.nombre AS aliado_nombre,
+                   c.estado AS cita_estado, c.recomendaciones, k.creado_por,
+                   k.actualizado_en, k.actualizado_por
+              FROM consulta k
+              JOIN cita c ON c.id = k.cita_id
+              JOIN servicio s ON s.id = c.servicio_id
+              JOIN mascota m ON m.id = k.mascota_id
+              JOIN especie e ON e.id = m.especie_id
+              LEFT JOIN consulta_signos_clinicos sc ON sc.consulta_id = k.id
+              LEFT JOIN consulta_plan_clinico pc ON pc.consulta_id = k.id
+              JOIN veterinario v ON v.id = k.veterinario_id
+              JOIN usuario uv ON uv.id = v.usuario_id
+              JOIN aliado a ON a.id = c.aliado_id
+        $view$;
+    ELSE
+        EXECUTE $view$
+            CREATE OR REPLACE VIEW v_consulta_detalle AS
+            SELECT k.id, k.cita_id, k.veterinario_id, k.mascota_id,
+                   k.motivo_consulta, k.descripcion_propietario, k.estado_mental,
+                   k.condicion_corporal, k.comportamiento, k.estado_general,
+                   k.estado, k.cerrada_en, k.creado_en,
+                   sc.id AS signos_clinicos_id, sc.peso_kg, sc.temperatura_c,
+                   sc.frecuencia_cardiaca, sc.frecuencia_respiratoria, sc.pulso,
+                   sc.mucosas, sc.llenado_capilar_seg, sc.glucemia_mg_dl,
+                   sc.presion_arterial, sc.creado_en AS signos_clinicos_creado_en,
+                   c.aliado_id, c.inicio AS cita_inicio, c.fin AS cita_fin,
+                   s.nombre AS servicio, m.nombre AS mascota_nombre, e.nombre AS especie,
+                   k.cerrada_por, uv.nombre AS veterinario_nombre, a.nombre AS aliado_nombre,
+                   c.estado AS cita_estado, c.recomendaciones, k.creado_por,
+                   k.actualizado_en, k.actualizado_por
+              FROM consulta k
+              JOIN cita c ON c.id = k.cita_id
+              JOIN servicio s ON s.id = c.servicio_id
+              JOIN mascota m ON m.id = k.mascota_id
+              JOIN especie e ON e.id = m.especie_id
+              LEFT JOIN consulta_signos_clinicos sc ON sc.consulta_id = k.id
+              JOIN veterinario v ON v.id = k.veterinario_id
+              JOIN usuario uv ON uv.id = v.usuario_id
+              JOIN aliado a ON a.id = c.aliado_id
+        $view$;
+    END IF;
+END $$;
 
 -- 6. Encabezado de la historia clínica: datos de la mascota y de su tutor (con el documento de
 --    0016). Solo de lectura; la API filtra siempre por quien puede verla (el tutor o un aliado
