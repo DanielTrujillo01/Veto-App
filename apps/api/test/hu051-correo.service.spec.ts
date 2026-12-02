@@ -44,6 +44,43 @@ describe('CorreoService · HU-051', () => {
     expect(transporte.sendMail.mock.calls[0][0].text).not.toContain('password');
   });
 
+  it('confirma la eliminación en el correo previo a la anonimización', async () => {
+    const { correo, transporte } = crearCorreo();
+
+    await correo.enviarConfirmacionEliminacionHU051('ana@example.com', 'Ana');
+
+    expect(transporte.sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'ana@example.com',
+        subject: 'Confirmación de eliminación de tu cuenta de Veto',
+        text: expect.stringContaining('tu cuenta de Veto fue eliminada'),
+      }),
+    );
+    expect(transporte.sendMail.mock.calls[0][0].text).not.toContain('eliminado+');
+  });
+
+  it('distingue la confirmación de cita del aviso de solicitud pendiente', async () => {
+    const { correo, transporte } = crearCorreo();
+
+    await correo.enviarConfirmacionCitaHU051(cita);
+    await correo.enviarRecepcionSolicitudCitaHU051(cita);
+    await correo.enviarAvisoSolicitudCitaHU051(cita);
+
+    expect(transporte.sendMail.mock.calls.map(([mensaje]) => mensaje.to)).toEqual([
+      cita.tutorCorreo,
+      cita.tutorCorreo,
+      cita.administradorCorreo,
+    ]);
+    expect(transporte.sendMail.mock.calls.map(([mensaje]) => mensaje.subject)).toEqual([
+      'Tu cita está confirmada',
+      'Recibimos tu solicitud de cita',
+      'Nueva solicitud de cita pendiente',
+    ]);
+    expect(transporte.sendMail.mock.calls[2][0].text).toContain(
+      'La solicitud está pendiente de confirmación.',
+    );
+  });
+
   it('dirige la cancelación a la contraparte según quién la inició', async () => {
     const { correo, transporte } = crearCorreo();
 
