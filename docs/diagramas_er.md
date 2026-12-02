@@ -349,7 +349,8 @@ erDiagram
         uuid tutor_id FK
         estado_solicitud estado
         jsonb datos_personales
-        jsonb hogar_experiencia
+        jsonb hogar
+        jsonb experiencia
         text motivacion
         int2 calificacion
         text motivo_decision

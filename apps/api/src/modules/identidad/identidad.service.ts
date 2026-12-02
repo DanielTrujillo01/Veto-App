@@ -281,7 +281,8 @@ export class IdentidadService {
     if (!token) return null;
 
     const resultado = await this.db.query<UsuarioSesion>(
-      `SELECT u.id, u.nombre, u.celular, u.correo, u.rol
+      `SELECT u.id, u.nombre, u.celular, u.correo, u.rol,
+              u.numero_documento AS "numeroDocumento"
        FROM sesion s
        JOIN usuario u ON u.id = s.usuario_id
        WHERE s.token_hash = $1 AND s.expira_en > now()

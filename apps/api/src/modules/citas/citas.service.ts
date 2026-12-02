@@ -109,6 +109,22 @@ function aDetalle(f: DetalleRow): CitaDetalle {
  */
 @Injectable()
 export class CitasService {
+  async datosParaCrearConsulta(
+    client: Consultor,
+    citaId: string,
+    veterinarioId: string,
+  ): Promise<{ mascotaId: string; estado: EstadoCita } | null> {
+    const r = await client.query<{ mascota_id: string; estado: EstadoCita }>(
+      `SELECT mascota_id, estado
+         FROM cita
+        WHERE id = $1 AND veterinario_id = $2
+        FOR UPDATE`,
+      [citaId, veterinarioId],
+    );
+    const cita = r.rows[0];
+    return cita ? { mascotaId: cita.mascota_id, estado: cita.estado } : null;
+  }
+
   /** HU-006: al eliminar la cuenta se cancelan sus citas futuras, confirmadas o pendientes (el trigger registra el historial). */
   async cancelarFuturasDelTutor(client: PoolClient, tutorId: string): Promise<number> {
     const resultado = await client.query(

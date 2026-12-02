@@ -190,6 +190,9 @@ BEGIN
     PERFORM pg_temp.debe_fallar('veterinario de otro aliado como responsable',
         format($q$INSERT INTO consulta (cita_id, mascota_id, veterinario_id, motivo_consulta) VALUES (%L,%L,%L,'x')$q$, cita2, masc, vet2), '23514');
     UPDATE consulta SET comportamiento = 'Tranquilo' WHERE id = cons;            -- abierta: editable
+    INSERT INTO consulta_signos_clinicos (consulta_id, peso_kg) VALUES (cons, 28);
+    PERFORM pg_temp.debe_fallar('no se anotan correcciones en consulta abierta',
+        format($q$INSERT INTO consulta_anotacion (consulta_id, autor_id, campo, texto) VALUES (%L,%L,'comportamiento','x')$q$, cons, u_vet), '23514');
     PERFORM pg_temp.debe_fallar('cerrar sin fecha y responsable',
         format($q$UPDATE consulta SET estado='CERRADA' WHERE id=%L$q$, cons), '23514');
     UPDATE consulta SET estado='CERRADA', cerrada_en=now(), cerrada_por=u_vet WHERE id = cons;
@@ -197,6 +200,12 @@ BEGIN
         format($q$UPDATE consulta SET comportamiento='otro' WHERE id=%L$q$, cons), '55000');
     PERFORM pg_temp.debe_fallar('consulta cerrada no se borra',
         format($q$DELETE FROM consulta WHERE id=%L$q$, cons), '55000');
+    PERFORM pg_temp.debe_fallar('los signos de consulta cerrada no se editan',
+        format($q$UPDATE consulta_signos_clinicos SET peso_kg=27 WHERE consulta_id=%L$q$, cons), '55000');
+    PERFORM set_config('app.usuario_id', u_tutor::text, true);
+    PERFORM pg_temp.debe_fallar('solo el veterinario responsable puede anotar correcciones',
+        format($q$INSERT INTO consulta_anotacion (consulta_id, autor_id, campo, texto) VALUES (%L,%L,'comportamiento','x')$q$, cons, u_tutor), '23514');
+    PERFORM set_config('app.usuario_id', u_vet::text, true);
     INSERT INTO consulta_anotacion (consulta_id, autor_id, campo, texto) VALUES (cons, u_vet, 'comportamiento', 'Era inquieto, no tranquilo');
     PERFORM pg_temp.debe_fallar('las anotaciones no se editan',
         $q$UPDATE consulta_anotacion SET texto='x'$q$, '55000');
@@ -348,18 +357,34 @@ BEGIN
     PERFORM pg_temp.debe_pasar('una publicación pausada sale del catálogo', NOT EXISTS (SELECT 1 FROM v_catalogo_adopcion WHERE id = mad));
     UPDATE mascota_adopcion SET estado = 'DISPONIBLE' WHERE id = mad;
 
-    INSERT INTO solicitud_adopcion (mascota_adopcion_id, tutor_id, datos_personales, hogar_experiencia, motivacion)
-        VALUES (mad, u_tutor, '{"nombre":"Tutor Uno"}', '{"vivienda":"apartamento"}', 'Quiero un compañero');
+    INSERT INTO solicitud_adopcion_borrador (mascota_adopcion_id, tutor_id, datos_personales)
+        VALUES (mad, u_tutor, '{"nombre":"Tutor Uno"}');
+    UPDATE solicitud_adopcion_borrador
+       SET hogar = '{"vivienda":"apartamento"}',
+           experiencia = '{"mascotasAnteriores":true}',
+           motivacion = 'Quiero ofrecer un hogar responsable'
+     WHERE mascota_adopcion_id = mad AND tutor_id = u_tutor;
+    PERFORM pg_temp.debe_pasar('el borrador conserva los datos de todos los pasos',
+        (SELECT datos_personales->>'nombre' = 'Tutor Uno'
+                AND hogar->>'vivienda' = 'apartamento'
+                AND experiencia->>'mascotasAnteriores' = 'true'
+                AND motivacion = 'Quiero ofrecer un hogar responsable'
+           FROM solicitud_adopcion_borrador
+          WHERE mascota_adopcion_id = mad AND tutor_id = u_tutor));
+    DELETE FROM solicitud_adopcion_borrador WHERE mascota_adopcion_id = mad AND tutor_id = u_tutor;
+
+    INSERT INTO solicitud_adopcion (mascota_adopcion_id, tutor_id, datos_personales, hogar, experiencia, motivacion)
+        VALUES (mad, u_tutor, '{"nombre":"Tutor Uno"}', '{"tipoVivienda":"apartamento"}', '{"haTenidoMascotasAntes":true}', 'Quiero un compañero');
     PERFORM pg_temp.debe_fallar('solicitud activa duplicada para la misma mascota',
-        format($q$INSERT INTO solicitud_adopcion (mascota_adopcion_id, tutor_id, datos_personales, hogar_experiencia, motivacion)
-                  VALUES (%L,%L,'{}','{}','otra vez')$q$, mad, u_tutor), '23505');
+        format($q$INSERT INTO solicitud_adopcion (mascota_adopcion_id, tutor_id, datos_personales, hogar, experiencia, motivacion)
+                  VALUES (%L,%L,'{}','{}','{}','otra vez')$q$, mad, u_tutor), '23505');
     PERFORM pg_temp.debe_fallar('rechazar una solicitud sin motivo',
         format($q$UPDATE solicitud_adopcion SET estado='RECHAZADA' WHERE mascota_adopcion_id=%L$q$, mad), '23514');
     PERFORM pg_temp.debe_fallar('calificación fuera de 1 a 5',
         format($q$UPDATE solicitud_adopcion SET calificacion = 9 WHERE mascota_adopcion_id=%L$q$, mad), '23514');
     UPDATE solicitud_adopcion SET estado = 'CANCELADA' WHERE mascota_adopcion_id = mad;
-    INSERT INTO solicitud_adopcion (mascota_adopcion_id, tutor_id, datos_personales, hogar_experiencia, motivacion)
-        VALUES (mad, u_tutor, '{}', '{}', 'ahora sí');
+    INSERT INTO solicitud_adopcion (mascota_adopcion_id, tutor_id, datos_personales, hogar, experiencia, motivacion)
+        VALUES (mad, u_tutor, '{}', '{}', '{}', 'ahora sí');
     PERFORM pg_temp.debe_pasar('tras cancelar se permite una nueva solicitud', true);
 
     -- ---------- Administración, notificaciones, reportes ----------
