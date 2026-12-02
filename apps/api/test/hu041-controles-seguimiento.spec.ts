@@ -13,6 +13,7 @@ const VETERINARIO_ID = '33333333-3333-4333-8333-333333333331';
 const CONSULTA_ID = '55555555-5555-4555-8555-555555555551';
 const MASCOTA_ID = '77777777-7777-4777-8777-777777777777';
 const ALIADO_ID = '44444444-4444-4444-8444-444444444441';
+const CONSULTA_CERRADA_ID = '55555555-5555-4555-8555-555555555553';
 const CONTROL_ID = '99999999-9999-4999-8999-999999999999';
 const BLOQUEO_ID = '88888888-8888-4888-8888-888888888888';
 const BLOQUEO_NUEVO_ID = '88888888-8888-4888-8888-888888888889';
@@ -185,6 +186,73 @@ describe('HU-041 · controles de seguimiento', () => {
       fin: finDe(inicioNuevo),
     });
     expect(bloqueoActual).toBe(BLOQUEO_NUEVO_ID);
+    await app.close();
+  });
+
+  it('cancela un control, libera su bloqueo en la misma transacción y responde 204', async () => {
+    const { db, consultas } = crearBdFalsa((sql) => {
+      const base = respuestaBase(sql);
+      if (base) return base;
+      if (sql.includes('DELETE FROM consulta_control cc')) {
+        return {
+          rows: [{ id: CONTROL_ID, bloqueo_id: BLOQUEO_ID, creado_en: new Date() }],
+        };
+      }
+      if (sql.includes('DELETE FROM bloqueo_agenda')) return { rows: [], rowCount: 1 };
+    }, VETERINARIO);
+    const app = await crearApp([ClinicaModule], db);
+
+    const respuesta = await request(app.getHttpServer())
+      .delete(`/api/veterinarios/me/consultas/${CONSULTA_ID}/controles/${CONTROL_ID}`)
+      .set('Cookie', COOKIE)
+      .expect(204);
+    expect(respuesta.body).toEqual({});
+
+    const borrado = consultas.find((c) => c.sql.includes('DELETE FROM consulta_control cc'));
+    const liberado = consultas.find((c) => c.sql.includes('DELETE FROM bloqueo_agenda'));
+    expect(borrado?.valores).toEqual([CONTROL_ID, CONSULTA_ID, VETERINARIO_ID]);
+    expect(liberado?.valores).toContain(BLOQUEO_ID);
+    expect(borrado?.usuarioTx).toBe(VETERINARIO.id);
+    expect(liberado?.usuarioTx).toBe(VETERINARIO.id);
+    expect(consultas.indexOf(borrado!)).toBeLessThan(consultas.indexOf(liberado!));
+    await app.close();
+  });
+
+  it('no cancela controles inexistentes, de consultas cerradas ni ajenas', async () => {
+    const { db, consultas } = crearBdFalsa((sql, valores) => {
+      if (sql.includes('FROM veterinario v')) return { rows: [perfilVeterinario] };
+      if (sql.includes('FROM consulta q') && sql.includes('JOIN cita c')) {
+        if (valores[0] === CONSULTA_ID) {
+          return { rows: [{ aliado_id: ALIADO_ID, mascota_id: MASCOTA_ID, estado: 'ABIERTA' }] };
+        }
+        if (valores[0] === CONSULTA_CERRADA_ID) {
+          return { rows: [{ aliado_id: ALIADO_ID, mascota_id: MASCOTA_ID, estado: 'CERRADA' }] };
+        }
+        return { rows: [] };
+      }
+      if (sql.includes('DELETE FROM consulta_control cc')) {
+        return { rows: [] };
+      }
+    }, VETERINARIO);
+    const app = await crearApp([ClinicaModule], db);
+    const ruta = (consulta: string, control = CONTROL_ID) =>
+      `/api/veterinarios/me/consultas/${consulta}/controles/${control}`;
+
+    await request(app.getHttpServer()).delete(ruta(CONSULTA_ID)).set('Cookie', COOKIE).expect(404);
+    await request(app.getHttpServer())
+      .delete(ruta(CONSULTA_CERRADA_ID))
+      .set('Cookie', COOKIE)
+      .expect(409);
+    await request(app.getHttpServer())
+      .delete(ruta('55555555-5555-4555-8555-555555555552'))
+      .set('Cookie', COOKIE)
+      .expect(404);
+    await request(app.getHttpServer())
+      .delete(ruta(CONSULTA_ID, 'no-es-uuid'))
+      .set('Cookie', COOKIE)
+      .expect(400);
+    expect(consultas.some((c) => c.sql.includes('DELETE FROM bloqueo_agenda'))).toBe(false);
+    expect(consultas.some((c) => c.sql.includes('DELETE FROM consulta_control cc'))).toBe(true);
     await app.close();
   });
 

@@ -218,12 +218,32 @@ export class ConsultasService {
     });
   }
 
+  /** HU-041: elimina el control y libera su hora en la agenda dentro de una sola transacción. */
+  async cancelarControl(
+    usuarioId: string,
+    veterinarioId: string,
+    consultaId: string,
+    controlId: string,
+  ): Promise<void> {
+    await this.db.withUser(usuarioId, async (client) => {
+      const consulta = await this.datosConsultaAbierta(client, veterinarioId, consultaId);
+      const control = await this.repo.borrarControl(client, consultaId, veterinarioId, controlId);
+      if (!control) throw new NotFoundException('El control no existe en esta consulta');
+      await this.bloqueos.eliminarBloqueoControl(
+        client,
+        consulta.aliadoId,
+        veterinarioId,
+        control.bloqueoId,
+      );
+    });
+  }
+
   private async datosConsultaAbierta(client: Consultor, veterinarioId: string, consultaId: string) {
     const consulta = await this.repo.datosParaControl(client, consultaId, veterinarioId);
     if (!consulta) throw new NotFoundException(NO_ENCONTRADA);
     if (consulta.estado !== 'ABIERTA') {
       throw new ConflictException(
-        'No se pueden programar o mover controles en una consulta cerrada',
+        'No se pueden programar, mover o cancelar controles en una consulta cerrada',
       );
     }
     return consulta;

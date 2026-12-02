@@ -322,6 +322,28 @@ export class AdopcionRepository {
     };
   }
 
+  /**
+   * Devuelve a DISPONIBLE la mascota de una solicitud aprobada que se canceló, solo si estaba
+   * EN_PROCESO y ninguna otra solicitud sigue aprobada o completada para ella.
+   */
+  async reponerMascotaTrasCancelacion(client: Consultor, solicitudId: string): Promise<void> {
+    await client.query(
+      `UPDATE mascota_adopcion m
+          SET estado = 'DISPONIBLE'
+         FROM solicitud_adopcion cancelada
+        WHERE cancelada.id = $1
+          AND m.id = cancelada.mascota_adopcion_id
+          AND m.estado = 'EN_PROCESO'
+          AND NOT EXISTS (
+            SELECT 1 FROM solicitud_adopcion otra
+             WHERE otra.mascota_adopcion_id = m.id
+               AND otra.id <> cancelada.id
+               AND otra.estado IN ('APROBADA', 'ADOPCION_COMPLETADA')
+          )`,
+      [solicitudId],
+    );
+  }
+
   async listarSolicitudesDelTutor(
     client: Consultor,
     tutorId: string,

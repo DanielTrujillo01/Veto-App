@@ -52,6 +52,19 @@ describe('HU-092 · cancelar solicitud de adopción', () => {
         datos.consultas.find((consulta) => consulta.sql.includes("SET estado = 'CANCELADA'"))
           ?.usuarioTx,
       ).toBe(TUTOR.id);
+      // Solo cancelar una solicitud aprobada repone la mascota que estaba EN_PROCESO.
+      const reposicion = datos.consultas.find((consulta) =>
+        consulta.sql.includes('UPDATE mascota_adopcion'),
+      );
+      if (estado === 'APROBADA') {
+        expect(reposicion?.sql).toContain("estado = 'DISPONIBLE'");
+        expect(reposicion?.sql).toContain("m.estado = 'EN_PROCESO'");
+        expect(reposicion?.sql).toContain("otra.estado IN ('APROBADA', 'ADOPCION_COMPLETADA')");
+        expect(reposicion?.valores).toEqual([SOLICITUD_ID]);
+        expect(reposicion?.usuarioTx).toBe(TUTOR.id);
+      } else {
+        expect(reposicion).toBeUndefined();
+      }
       await app.close();
     },
   );

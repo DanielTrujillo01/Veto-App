@@ -214,6 +214,9 @@ describe('HU-090 · formulario de solicitud de adopción por pasos', () => {
       mascotaAdopcionId: MASCOTA_ID,
       estado: 'ENVIADA',
     });
+    // Un reintento tras enviar (ya no hay borrador) es un duplicado, no un formulario incompleto.
+    const reenvio = await request(app.getHttpServer()).post(ruta).set('Cookie', COOKIE).expect(409);
+    expect(reenvio.body.message).toContain('solicitud activa');
     const insercionSolicitud = datos.consultas.find(
       (consulta) =>
         consulta.sql.includes('INSERT INTO solicitud_adopcion') &&

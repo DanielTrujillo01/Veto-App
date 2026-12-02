@@ -103,7 +103,12 @@ const decimalOpcional = (max: number) =>
     .finite()
     .min(0)
     .max(max)
-    .refine((valor) => Number.isInteger(valor * 100), 'Usa máximo dos decimales')
+    // `valor * 100` arrastra error de coma flotante (38.7 * 100 = 3870.0000000000005), así que se
+    // compara contra el entero más cercano con una tolerancia en vez de exigir un entero exacto.
+    .refine(
+      (valor) => Math.abs(valor * 100 - Math.round(valor * 100)) < 1e-6,
+      'Usa máximo dos decimales',
+    )
     .nullable()
     .optional();
 

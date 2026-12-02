@@ -51,6 +51,10 @@ export class AdopcionService {
       if (!cancelada) {
         throw new ConflictException('La solicitud cambió y ya no se puede cancelar');
       }
+      // Una aprobación deja la mascota EN_PROCESO; al cancelarla vuelve a quedar disponible.
+      if (estado === 'APROBADA') {
+        await this.repository.reponerMascotaTrasCancelacion(client, solicitudId);
+      }
       return cancelada;
     });
   }
@@ -210,6 +214,11 @@ export class AdopcionService {
   async enviarSolicitud(tutorId: string, mascotaId: string): Promise<SolicitudAdopcionCreada> {
     return this.database.withUser(tutorId, async (client) => {
       await this.exigirPublicacionDisponible(client, mascotaId);
+      // Al enviar se borra el borrador: un reintento (o doble clic) ya no lo encuentra y se
+      // confundiría con un formulario incompleto. Se avisa antes con el mismo 409 de GET y PUT.
+      if (await this.repository.tieneSolicitudActiva(client, mascotaId, tutorId)) {
+        throw new ConflictException('Ya tienes una solicitud activa para esta mascota');
+      }
       try {
         const solicitud = await this.repository.crearSolicitud(client, mascotaId, tutorId);
         if (solicitud) return solicitud;

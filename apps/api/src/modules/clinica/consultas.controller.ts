@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -210,6 +211,23 @@ export class ConsultasController {
       controlId,
       validar(programarControlSchema, body),
     );
+  }
+
+  @Delete(':id/controles/:controlId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Cancelar un control de seguimiento (HU-041)',
+    description:
+      'Elimina el control y libera la hora que reservaba en la agenda del veterinario. Solo el ' +
+      'veterinario responsable y solo mientras la consulta está ABIERTA: una consulta ajena o un ' +
+      'control inexistente responde 404 y una consulta cerrada 409. Responde 204 sin cuerpo.',
+  })
+  async cancelarControl(
+    @Req() request: RequestVeterinario,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('controlId', new ParseUUIDPipe()) controlId: string,
+  ): Promise<void> {
+    await this.consultas.cancelarControl(request.usuario.id, request.veterinario.id, id, controlId);
   }
 
   @Put(':id/anamnesis')
