@@ -7,7 +7,7 @@ import {
   type EstadoDeCierre,
 } from '@veto/shared';
 import type { PoolClient } from 'pg';
-import type { Consultor } from '../../database/database.service';
+import { DatabaseService, type Consultor } from '../../database/database.service';
 
 export type ContextoCorreoCita = {
   id: string;
@@ -21,6 +21,13 @@ export type ContextoCorreoCita = {
   administradorId: string | null;
   administradorNombre: string | null;
   administradorCorreo: string | null;
+};
+
+export type CitaParaRecordatorio = {
+  cita_id: string;
+  tutor_id: string;
+  administrador_id: string;
+  inicio: string;
 };
 
 /** Reserva en curso del tutor (tabla seleccion_horario), tal como la usan los demás módulos. */
@@ -123,6 +130,46 @@ function aDetalle(f: DetalleRow): CitaDetalle {
  */
 @Injectable()
 export class CitasService {
+  constructor(private readonly db: DatabaseService) {}
+
+  async listarCitasParaRecordatorio(): Promise<CitaParaRecordatorio[]> {
+    const resultado = await this.db.query<CitaParaRecordatorio>(
+      `SELECT c.id::text AS cita_id,
+              c.tutor_id::text AS tutor_id,
+              a.usuario_id::text AS administrador_id,
+              to_char(
+                c.inicio AT TIME ZONE 'UTC',
+                'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
+              ) AS inicio
+         FROM cita c
+         JOIN aliado a ON a.id = c.aliado_id
+        WHERE c.estado = 'AGENDADA'
+          AND c.inicio - interval '24 hours' <= now()
+          AND c.inicio > now()
+        ORDER BY c.inicio`,
+    );
+    return resultado.rows;
+  }
+
+  async bloquearParaRecordatorio(
+    client: Consultor,
+    datos: { citaId: string; inicio: string; usuarioId: string },
+  ): Promise<boolean> {
+    const resultado = await client.query<{ existe: boolean }>(
+      `SELECT true AS existe
+         FROM cita c
+         JOIN aliado a ON a.id = c.aliado_id
+        WHERE c.id = $1
+          AND c.estado = 'AGENDADA'
+          AND c.inicio = $2::timestamptz
+          AND c.inicio > clock_timestamp()
+          AND (c.tutor_id = $3 OR a.usuario_id = $3)
+        FOR SHARE OF c`,
+      [datos.citaId, datos.inicio, datos.usuarioId],
+    );
+    return Boolean(resultado.rows[0]);
+  }
+
   async datosParaCrearConsulta(
     client: Consultor,
     citaId: string,

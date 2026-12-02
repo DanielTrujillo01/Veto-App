@@ -66,7 +66,7 @@ Uso `jsonb` en las respuestas del formulario de adopción (HU-090). En `solicitu
 | **Registro de consulta**            | `consulta`, `consulta_anotacion` + vista `v_consulta_detalle` (0003)                   | 014, 017, 037, 042, 043               |
 | **Productos y pedidos**             | `producto`, `producto_foto`, `pedido`, `pedido_item`                                   | 044–050                               |
 | **Adopción**                        | `mascota_adopcion`, `solicitud_adopcion` + vista `v_catalogo_adopcion`                 | 078, 080, 082, 083, 087, 090, 092–094 |
-| **Notificaciones y administración** | `notificacion`, `accion_admin`                                                         | 048, 052, 054, 065–067                |
+| **Notificaciones y administración** | `notificacion`, `accion_admin`                                                         | 048, 052–054, 065–067                 |
 | **Reportes**                        | vistas `v_citas_reporte`, `v_ventas_productos`                                         | 070, 073, 074                         |
 | **Catálogos**                       | `especie`, `tipo_servicio`, `categoria_producto`                                       | 018, 026, 044                         |
 
@@ -242,6 +242,11 @@ evento y destinatario no crea otro aviso, mientras que otra transición tiene un
 requiere sesión, devuelve solo las filas del usuario autenticado y no modifica `leida_en`. Los eventos existentes de pedidos,
 cierre de citas, cancelación y reprogramación iniciadas por tutor ya usan esta clave. La creación inicial de una cita no
 crea una notificación interna.
+
+**Recordatorios internos de citas (HU-053).** Un worker del Backend revisa las citas cada 15 minutos y genera un aviso
+para el tutor y la cuenta administradora del aliado 24 horas antes del inicio. El evento idempotente incluye el inicio
+vigente de la cita, por lo que un horario reprogramado puede recibir un aviso nuevo y el anterior queda descartado. No
+se agrega una tabla, endpoint, cola ni variable de entorno: se reutiliza `notificacion.evento_clave`.
 
 Lo que queda pendiente para HU-052 son las integraciones con transiciones de cita que aún no tienen operación en el Backend
 (aceptación, rechazo, cancelación y reprogramación iniciadas por el aliado o veterinario autorizado). Marcar notificaciones

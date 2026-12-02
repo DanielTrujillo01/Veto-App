@@ -12,6 +12,7 @@ modelo de datos (`docs/modelo-de-datos.md`).
 | `citas`          | Agendamiento y ciclo de vida de la cita                                                 | cita, historial_estado, seleccion_horario                                                                       | HU-029–034                               |
 | `gestion-citas`  | El aliado cierra la cita (finalizada o no asistió) con recomendaciones y aviso al tutor | — (escribe en `citas` y `notificaciones` vía sus servicios)                                                     | HU-032, 033                              |
 | `reservas`       | Flujo con que el tutor reserva una cita (fecha y hora, mascota y motivo, confirmar)     | — (escribe en `citas` vía `CitasService`)                                                                       | HU-029, 030, 031                         |
+| `recordatorios`  | Worker interno de recordatorios para citas confirmadas                                  | — (consulta `cita`, crea avisos vía `NotificacionesService`)                                                    | HU-053                                   |
 | `clinica`        | Registro de consulta, signos, plan clínico, fotos, controles y correcciones             | consulta, consulta_signos_clinicos, consulta_plan_clinico, consulta_media, consulta_control, consulta_anotacion | HU-014, 017, 037–043                     |
 | `comercio`       | Productos y pedidos                                                                     | producto, producto_foto, pedido, pedido_item, categoria_producto                                                | HU-044–050                               |
 | `adopcion`       | Mascotas en adopción y solicitudes                                                      | mascota_adopcion, mascota_adopcion_media, solicitud_adopcion                                                    | HU-080, 082, 084, 086, 087, 090, 092–094 |
@@ -30,6 +31,15 @@ modelo de datos (`docs/modelo-de-datos.md`).
 4. **Validación de entrada** con los esquemas Zod de `@veto/shared`.
 5. **Permisos:** cada endpoint debe comprobar rol y pertenencia (por ejemplo, un tutor solo ve sus
    mascotas).
+
+## Recordatorios de citas (HU-053)
+
+El worker revisa al iniciar la API y luego cada 15 minutos. Solo considera citas `AGENDADA` cuyo
+inicio esté dentro de las próximas 24 horas y todavía no haya llegado; si falla una inserción,
+la próxima revisión vuelve a intentarla mientras la cita siga elegible. No requiere endpoint,
+SMTP ni variables de entorno adicionales. Cada aviso revalida el estado, el inicio y la relación
+del destinatario con la cita, y usa la clave persistente de HU-052 para evitar duplicados entre
+reinicios o instancias.
 
 ## Contrato común de la API
 

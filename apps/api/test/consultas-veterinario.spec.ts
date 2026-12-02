@@ -543,7 +543,7 @@ describe('ConsultasService.exigirPropia (para HU-037 y HU-042)', () => {
       servicio: new ConsultasService(
         db as DatabaseService,
         new ConsultasRepository(),
-        new CitasService(),
+        new CitasService(db as DatabaseService),
         {} as BloqueosService,
       ),
     };

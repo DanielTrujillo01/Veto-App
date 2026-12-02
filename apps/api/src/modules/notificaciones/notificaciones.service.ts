@@ -8,6 +8,7 @@ export type TipoDeNotificacion =
   | 'CITA_RECHAZADA'
   | 'CITA_CANCELADA'
   | 'CITA_REPROGRAMADA'
+  | 'CITA_RECORDATORIO'
   | 'CITA_FINALIZADA'
   | 'CITA_NO_ASISTIO'
   | 'PEDIDO_ESTADO'
@@ -19,6 +20,13 @@ export type NuevaNotificacion = {
   mensaje: string;
   referenciaId: string;
   eventoEntidad: 'cita' | 'pedido';
+};
+
+export type NuevoRecordatorioCita = {
+  usuarioId: string;
+  citaId: string;
+  inicio: string;
+  mensaje: string;
 };
 
 export type NotificacionPropia = {
@@ -98,9 +106,23 @@ export class NotificacionesService {
     }
   }
 
+  async crearRecordatorioCita(client: Consultor, datos: NuevoRecordatorioCita): Promise<void> {
+    const eventoClave = `recordatorio_cita:${datos.citaId}:inicio:${datos.inicio}`;
+    await this.insertar(
+      client,
+      {
+        usuarioId: datos.usuarioId,
+        tipo: 'CITA_RECORDATORIO',
+        mensaje: datos.mensaje,
+        referenciaId: datos.citaId,
+      },
+      eventoClave,
+    );
+  }
+
   private async insertar(
     client: Consultor,
-    datos: NuevaNotificacion,
+    datos: Pick<NuevaNotificacion, 'usuarioId' | 'tipo' | 'mensaje' | 'referenciaId'>,
     eventoClave: string,
   ): Promise<void> {
     await client.query(
