@@ -2,6 +2,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
@@ -27,13 +28,17 @@ import type {
 import { datosPersonalesCompletosSchema } from '@veto/shared';
 import { DatabaseService } from '../../database/database.service';
 import { esErrorPg, PG } from '../../common/validacion';
+import { CorreoService } from '../identidad/correo.service';
 import { AdopcionRepository } from './adopcion.repository';
 
 @Injectable()
 export class AdopcionService {
+  private readonly logger = new Logger(AdopcionService.name);
+
   constructor(
     private readonly database: DatabaseService,
     private readonly repository: AdopcionRepository,
+    private readonly correo: CorreoService,
   ) {}
 
   /** HU-092: cancela una solicitud del tutor si el proceso aún permite retirarla. */
@@ -212,7 +217,7 @@ export class AdopcionService {
   }
 
   async enviarSolicitud(tutorId: string, mascotaId: string): Promise<SolicitudAdopcionCreada> {
-    return this.database.withUser(tutorId, async (client) => {
+    const solicitud = await this.database.withUser(tutorId, async (client) => {
       await this.exigirPublicacionDisponible(client, mascotaId);
       // Al enviar se borra el borrador: un reintento (o doble clic) ya no lo encuentra y se
       // confundiría con un formulario incompleto. Se avisa antes con el mismo 409 de GET y PUT.
@@ -220,8 +225,8 @@ export class AdopcionService {
         throw new ConflictException('Ya tienes una solicitud activa para esta mascota');
       }
       try {
-        const solicitud = await this.repository.crearSolicitud(client, mascotaId, tutorId);
-        if (solicitud) return solicitud;
+        const creada = await this.repository.crearSolicitud(client, mascotaId, tutorId);
+        if (creada) return creada;
         const borrador = await this.repository.obtenerBorrador(client, mascotaId, tutorId);
         const pendientes: string[] = [];
         if (!borrador?.datosPersonales) {
@@ -245,6 +250,33 @@ export class AdopcionService {
         throw error;
       }
     });
+
+    await this.enviarConfirmacionSolicitud(tutorId, solicitud.id);
+    return solicitud;
+  }
+
+  private async enviarConfirmacionSolicitud(tutorId: string, solicitudId: string): Promise<void> {
+    try {
+      const datos = await this.repository.obtenerDatosCorreoSolicitud(
+        this.database,
+        solicitudId,
+        tutorId,
+      );
+      if (!datos) {
+        throw new Error('No se encontraron los datos persistidos del tutor y la mascota');
+      }
+      await this.correo.enviarConfirmacionSolicitudAdopcion(
+        datos.tutor_correo,
+        datos.tutor_nombre,
+        datos.mascota_nombre,
+      );
+    } catch (error) {
+      this.logger.error(
+        `No se pudo completar el correo de confirmación HU-095 para la solicitud ${solicitudId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
   }
 
   private async exigirPublicacionDisponible(client: PoolClient, mascotaId: string): Promise<void> {

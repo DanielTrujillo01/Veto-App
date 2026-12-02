@@ -1,4 +1,6 @@
 import request from 'supertest';
+import { Logger } from '@nestjs/common';
+import { CorreoService } from '../src/modules/identidad/correo.service';
 import { AdopcionModule } from '../src/modules/adopcion/adopcion.module';
 import { COOKIE, crearApp, crearBdFalsa, type Fila, type UsuarioPrueba } from './utilidades';
 
@@ -13,6 +15,8 @@ const MASCOTA_ID = '88888888-8888-4888-8888-888888888888';
 const SOLICITUD_ID = '99999999-9999-4999-8999-999999999999';
 const FECHA = new Date('2026-11-30T12:00:00Z');
 
+afterEach(() => jest.restoreAllMocks());
+
 function escenario() {
   let datosPersonales: Record<string, unknown> = {};
   let hogar: Record<string, unknown> = {};
@@ -22,6 +26,17 @@ function escenario() {
   const { db, consultas } = crearBdFalsa((sql, valores) => {
     if (sql.trimStart().startsWith('SELECT') && sql.includes("estado = 'DISPONIBLE'")) {
       return { rows: [{ id: MASCOTA_ID }] };
+    }
+    if (sql.includes('FROM solicitud_adopcion s') && sql.includes('JOIN usuario u')) {
+      return {
+        rows: [
+          {
+            tutor_correo: TUTOR.correo,
+            tutor_nombre: TUTOR.nombre,
+            mascota_nombre: 'Luna',
+          },
+        ],
+      };
     }
     if (sql.includes('FROM solicitud_adopcion') && sql.includes('estado NOT IN')) {
       return { rows: solicitudEnviada ? [{ id: SOLICITUD_ID }] : [] };
@@ -106,6 +121,10 @@ function escenario() {
 describe('HU-090 · formulario de solicitud de adopción por pasos', () => {
   it('valida el orden, conserva pasos al volver atrás y confirma el envío completo', async () => {
     const datos = escenario();
+    const correo = jest
+      .spyOn(CorreoService.prototype, 'enviarConfirmacionSolicitudAdopcion')
+      .mockRejectedValue(new Error('SMTP caído'));
+    const errorLogger = jest.spyOn(Logger.prototype, 'error').mockImplementation();
     const app = await crearApp([AdopcionModule], datos.db);
     const ruta = `/api/adopciones/${MASCOTA_ID}/solicitud`;
 
@@ -214,9 +233,29 @@ describe('HU-090 · formulario de solicitud de adopción por pasos', () => {
       mascotaAdopcionId: MASCOTA_ID,
       estado: 'ENVIADA',
     });
+    expect(Object.keys(enviada.body).sort()).toEqual(
+      ['id', 'mascotaAdopcionId', 'estado', 'creadoEn'].sort(),
+    );
+    expect(correo).toHaveBeenCalledTimes(1);
+    expect(correo).toHaveBeenCalledWith(TUTOR.correo, TUTOR.nombre, 'Luna');
+    expect(errorLogger).toHaveBeenCalledWith(expect.stringContaining('HU-095'));
+    const indiceInsercion = datos.consultas.findIndex((consulta) =>
+      consulta.sql.includes('RETURNING id, mascota_adopcion_id, estado, creado_en'),
+    );
+    const indiceDatosCorreo = datos.consultas.findIndex(
+      (consulta) =>
+        consulta.sql.includes('FROM solicitud_adopcion s') &&
+        consulta.sql.includes('JOIN usuario u'),
+    );
+    expect(indiceDatosCorreo).toBeGreaterThan(indiceInsercion);
+    expect(datos.consultas[indiceDatosCorreo].usuarioTx).toBeNull();
+    expect(datos.consultas[indiceDatosCorreo].sql).toContain('u.correo AS tutor_correo');
+    expect(datos.consultas[indiceDatosCorreo].sql).toContain('s.tutor_id = $2');
+    expect(datos.consultas[indiceDatosCorreo].valores).toEqual([SOLICITUD_ID, TUTOR.id]);
     // Un reintento tras enviar (ya no hay borrador) es un duplicado, no un formulario incompleto.
     const reenvio = await request(app.getHttpServer()).post(ruta).set('Cookie', COOKIE).expect(409);
     expect(reenvio.body.message).toContain('solicitud activa');
+    expect(correo).toHaveBeenCalledTimes(1);
     const insercionSolicitud = datos.consultas.find(
       (consulta) =>
         consulta.sql.includes('INSERT INTO solicitud_adopcion') &&

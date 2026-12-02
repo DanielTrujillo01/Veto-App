@@ -189,6 +189,27 @@ export class CorreoService {
     );
   }
 
+  async enviarConfirmacionSolicitudAdopcion(
+    correo: string,
+    nombreTutor: string,
+    nombreMascota: string,
+  ): Promise<void> {
+    await this.enviarMensaje(
+      'HU-095',
+      'confirmación de solicitud de adopción',
+      correo,
+      'Recibimos tu solicitud de adopción',
+      [
+        `Hola, ${nombreTutor}.`,
+        '',
+        `Recibimos correctamente tu solicitud de adopción para ${nombreMascota}.`,
+        'Este correo confirma la recepción de tu solicitud.',
+        '',
+        'Equipo Veto',
+      ].join('\n'),
+    );
+  }
+
   async enviarCancelacionCitaHU051(
     datos: DatosCitaCorreoHU051,
     iniciadaPor: 'TUTOR' | 'ALIADO',
@@ -243,13 +264,23 @@ export class CorreoService {
     asunto: string,
     texto: string,
   ): Promise<void> {
+    return this.enviarMensaje('HU-051', evento, correo, asunto, texto);
+  }
+
+  private async enviarMensaje(
+    historia: 'HU-051' | 'HU-095',
+    evento: string,
+    correo: string | null,
+    asunto: string,
+    texto: string,
+  ): Promise<void> {
     if (!correo) {
-      this.logger.error(`No se envió correo HU-051 (${evento}; destinatario no disponible)`);
+      this.logger.error(`No se envió correo ${historia} (${evento}; destinatario no disponible)`);
       return;
     }
 
     if (!this.disponible || !this.transporte || !this.env.SMTP_FROM) {
-      this.logger.error(`No se envió correo HU-051 (${evento}; SMTP no configurado)`);
+      this.logger.error(`No se envió correo ${historia} (${evento}; SMTP no configurado)`);
       return;
     }
 
@@ -267,7 +298,7 @@ export class CorreoService {
           : error instanceof Error
             ? error.name
             : 'sin código';
-      this.logger.error(`Falló el correo HU-051 (${evento}; ${codigo})`);
+      this.logger.error(`Falló el correo ${historia} (${evento}; ${codigo})`);
     }
   }
 
