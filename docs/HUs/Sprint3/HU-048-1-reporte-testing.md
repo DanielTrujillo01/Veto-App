@@ -3,8 +3,8 @@
 ## 1. Identificación
 
 - **HU:** HU-048-I — Consultar y recibir cambios de estado del pedido como tutor.
-- **Especificación:** [HU-048-1-ver-estado-pedidos-tutor.md](HU-048-1-ver-estado-pedidos-tutor.md).
-- **Tareas:** [HU-048-1-tareas-taiga.md](HU-048-1-tareas-taiga.md).
+- **Especificación:** [HU-048-1-ver-estado-pedidos-tutor.md](./HU-048-1-ver-estado-pedidos-tutor.md).
+- **Tareas:** [HU-048-1-tareas-taiga.md](./HU-048-1-tareas-taiga.md).
 - **Fecha:** 2026-11-29 (America/Bogota).
 - **Rama / commit:** `dev/Jhonier` / `12c2ee0`.
 - **Entorno:** Docker Compose; pruebas HTTP con base simulada; smoke test PostgreSQL en transacción con rollback.

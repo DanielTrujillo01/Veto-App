@@ -3,8 +3,8 @@
 ## 1. Identificación
 
 - **HU:** HU-048-II — Consultar pedidos y recibir cancelaciones como aliado tienda.
-- **Especificación:** [HU-048-2-estado-pedidos-aliado.md](HU-048-2-estado-pedidos-aliado.md).
-- **Tareas:** [HU-048-2-tareas-taiga.md](HU-048-2-tareas-taiga.md).
+- **Especificación:** [HU-048-2-estado-pedidos-aliado.md](./HU-048-2-estado-pedidos-aliado.md).
+- **Tareas:** [HU-048-2-tareas-taiga.md](./HU-048-2-tareas-taiga.md).
 - **Fecha:** 2026-11-29 (America/Bogota).
 - **Rama / commit:** `dev/Jhonier` / `12c2ee0`.
 - **Entorno:** Docker Compose; pruebas API con base simulada; PostgreSQL local solo en prueba transaccional con rollback.

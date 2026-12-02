@@ -3,8 +3,8 @@
 ## 1. Identificación
 
 - **HU:** HU-049 — Cancelar pedidos antes del despacho.
-- **Especificación:** [HU-049-cancelar-pedidos-tutor.md](HU-049-cancelar-pedidos-tutor.md).
-- **Tareas:** [HU-049-tareas-taiga.md](HU-049-tareas-taiga.md).
+- **Especificación:** [HU-049-cancelar-pedidos-tutor.md](./HU-049-cancelar-pedidos-tutor.md).
+- **Tareas:** [HU-049-tareas-taiga.md](./HU-049-tareas-taiga.md).
 - **Fecha:** 2026-11-29 (America/Bogota).
 - **Rama / commit:** `dev/Jhonier` / `12c2ee0`.
 - **Entorno:** Docker Compose; Supertest con `DatabaseService` simulado; PostgreSQL local para pruebas SQL transaccionales.

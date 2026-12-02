@@ -49,7 +49,7 @@ Validaciones: administrador de tienda activa; pedido asociado a esa tienda; tran
 - [ ] Pruebas cubren rol, propiedad, transiciones permitidas/prohibidas, concurrencia y persistencia de historial.
 - [x] OpenAPI describe contrato y errores.
 
-La matriz PENDIENTE→CONFIRMADO→DESPACHADO→ENTREGADO fue confirmada por el solicitante. Las pruebas cubren rol, propiedad, transiciones y restricciones de historial/fecha con prueba SQL, pero no una carrera real de dos solicitudes ni integración HTTP contra PostgreSQL. Ver [reporte de testing](HU-047-reporte-testing.md).
+La matriz PENDIENTE→CONFIRMADO→DESPACHADO→ENTREGADO fue confirmada por el solicitante. Las pruebas cubren rol, propiedad, transiciones y restricciones de historial/fecha con prueba SQL, pero no una carrera real de dos solicitudes ni integración HTTP contra PostgreSQL. Ver [reporte de testing](./HU-047-reporte-testing.md).
 
 ### 6. Consideraciones técnicas
 
