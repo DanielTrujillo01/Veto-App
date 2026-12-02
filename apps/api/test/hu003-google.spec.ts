@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { IdentidadModule } from '../src/modules/identidad/identidad.module';
+import { CorreoService } from '../src/modules/identidad/correo.service';
 import {
   generarCodigoTotp,
   generarSecretoTotp,
@@ -150,9 +151,13 @@ function crearEscenario(
       };
     }
     // --- eliminar cuenta / editar perfil (HU-006) ---
-    if (sql.includes('SELECT correo, rol, password_hash FROM usuario')) {
+    if (sql.includes('SELECT correo, rol, password_hash')) {
       const c = cuentas.find((x) => x.id === valores[0] && x.estado === 'ACTIVA');
-      return { rows: c ? [{ correo: c.correo, rol: c.rol, password_hash: c.password_hash }] : [] };
+      return {
+        rows: c
+          ? [{ correo: c.correo, nombre: c.nombre, rol: c.rol, password_hash: c.password_hash }]
+          : [],
+      };
     }
     if (sql.includes("SET estado = 'ELIMINADA'")) {
       bajas.push(valores);
@@ -994,6 +999,8 @@ describe('HU-003 · la cuenta existente se vincula de forma segura, sin duplicar
 });
 
 describe('HU-003 · primera vez con Google: se crea una sola cuenta', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   async function llegarARegistro() {
     const e = crearEscenario();
     const app = await nuevaApp(e);
@@ -1021,6 +1028,9 @@ describe('HU-003 · primera vez con Google: se crea una sola cuenta', () => {
   });
 
   it('crea la cuenta de tutor con el celular, la vincula y abre sesión', async () => {
+    const bienvenida = jest
+      .spyOn(CorreoService.prototype, 'enviarBienvenidaHU051')
+      .mockResolvedValue(undefined);
     const { e, app, cookiePendiente } = await llegarARegistro();
     const r = await request(app.getHttpServer())
       .post('/api/identidad/google/completar')
@@ -1038,6 +1048,8 @@ describe('HU-003 · primera vez con Google: se crea una sola cuenta', () => {
     expect(e.cuentas).toHaveLength(1);
     expect(e.vinculos.get(SUB)).toBe(e.cuentas[0].id);
     expect(e.pendientes.size).toBe(0);
+    expect(bienvenida).toHaveBeenCalledTimes(1);
+    expect(bienvenida).toHaveBeenCalledWith('nuevo@mail.com', 'Nuevo Usuario');
     // La contraseña de una cuenta de Google no sirve para iniciar sesión con correo.
     expect(e.cuentas[0].password_hash).toBe('GOOGLE');
 

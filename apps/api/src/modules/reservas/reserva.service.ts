@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   ESTADOS_CITA,
   MENSAJES_HORARIO_NO_DISPONIBLE,
@@ -15,6 +15,8 @@ import { AliadoEspeciesService } from '../aliados/aliado-especies.service';
 import { AliadosService } from '../aliados/aliados.service';
 import { VeterinariosService } from '../aliados/veterinarios.service';
 import { CitasService } from '../citas/citas.service';
+import type { ContextoCorreoCita } from '../citas/citas.service';
+import { CorreoService, type DatosCitaCorreoHU051 } from '../identidad/correo.service';
 import { MascotasService } from '../mascotas/mascotas.service';
 import { DisponibilidadService } from '../servicios/disponibilidad.service';
 import { ServiciosService } from '../servicios/servicios.service';
@@ -38,6 +40,8 @@ const VIGENTES = ['PENDIENTE', 'AGENDADA'];
  */
 @Injectable()
 export class ReservaService {
+  private readonly logger = new Logger(ReservaService.name);
+
   constructor(
     private readonly db: DatabaseService,
     private readonly seleccion: SeleccionHorarioService,
@@ -49,6 +53,7 @@ export class ReservaService {
     private readonly especies: AliadoEspeciesService,
     private readonly mascotas: MascotasService,
     private readonly citas: CitasService,
+    private readonly correo: CorreoService,
   ) {}
 
   /** Datos principales de la reserva, el precio, el estado en que quedará y lo que falta. */
@@ -104,7 +109,7 @@ export class ReservaService {
 
   /** Crea la cita con la reserva en curso, o devuelve la que ya se creó con ella. */
   async confirmar(tutorId: string): Promise<ReservaConfirmada> {
-    return this.db.withUser(tutorId, async (client) => {
+    const reserva = await this.db.withUser(tutorId, async (client) => {
       // Bloquea la reserva del tutor: dos confirmaciones a la vez se turnan
       const borrador = await this.citas.obtenerSeleccionParaReservar(client, tutorId);
       if (!borrador) {
@@ -203,6 +208,8 @@ export class ReservaService {
       if (!creada) throw new Error('La cita recién creada no se pudo leer');
       return { ...creada, repetida: false };
     });
+    if (!reserva.repetida) await this.enviarCorreoReserva(tutorId, reserva);
+    return reserva;
   }
 
   /**
@@ -232,7 +239,7 @@ export class ReservaService {
   }
 
   async cancelar(tutorId: string, citaId: string) {
-    return this.db.withUser(tutorId, async (client) => {
+    const resultado = await this.db.withUser(tutorId, async (client) => {
       const cancelada = await this.citas.cancelarCitaDelTutor(client, tutorId, citaId);
 
       if (!cancelada) {
@@ -243,6 +250,8 @@ export class ReservaService {
 
       return { mensaje: 'Cita cancelada correctamente' };
     });
+    await this.enviarCorreoCambioCita(tutorId, citaId, 'cancelación');
+    return resultado;
   }
 
   async reprogramar(
@@ -250,7 +259,7 @@ export class ReservaService {
     citaId: string,
     datos: { inicio: string },
   ): Promise<CitaDetalle> {
-    return this.db.withUser(tutorId, async (client) => {
+    const resultado = await this.db.withUser(tutorId, async (client) => {
       // 1. Obtener y bloquear la cita original
       const cita = await this.citas.obtenerParaReprogramar(client, tutorId, citaId);
 
@@ -347,7 +356,81 @@ export class ReservaService {
         throw new Error('La cita reprogramada no se pudo consultar');
       }
 
-      return actualizada;
+      return {
+        cita: actualizada,
+        cambioLaFecha: new Date(cita.inicio).toISOString() !== actualizada.inicio,
+      };
     });
+    if (resultado.cambioLaFecha) {
+      await this.enviarCorreoCambioCita(tutorId, citaId, 'reprogramación');
+    }
+    return resultado.cita;
+  }
+
+  private async enviarCorreoReserva(tutorId: string, reserva: ReservaConfirmada): Promise<void> {
+    const contexto = await this.obtenerContextoCorreo(tutorId, reserva.id, 'reserva');
+    if (!contexto) return;
+    const datos = this.datosCorreo(contexto);
+
+    if (reserva.estado === 'AGENDADA') {
+      await this.correo.enviarConfirmacionCitaHU051(datos);
+      return;
+    }
+    if (reserva.estado === 'PENDIENTE') {
+      await this.correo.enviarRecepcionSolicitudCitaHU051(datos);
+      await this.correo.enviarAvisoSolicitudCitaHU051(datos);
+    }
+  }
+
+  private async enviarCorreoCambioCita(
+    tutorId: string,
+    citaId: string,
+    evento: 'cancelación' | 'reprogramación',
+  ): Promise<void> {
+    const contexto = await this.obtenerContextoCorreo(tutorId, citaId, evento);
+    if (!contexto) return;
+    const datos = this.datosCorreo(contexto);
+    if (evento === 'cancelación') {
+      await this.correo.enviarCancelacionCitaHU051(datos, 'TUTOR');
+    } else {
+      await this.correo.enviarReprogramacionCitaHU051(datos, 'TUTOR');
+    }
+  }
+
+  private async obtenerContextoCorreo(
+    tutorId: string,
+    citaId: string,
+    evento: string,
+  ): Promise<ContextoCorreoCita | null> {
+    try {
+      const contexto = await this.db.withUser(tutorId, (client) =>
+        this.citas.contextoCorreo(client, citaId),
+      );
+      if (!contexto)
+        this.logger.error(`Correo HU-051 no preparado (${evento}; cita no disponible)`);
+      return contexto;
+    } catch (error) {
+      const codigo =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String(error.code)
+          : error instanceof Error
+            ? error.name
+            : 'sin código';
+      this.logger.error(`Correo HU-051 no preparado (${evento}; ${codigo})`);
+      return null;
+    }
+  }
+
+  private datosCorreo(contexto: ContextoCorreoCita): DatosCitaCorreoHU051 {
+    return {
+      tutorNombre: contexto.tutorNombre,
+      tutorCorreo: contexto.tutorCorreo,
+      mascotaNombre: contexto.mascotaNombre,
+      servicioNombre: contexto.servicioNombre,
+      aliadoNombre: contexto.aliadoNombre,
+      administradorCorreo: contexto.administradorCorreo,
+      administradorNombre: contexto.administradorNombre,
+      inicio: contexto.inicio,
+    };
   }
 }

@@ -2,6 +2,17 @@ import { Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs
 import { createTransport, type Transporter } from 'nodemailer';
 import { ENV, type Env } from '../../config/env';
 
+export type DatosCitaCorreoHU051 = {
+  tutorNombre: string;
+  tutorCorreo: string;
+  mascotaNombre: string;
+  servicioNombre: string;
+  aliadoNombre: string;
+  administradorCorreo: string | null;
+  administradorNombre: string | null;
+  inicio: string;
+};
+
 @Injectable()
 export class CorreoService {
   private readonly logger = new Logger(CorreoService.name);
@@ -90,5 +101,181 @@ export class CorreoService {
         'Equipo Veto',
       ].join('\n'),
     });
+  }
+
+  async enviarBienvenidaHU051(correo: string, nombre: string): Promise<void> {
+    await this.enviarHU051(
+      'registro',
+      correo,
+      'Tu cuenta de Veto está lista',
+      [
+        `Hola${nombre ? ` ${nombre}` : ''},`,
+        '',
+        'Tu cuenta de Veto se creó correctamente.',
+        `Ya puedes ingresar con ${correo}.`,
+        'Por seguridad, nunca compartas tu contraseña por correo.',
+        '',
+        'Equipo Veto',
+      ].join('\n'),
+    );
+  }
+
+  async enviarConfirmacionEliminacionHU051(correo: string, nombre: string): Promise<void> {
+    await this.enviarHU051(
+      'eliminación de cuenta',
+      correo,
+      'Confirmación de eliminación de tu cuenta de Veto',
+      [
+        `Hola${nombre ? ` ${nombre}` : ''},`,
+        '',
+        'Confirmamos que tu cuenta de Veto fue eliminada.',
+        'Este mensaje se envió a la dirección que estaba asociada a la cuenta antes de eliminarla.',
+        '',
+        'Equipo Veto',
+      ].join('\n'),
+    );
+  }
+
+  async enviarConfirmacionCitaHU051(datos: DatosCitaCorreoHU051): Promise<void> {
+    await this.enviarHU051(
+      'cita confirmada',
+      datos.tutorCorreo,
+      'Tu cita está confirmada',
+      [
+        `Hola ${datos.tutorNombre},`,
+        '',
+        `Tu cita para ${datos.mascotaNombre} con ${datos.aliadoNombre} está confirmada.`,
+        `Servicio: ${datos.servicioNombre}.`,
+        `Fecha y hora: ${this.fechaHoraCita(datos.inicio)}.`,
+        '',
+        'Equipo Veto',
+      ].join('\n'),
+    );
+  }
+
+  async enviarRecepcionSolicitudCitaHU051(datos: DatosCitaCorreoHU051): Promise<void> {
+    await this.enviarHU051(
+      'solicitud de cita recibida',
+      datos.tutorCorreo,
+      'Recibimos tu solicitud de cita',
+      [
+        `Hola ${datos.tutorNombre},`,
+        '',
+        `Recibimos tu solicitud de cita para ${datos.mascotaNombre} con ${datos.aliadoNombre}.`,
+        `Servicio: ${datos.servicioNombre}.`,
+        `Fecha y hora solicitadas: ${this.fechaHoraCita(datos.inicio)}.`,
+        'El aliado debe confirmar la solicitud.',
+        '',
+        'Equipo Veto',
+      ].join('\n'),
+    );
+  }
+
+  async enviarAvisoSolicitudCitaHU051(datos: DatosCitaCorreoHU051): Promise<void> {
+    await this.enviarHU051(
+      'solicitud de cita pendiente',
+      datos.administradorCorreo,
+      'Nueva solicitud de cita pendiente',
+      [
+        `Hola${datos.administradorNombre ? ` ${datos.administradorNombre}` : ''},`,
+        '',
+        `${datos.tutorNombre} solicitó una cita para ${datos.mascotaNombre}.`,
+        `Servicio: ${datos.servicioNombre}.`,
+        `Fecha y hora solicitadas: ${this.fechaHoraCita(datos.inicio)}.`,
+        'La solicitud está pendiente de confirmación.',
+        '',
+        'Equipo Veto',
+      ].join('\n'),
+    );
+  }
+
+  async enviarCancelacionCitaHU051(
+    datos: DatosCitaCorreoHU051,
+    iniciadaPor: 'TUTOR' | 'ALIADO',
+  ): Promise<void> {
+    const alAdministrador = iniciadaPor === 'TUTOR';
+    const nombreDestinatario = alAdministrador ? datos.administradorNombre : datos.tutorNombre;
+    await this.enviarHU051(
+      'cancelación de cita',
+      alAdministrador ? datos.administradorCorreo : datos.tutorCorreo,
+      alAdministrador ? 'Cita cancelada por el tutor' : 'Tu cita fue cancelada',
+      [
+        `Hola${nombreDestinatario ? ` ${nombreDestinatario}` : ''},`,
+        '',
+        alAdministrador
+          ? `${datos.tutorNombre} canceló la cita para ${datos.mascotaNombre}.`
+          : `El aliado ${datos.aliadoNombre} canceló tu cita para ${datos.mascotaNombre}.`,
+        `Servicio: ${datos.servicioNombre}.`,
+        `Fecha y hora: ${this.fechaHoraCita(datos.inicio)}.`,
+        '',
+        'Equipo Veto',
+      ].join('\n'),
+    );
+  }
+
+  async enviarReprogramacionCitaHU051(
+    datos: DatosCitaCorreoHU051,
+    iniciadaPor: 'TUTOR' | 'ALIADO',
+  ): Promise<void> {
+    const alAdministrador = iniciadaPor === 'TUTOR';
+    const nombreDestinatario = alAdministrador ? datos.administradorNombre : datos.tutorNombre;
+    await this.enviarHU051(
+      'reprogramación de cita',
+      alAdministrador ? datos.administradorCorreo : datos.tutorCorreo,
+      alAdministrador ? 'Cita reprogramada por el tutor' : 'Tu cita fue reprogramada',
+      [
+        `Hola${nombreDestinatario ? ` ${nombreDestinatario}` : ''},`,
+        '',
+        alAdministrador
+          ? `${datos.tutorNombre} reprogramó la cita para ${datos.mascotaNombre}.`
+          : `El aliado ${datos.aliadoNombre} reprogramó tu cita para ${datos.mascotaNombre}.`,
+        `Servicio: ${datos.servicioNombre}.`,
+        `Nueva fecha y hora: ${this.fechaHoraCita(datos.inicio)}.`,
+        '',
+        'Equipo Veto',
+      ].join('\n'),
+    );
+  }
+
+  private async enviarHU051(
+    evento: string,
+    correo: string | null,
+    asunto: string,
+    texto: string,
+  ): Promise<void> {
+    if (!correo) {
+      this.logger.error(`No se envió correo HU-051 (${evento}; destinatario no disponible)`);
+      return;
+    }
+
+    if (!this.disponible || !this.transporte || !this.env.SMTP_FROM) {
+      this.logger.error(`No se envió correo HU-051 (${evento}; SMTP no configurado)`);
+      return;
+    }
+
+    try {
+      await this.transporte.sendMail({
+        from: this.env.SMTP_FROM,
+        to: correo,
+        subject: asunto,
+        text: texto,
+      });
+    } catch (error) {
+      const codigo =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String(error.code)
+          : error instanceof Error
+            ? error.name
+            : 'sin código';
+      this.logger.error(`Falló el correo HU-051 (${evento}; ${codigo})`);
+    }
+  }
+
+  private fechaHoraCita(inicio: string): string {
+    return new Intl.DateTimeFormat('es-CO', {
+      dateStyle: 'long',
+      timeStyle: 'short',
+      timeZone: 'America/Bogota',
+    }).format(new Date(inicio));
   }
 }

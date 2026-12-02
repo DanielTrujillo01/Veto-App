@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { AliadosModule } from '../src/modules/aliados/aliados.module';
+import { CorreoService } from '../src/modules/identidad/correo.service';
 import { verificarContrasena } from '../src/modules/identidad/seguridad';
 import {
   ALIADO,
@@ -27,6 +28,8 @@ const datos = {
   correo: 'Fundacion@Huellas.org',
   contrasena: 'password123',
 };
+
+afterEach(() => jest.restoreAllMocks());
 
 type Fallo = 'correo' | 'check' | undefined;
 
@@ -76,6 +79,9 @@ function registroEnBd(fallo?: Fallo): Manejador {
 
 describe('HU-078 · registro de fundación (POST /api/aliados/fundaciones)', () => {
   it('crea la cuenta y la fundación PENDIENTE en una sola transacción', async () => {
+    const bienvenida = jest
+      .spyOn(CorreoService.prototype, 'enviarBienvenidaHU051')
+      .mockResolvedValue(undefined);
     const { db, consultas } = crearBdFalsa(registroEnBd(), null);
     const app = await crearApp([AliadosModule], db);
     const r = await request(app.getHttpServer()).post(RUTA).send(datos).expect(201);
@@ -101,6 +107,7 @@ describe('HU-078 · registro de fundación (POST /api/aliados/fundaciones)', () 
     expect(escrituras).toHaveLength(2);
     // Cuenta y fundación comparten la misma transacción (un solo withUser).
     expect(db.withUser).toHaveBeenCalledTimes(1);
+    expect(bienvenida).toHaveBeenCalledWith('fundacion@huellas.org', 'Fundación Huellas');
     await app.close();
   });
 

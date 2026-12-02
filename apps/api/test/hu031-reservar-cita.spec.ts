@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { ReservasModule } from '../src/modules/reservas/reservas.module';
+import { CorreoService } from '../src/modules/identidad/correo.service';
 import {
   ALIADO_ID,
   CITA_EXISTENTE,
@@ -161,6 +162,8 @@ describe('HU-031 · resumen antes de confirmar', () => {
 });
 
 describe('HU-031 · confirmar la reserva', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it('crea la cita con mascota, servicio, aliado, fecha, hora y motivo elegidos', async () => {
     const { db, consultas, estado } = bdReservas({ borrador: BORRADOR_LISTO });
     const app = await crearApp([ReservasModule], db);
@@ -232,6 +235,62 @@ describe('HU-031 · confirmar la reserva', () => {
     await app.close();
   });
 
+  it('envía confirmación al tutor después de crear una cita AGENDADA', async () => {
+    const enviar = jest
+      .spyOn(CorreoService.prototype, 'enviarConfirmacionCitaHU051')
+      .mockResolvedValue(undefined);
+    const { db } = bdReservas({ borrador: BORRADOR_LISTO });
+    const app = await crearApp([ReservasModule], db);
+
+    await request(app.getHttpServer()).post(RESERVAS).set('Cookie', COOKIE).expect(201);
+
+    expect(enviar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tutorCorreo: TUTOR.correo,
+        mascotaNombre: 'Firulais',
+        aliadoNombre: 'Clínica Central',
+        inicio: INICIO,
+      }),
+    );
+    await app.close();
+  });
+
+  it('envía recepción al tutor y aviso al administrador si la cita queda PENDIENTE', async () => {
+    const recepcion = jest
+      .spyOn(CorreoService.prototype, 'enviarRecepcionSolicitudCitaHU051')
+      .mockResolvedValue(undefined);
+    const aviso = jest
+      .spyOn(CorreoService.prototype, 'enviarAvisoSolicitudCitaHU051')
+      .mockResolvedValue(undefined);
+    const { db } = bdReservas({ borrador: BORRADOR_LISTO, modo: 'MANUAL' });
+    const app = await crearApp([ReservasModule], db);
+
+    await request(app.getHttpServer()).post(RESERVAS).set('Cookie', COOKIE).expect(201);
+
+    expect(recepcion).toHaveBeenCalledWith(expect.objectContaining({ tutorCorreo: TUTOR.correo }));
+    expect(aviso).toHaveBeenCalledWith(
+      expect.objectContaining({ administradorCorreo: ALIADO.correo }),
+    );
+    await app.close();
+  });
+
+  it('conserva la cita si falla la consulta post-commit para preparar el correo', async () => {
+    const enviar = jest
+      .spyOn(CorreoService.prototype, 'enviarConfirmacionCitaHU051')
+      .mockResolvedValue(undefined);
+    const { db, consultas } = bdReservas({
+      borrador: BORRADOR_LISTO,
+      errorContextoCorreo: new Error('No se pudo consultar el destinatario'),
+    });
+    const app = await crearApp([ReservasModule], db);
+
+    await request(app.getHttpServer()).post(RESERVAS).set('Cookie', COOKIE).expect(201);
+
+    expect(creoCita(consultas)).toHaveLength(1);
+    expect(enviar).not.toHaveBeenCalled();
+    await app.close();
+  });
+
   it('bloquea la reserva del tutor mientras confirma (para que un doble clic espere)', async () => {
     const { db, consultas } = bdReservas({ borrador: BORRADOR_LISTO });
     const app = await crearApp([ReservasModule], db);
@@ -244,6 +303,9 @@ describe('HU-031 · confirmar la reserva', () => {
 
   describe('sin duplicados ante doble clic o reintento', () => {
     it('confirmar dos veces devuelve la misma cita y solo crea una', async () => {
+      const enviar = jest
+        .spyOn(CorreoService.prototype, 'enviarConfirmacionCitaHU051')
+        .mockResolvedValue(undefined);
       const { db, consultas } = bdReservas({ borrador: BORRADOR_LISTO });
       const app = await crearApp([ReservasModule], db);
       const primera = await request(app.getHttpServer())
@@ -256,6 +318,7 @@ describe('HU-031 · confirmar la reserva', () => {
         .expect(200);
       expect(segunda.body).toEqual({ ...primera.body, repetida: true });
       expect(creoCita(consultas)).toHaveLength(1);
+      expect(enviar).toHaveBeenCalledTimes(1);
       await app.close();
     });
 
@@ -271,6 +334,55 @@ describe('HU-031 · confirmar la reserva', () => {
       expect(r.body).toMatchObject({ id: CITA_EXISTENTE, repetida: true });
       expect(creoCita(consultas)).toHaveLength(0);
       await app.close();
+    });
+
+    describe('HU-051 · cambios de cita iniciados por el tutor', () => {
+      afterEach(() => jest.restoreAllMocks());
+
+      it('avisa al administrador del aliado tras cancelar la cita', async () => {
+        const enviar = jest
+          .spyOn(CorreoService.prototype, 'enviarCancelacionCitaHU051')
+          .mockResolvedValue(undefined);
+        const cita = citaExistente({ tutor_id: TUTOR.id, mascota_id: MASCOTA });
+        const { db } = bdReservas({ citas: [cita] });
+        const app = await crearApp([ReservasModule], db);
+
+        await request(app.getHttpServer())
+          .delete(`/api/citas/${CITA_EXISTENTE}`)
+          .set('Cookie', COOKIE)
+          .expect(204);
+
+        expect(enviar).toHaveBeenCalledWith(
+          expect.objectContaining({ administradorCorreo: ALIADO.correo }),
+          'TUTOR',
+        );
+        await app.close();
+      });
+
+      it('avisa al administrador y comunica la nueva fecha tras reprogramar', async () => {
+        const enviar = jest
+          .spyOn(CorreoService.prototype, 'enviarReprogramacionCitaHU051')
+          .mockResolvedValue(undefined);
+        const nuevaFecha = '2099-06-04T13:00:00.000Z';
+        const cita = citaExistente({ tutor_id: TUTOR.id, mascota_id: MASCOTA });
+        const { db } = bdReservas({ citas: [cita], espacios: [nuevaFecha] });
+        const app = await crearApp([ReservasModule], db);
+
+        await request(app.getHttpServer())
+          .patch(`/api/citas/${CITA_EXISTENTE}/reprogramar`)
+          .set('Cookie', COOKIE)
+          .send({ inicio: nuevaFecha })
+          .expect(200);
+
+        expect(enviar).toHaveBeenCalledWith(
+          expect.objectContaining({
+            administradorCorreo: ALIADO.correo,
+            inicio: nuevaFecha,
+          }),
+          'TUTOR',
+        );
+        await app.close();
+      });
     });
 
     it('si la cita de esa reserva ya se canceló no crea otra sola: pide elegir de nuevo', async () => {

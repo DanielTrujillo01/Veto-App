@@ -19,7 +19,8 @@ export class RegistroFundacionController {
       'Body { nombre, ciudad, contacto, descripcion, ubicacion, anioFundacion, logoUrl?, ' +
       'representante?, celular, correo, contrasena }. Crea la cuenta y la fundación; queda ' +
       'PENDIENTE hasta que el Equipo Veto la apruebe (HU-079). Campos faltantes o inválidos → ' +
-      '400 con { errores: { campo: mensaje } } para todos los campos a la vez. Correo repetido → 409.',
+      '400 con { errores: { campo: mensaje } } para todos los campos a la vez. Correo repetido → 409. ' +
+      'Tras crear la cuenta se intenta enviar un correo de bienvenida; un fallo de correo no cambia la respuesta.',
   })
   @ApiCreatedResponse({ description: 'Cuenta y fundación creadas: { usuario, fundacion }.' })
   registrar(@Body() body: unknown) {

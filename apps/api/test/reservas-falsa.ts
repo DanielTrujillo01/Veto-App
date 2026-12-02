@@ -1,4 +1,4 @@
-import { TUTOR, crearBdFalsa, type Fila, type UsuarioPrueba } from './utilidades';
+import { ALIADO, TUTOR, crearBdFalsa, type Fila, type UsuarioPrueba } from './utilidades';
 
 /**
  * Base de datos simulada para el flujo de reserva (HU-029, HU-030, HU-031): aliado, servicio,
@@ -74,6 +74,7 @@ export type OpcionesReserva = {
   precio?: number;
   citas?: CitaFalsa[];
   errorAlCrearCita?: Error;
+  errorContextoCorreo?: Error;
   /** Usuarios (administrador del aliado, veterinarios) que pueden ver cualquier cita. */
   autorizadosAVer?: string[];
 };
@@ -311,6 +312,62 @@ export function bdReservas(o: OpcionesReserva = {}) {
       }
 
       // ---- citas
+      if (sql.includes('administrador.correo AS administrador_correo')) {
+        if (o.errorContextoCorreo) throw o.errorContextoCorreo;
+        const c = estado.citas.find((x) => x.id === valores[0]);
+        if (!c) return { rows: [] };
+        const m = mascotas.find((x) => x.id === c.mascota_id) ?? MASCOTA_FIRULAIS;
+        return {
+          rows: [
+            {
+              id: c.id,
+              estado: c.estado,
+              inicio: new Date(c.inicio),
+              tutor_nombre: TUTOR.nombre,
+              tutor_correo: TUTOR.correo,
+              mascota_nombre: m.nombre,
+              servicio_nombre: 'Consulta',
+              aliado_nombre: 'Clínica Central',
+              administrador_nombre: ALIADO.nombre,
+              administrador_correo: ALIADO.correo,
+            },
+          ],
+        };
+      }
+      if (sql.includes('UPDATE cita') && sql.includes("SET estado = 'CANCELADA'")) {
+        const c = estado.citas.find(
+          (x) => x.id === valores[0] && x.tutor_id === valores[1] && vigentes().includes(x),
+        );
+        if (c) c.estado = 'CANCELADA';
+        return { rows: [], rowCount: c ? 1 : 0 };
+      }
+      if (sql.includes('SELECT aliado_id, servicio_id, veterinario_id, mascota_id, inicio')) {
+        const c = estado.citas.find(
+          (x) => x.id === valores[0] && x.tutor_id === valores[1] && vigentes().includes(x),
+        );
+        if (!c) return { rows: [] };
+        return {
+          rows: [
+            {
+              aliado_id: ALIADO_ID,
+              servicio_id: c.servicio_id,
+              veterinario_id: c.veterinario_id,
+              mascota_id: c.mascota_id,
+              inicio: new Date(c.inicio),
+            },
+          ],
+        };
+      }
+      if (sql.includes('UPDATE cita') && sql.includes('SET inicio = $3::timestamptz')) {
+        const c = estado.citas.find(
+          (x) => x.id === valores[0] && x.tutor_id === valores[1] && vigentes().includes(x),
+        );
+        if (c) {
+          c.inicio = valores[2] as string;
+          c.fin = valores[3] as string;
+        }
+        return { rows: [], rowCount: c ? 1 : 0 };
+      }
       if (sql.includes('INSERT INTO cita')) {
         if (o.errorAlCrearCita) throw o.errorAlCrearCita;
         const cita: CitaFalsa = {
