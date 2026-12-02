@@ -225,6 +225,15 @@ export class AliadosService {
     };
   }
 
+  /** HU-017: ¿`usuarioId` es la cuenta que administra el aliado? */
+  async esAdministrador(client: Consultor, aliadoId: string, usuarioId: string): Promise<boolean> {
+    const r = await client.query<{ ok: boolean }>(
+      'SELECT EXISTS (SELECT 1 FROM aliado WHERE id = $1 AND usuario_id = $2) AS ok',
+      [aliadoId, usuarioId],
+    );
+    return Boolean(r.rows[0]?.ok);
+  }
+
   /**
    * Comprueba que `usuarioId` administra el aliado, que la cuenta está activa, que el aliado
    * está ACTIVO y que es de uno de los `tipos` permitidos. Lanza 404 / 403 si no.
