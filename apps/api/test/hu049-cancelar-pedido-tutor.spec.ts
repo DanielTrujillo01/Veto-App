@@ -27,6 +27,9 @@ function preparar(estado = 'PENDIENTE', propietario = TUTOR.id, actualizar = tru
       filas.push({ sql, valores });
       return { rows: actualizar ? [{ id: PEDIDO_ID, estado: 'CANCELADO' }] : [] };
     }
+    if (sql.includes('AS evento_id') && sql.includes('FROM historial_estado')) {
+      return { rows: [{ evento_id: '92' }] };
+    }
     if (sql.includes('INSERT INTO notificacion')) {
       filas.push({ sql, valores });
     }
@@ -70,6 +73,7 @@ describe('HU-049 · cancelar pedido propio', () => {
         'PEDIDO_CANCELADO',
         `El pedido ${PEDIDO_ID} fue cancelado por el tutor.`,
         PEDIDO_ID,
+        'historial_estado:92',
       ]);
       expect(enviarAviso).toHaveBeenCalledWith(
         'tienda@mail.com',

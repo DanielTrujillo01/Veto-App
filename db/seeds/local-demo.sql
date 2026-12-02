@@ -154,7 +154,7 @@ VALUES
    'Cita de demostración para probar agenda y detalle')
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO notificacion (id, usuario_id, tipo, mensaje, referencia_id)
+INSERT INTO notificacion (id, usuario_id, tipo, mensaje, referencia_id, evento_clave)
 VALUES
-  ('00000000-0000-4000-8000-000000000901', '00000000-0000-4000-8000-000000000001', 'LOCAL_DEMO', 'Notificación local de demostración.', NULL)
+  ('00000000-0000-4000-8000-000000000901', '00000000-0000-4000-8000-000000000001', 'LOCAL_DEMO', 'Notificación local de demostración.', NULL, 'local-demo:00000000-0000-4000-8000-000000000901')
 ON CONFLICT (id) DO NOTHING;

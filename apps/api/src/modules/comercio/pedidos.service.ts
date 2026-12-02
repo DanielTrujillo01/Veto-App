@@ -110,6 +110,7 @@ export class PedidosService {
       await this.notificaciones.crearSinRomper(client, {
         usuarioId: pedido.tutor_id,
         tipo: 'PEDIDO_ESTADO',
+        eventoEntidad: 'pedido',
         mensaje: `El estado de tu pedido cambió a ${actualizado.estado}.`,
         referenciaId: pedidoId,
       });
@@ -151,6 +152,7 @@ export class PedidosService {
       await this.notificaciones.crearSinRomper(client, {
         usuarioId: pedido.tienda_usuario_id,
         tipo: 'PEDIDO_CANCELADO',
+        eventoEntidad: 'pedido',
         mensaje: `El pedido ${pedido.id} fue cancelado por el tutor.`,
         referenciaId: pedido.id,
       });

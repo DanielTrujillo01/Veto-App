@@ -17,7 +17,7 @@ modelo de datos (`docs/modelo-de-datos.md`).
 | `adopcion`       | Mascotas en adopción y solicitudes                                                      | mascota_adopcion, mascota_adopcion_media, solicitud_adopcion                                                    | HU-080, 082, 084, 086, 087, 090, 092–094 |
 | `admin`          | Moderación, revisión de fundaciones y estado de cuentas del Equipo Veto                 | accion_admin                                                                                                    | HU-065–067, 079                          |
 | `reportes`       | Dashboards y reportes (solo lectura sobre las vistas)                                   | v_citas_reporte, v_ventas_productos                                                                             | HU-070, 073, 074                         |
-| `notificaciones` | Notificaciones internas de la aplicación                                                | notificacion                                                                                                    | HU-048, 052, 054 (crea las de HU-032)    |
+| `notificaciones` | Notificaciones internas y consulta privada de las propias                               | notificacion                                                                                                    | HU-048, 052, 054 (crea las de HU-032)    |
 
 ## Reglas
 
@@ -289,8 +289,10 @@ aliadoId, especieId)` (un aliado sin especies configuradas no es compatible con 
     **Aviso al tutor:** `NotificacionesService.crearSinRomper` crea la `notificacion` (`CITA_FINALIZADA` o
     `CITA_NO_ASISTIO`, con `referencia_id` = la cita) **después de aplicar el cambio de estado y dentro de la misma
     transacción, protegida por un `SAVEPOINT`**: si la notificación falla se pierde solo el aviso (queda en el registro) y
-    el cambio de estado se confirma igual; si el cambio no se confirma, tampoco queda el aviso. Leerlas y marcarlas como
-    leídas son las historias 052 y 054 (todavía no existen endpoints de lectura).
+    el cambio de estado se confirma igual; si el cambio no se confirma, tampoco queda el aviso.
+    `GET /api/notificaciones` (HU-052) requiere sesión y devuelve `{ notificaciones }` con los registros propios
+    (`id`, `tipo`, `mensaje`, `referenciaId`, `creadaEn`), sin paginación ni datos de la entidad referenciada. El endpoint
+    no cambia `leida_en`; marcar como leída corresponde a HU-054.
     `GET /api/citas/:citaId/historial` (tutor, aliado, veterinarios) lista los cambios de estado de la cita; la observación
     de una inasistencia solo la ven el aliado y sus veterinarios. `NO_ASISTIO` queda como estado final igual que `FINALIZADA` (decisión a
     confirmar; es lo que ya hace `fn_cita_validar`).

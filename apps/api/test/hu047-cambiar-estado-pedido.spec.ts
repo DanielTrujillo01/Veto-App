@@ -37,6 +37,9 @@ function preparar(
     if (sql.includes('UPDATE pedido') && sql.includes('SET estado = $3')) {
       return { rows: [{ id: PEDIDO_ID, estado: valores[2] }] };
     }
+    if (sql.includes('AS evento_id') && sql.includes('FROM historial_estado')) {
+      return { rows: [{ evento_id: '91' }] };
+    }
     return undefined;
   }, opciones.actor ?? ALIADO);
   return { db, consultas };
@@ -69,6 +72,9 @@ describe('HU-047 · cambiar estado de pedido de tienda', () => {
           consulta.sql.includes('INSERT INTO notificacion') && consulta.valores[0] === TUTOR.id,
       ),
     ).toBe(true);
+    const aviso = consultas.find((consulta) => consulta.sql.includes('INSERT INTO notificacion'));
+    expect(aviso?.valores[4]).toBe('historial_estado:91');
+    expect(aviso?.sql).toContain('ON CONFLICT (usuario_id, evento_clave)');
     await app.close();
   });
 

@@ -235,7 +235,17 @@ al marcar una inasistencia (al finalizar no hay: lo clínico va en la consulta y
 `historial_estado.motivo` (sin migración) y no la ve el tutor; solo el administrador y los veterinarios del aliado cierran
 citas (no existe otro tipo de empleado en el modelo).
 
-Lo que queda en la aplicación: los permisos por rol y el envío efectivo de notificaciones.
+**Notificaciones internas (HU-052).** La migración 0024 agrega `notificacion.evento_clave` y una clave única por
+`(usuario_id, evento_clave)`. Los avisos nuevos usan `historial_estado:<id>` para identificar la transición de origen;
+los registros anteriores reciben `legado:<notificacion.id>` para conservarlos sin colisiones. Así, un reintento del mismo
+evento y destinatario no crea otro aviso, mientras que otra transición tiene una clave distinta. `GET /api/notificaciones`
+requiere sesión, devuelve solo las filas del usuario autenticado y no modifica `leida_en`. Los eventos existentes de pedidos,
+cierre de citas, cancelación y reprogramación iniciadas por tutor ya usan esta clave. La creación inicial de una cita no
+crea una notificación interna.
+
+Lo que queda pendiente para HU-052 son las integraciones con transiciones de cita que aún no tienen operación en el Backend
+(aceptación, rechazo, cancelación y reprogramación iniciadas por el aliado o veterinario autorizado). Marcar notificaciones
+como leídas sigue correspondiendo a HU-054.
 
 ---
 

@@ -235,6 +235,18 @@ describe('HU-031 · confirmar la reserva', () => {
     await app.close();
   });
 
+  it('no crea notificaciones internas al crear una cita', async () => {
+    const { db, consultas } = bdReservas({ borrador: BORRADOR_LISTO });
+    const app = await crearApp([ReservasModule], db);
+
+    await request(app.getHttpServer()).post(RESERVAS).set('Cookie', COOKIE).expect(201);
+
+    expect(consultas.some((consulta) => consulta.sql.includes('INSERT INTO notificacion'))).toBe(
+      false,
+    );
+    await app.close();
+  });
+
   it('envía confirmación al tutor después de crear una cita AGENDADA', async () => {
     const enviar = jest
       .spyOn(CorreoService.prototype, 'enviarConfirmacionCitaHU051')
@@ -344,7 +356,7 @@ describe('HU-031 · confirmar la reserva', () => {
           .spyOn(CorreoService.prototype, 'enviarCancelacionCitaHU051')
           .mockResolvedValue(undefined);
         const cita = citaExistente({ tutor_id: TUTOR.id, mascota_id: MASCOTA });
-        const { db } = bdReservas({ citas: [cita] });
+        const { db, consultas } = bdReservas({ citas: [cita] });
         const app = await crearApp([ReservasModule], db);
 
         await request(app.getHttpServer())
@@ -356,6 +368,15 @@ describe('HU-031 · confirmar la reserva', () => {
           expect.objectContaining({ administradorCorreo: ALIADO.correo }),
           'TUTOR',
         );
+        expect(
+          consultas.find((consulta) => consulta.sql.includes('INSERT INTO notificacion'))?.valores,
+        ).toEqual([
+          ALIADO.id,
+          'CITA_CANCELADA',
+          'El tutor canceló la cita para Firulais con Clínica Central (servicio: Consulta).',
+          CITA_EXISTENTE,
+          'historial_estado:84',
+        ]);
         await app.close();
       });
 
@@ -365,7 +386,7 @@ describe('HU-031 · confirmar la reserva', () => {
           .mockResolvedValue(undefined);
         const nuevaFecha = '2099-06-04T13:00:00.000Z';
         const cita = citaExistente({ tutor_id: TUTOR.id, mascota_id: MASCOTA });
-        const { db } = bdReservas({ citas: [cita], espacios: [nuevaFecha] });
+        const { db, consultas } = bdReservas({ citas: [cita], espacios: [nuevaFecha] });
         const app = await crearApp([ReservasModule], db);
 
         await request(app.getHttpServer())
@@ -381,6 +402,16 @@ describe('HU-031 · confirmar la reserva', () => {
           }),
           'TUTOR',
         );
+        const notificacion = consultas.find((consulta) =>
+          consulta.sql.includes('INSERT INTO notificacion'),
+        );
+        expect(notificacion?.valores).toEqual([
+          ALIADO.id,
+          'CITA_REPROGRAMADA',
+          expect.stringContaining('4 de junio de 2099'),
+          CITA_EXISTENTE,
+          'historial_estado:84',
+        ]);
         await app.close();
       });
     });

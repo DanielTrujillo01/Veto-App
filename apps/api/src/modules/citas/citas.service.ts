@@ -18,6 +18,7 @@ export type ContextoCorreoCita = {
   mascotaNombre: string;
   servicioNombre: string;
   aliadoNombre: string;
+  administradorId: string | null;
   administradorNombre: string | null;
   administradorCorreo: string | null;
 };
@@ -528,7 +529,7 @@ export class CitasService {
     return r.rows[0] ? aDetalle(r.rows[0]) : null;
   }
 
-  /** Datos internos mínimos para correos post-commit de HU-051; no forman parte del contrato HTTP. */
+  /** Datos internos mínimos para correos y notificaciones; no forman parte del contrato HTTP. */
   async contextoCorreo(client: Consultor, citaId: string): Promise<ContextoCorreoCita | null> {
     const r = await client.query<{
       id: string;
@@ -539,11 +540,13 @@ export class CitasService {
       mascota_nombre: string;
       servicio_nombre: string;
       aliado_nombre: string;
+      administrador_id: string | null;
       administrador_nombre: string | null;
       administrador_correo: string | null;
     }>(
       `SELECT d.id, d.estado, d.inicio, d.tutor_nombre, tutor.correo AS tutor_correo,
               d.mascota_nombre, d.servicio_nombre, d.aliado_nombre,
+              administrador.id AS administrador_id,
               administrador.nombre AS administrador_nombre,
               administrador.correo AS administrador_correo
          FROM v_cita_detalle d
@@ -566,6 +569,7 @@ export class CitasService {
       mascotaNombre: fila.mascota_nombre,
       servicioNombre: fila.servicio_nombre,
       aliadoNombre: fila.aliado_nombre,
+      administradorId: fila.administrador_id,
       administradorNombre: fila.administrador_nombre,
       administradorCorreo: fila.administrador_correo,
     };

@@ -401,7 +401,8 @@ BEGIN
     PERFORM pg_temp.debe_fallar('un aliado suspendido no recibe reservas',
         format($q$INSERT INTO cita (tutor_id, mascota_id, aliado_id, servicio_id, inicio, fin, precio)
                   VALUES (%L,%L,%L,%L, now() + interval '9 days', now() + interval '9 days 30 minutes',1)$q$, u_tutor, masc, a_clinica, srv), '23514');
-    INSERT INTO notificacion (usuario_id, tipo, mensaje, referencia_id) VALUES (u_tutor, 'CITA_FINALIZADA', 'Tu cita finalizó', cita1);
+    INSERT INTO notificacion (usuario_id, tipo, mensaje, referencia_id, evento_clave)
+        VALUES (u_tutor, 'CITA_FINALIZADA', 'Tu cita finalizó', cita1, 'prueba:reporte');
 
     PERFORM pg_temp.debe_pasar('v_citas_reporte devuelve las citas con sus dimensiones de filtro',
         (SELECT count(*) FROM v_citas_reporte WHERE aliado_id = a_clinica AND especie = 'Perro' AND estado = 'FINALIZADA') = 1);
@@ -839,6 +840,7 @@ BEGIN
     -- ---------- HU-032 y HU-033 · Cerrar la cita: finalizada o no asistió, con recomendaciones ----------
     DECLARE
         c_fin uuid; c_noasistio uuid; c_pend uuid; c_otra uuid;
+        clave_fin text; clave_noasistio text;
         base_cierre timestamptz := date_trunc('hour', now()) + interval '320 days';
     BEGIN
         -- Citas agendadas de la clínica (la hora de cierre la comprueba la API, no la base)
@@ -922,16 +924,30 @@ BEGIN
             format($q$DELETE FROM historial_estado WHERE entidad = 'cita' AND entidad_id = %L$q$, c_fin), '55000');
 
         -- Notificaciones al tutor (estructura existente de la tabla)
-        INSERT INTO notificacion (usuario_id, tipo, mensaje, referencia_id)
-            VALUES (u_tutor, 'CITA_FINALIZADA', 'Tu cita fue marcada como finalizada.', c_fin);
-        INSERT INTO notificacion (usuario_id, tipo, mensaje, referencia_id)
-            VALUES (u_tutor, 'CITA_NO_ASISTIO', 'Tu cita fue marcada como no asistió.', c_noasistio);
+        SELECT 'historial_estado:' || id::text INTO clave_fin
+          FROM historial_estado
+         WHERE entidad = 'cita' AND entidad_id = c_fin
+         ORDER BY id DESC LIMIT 1;
+        SELECT 'historial_estado:' || id::text INTO clave_noasistio
+          FROM historial_estado
+         WHERE entidad = 'cita' AND entidad_id = c_noasistio
+         ORDER BY id DESC LIMIT 1;
+        INSERT INTO notificacion (usuario_id, tipo, mensaje, referencia_id, evento_clave)
+            VALUES (u_tutor, 'CITA_FINALIZADA', 'Tu cita fue marcada como finalizada.', c_fin, clave_fin);
+        INSERT INTO notificacion (usuario_id, tipo, mensaje, referencia_id, evento_clave)
+            VALUES (u_tutor, 'CITA_NO_ASISTIO', 'Tu cita fue marcada como no asistió.', c_noasistio, clave_noasistio);
         PERFORM pg_temp.debe_pasar('las notificaciones del tutor quedan sin leer y ligadas a la cita',
             (SELECT count(*) FROM notificacion WHERE usuario_id = u_tutor AND referencia_id IN (c_fin, c_noasistio) AND leida_en IS NULL) = 2);
+        PERFORM pg_temp.debe_fallar('una transición no crea avisos duplicados para el mismo destinatario',
+            format($q$INSERT INTO notificacion (usuario_id, tipo, mensaje, referencia_id, evento_clave)
+                       VALUES (%L, 'CITA_FINALIZADA', 'reintento', %L, %L)$q$,
+                   u_tutor, c_fin, clave_fin), '23505');
         PERFORM pg_temp.debe_fallar('una notificación necesita un usuario real',
-            format($q$INSERT INTO notificacion (usuario_id, tipo, mensaje) VALUES (gen_random_uuid(), 'CITA_FINALIZADA', 'x')$q$), '23503');
+            format($q$INSERT INTO notificacion (usuario_id, tipo, mensaje, evento_clave)
+                       VALUES (gen_random_uuid(), 'CITA_FINALIZADA', 'x', 'prueba:usuario-invalido')$q$), '23503');
         PERFORM pg_temp.debe_fallar('una notificación necesita mensaje',
-            format($q$INSERT INTO notificacion (usuario_id, tipo) VALUES (%L, 'CITA_FINALIZADA')$q$, u_tutor), '23502');
+            format($q$INSERT INTO notificacion (usuario_id, tipo, evento_clave)
+                       VALUES (%L, 'CITA_FINALIZADA', 'prueba:mensaje-ausente')$q$, u_tutor), '23502');
     END;
 
     -- ---------- HU-078: registro de fundaciones ----------

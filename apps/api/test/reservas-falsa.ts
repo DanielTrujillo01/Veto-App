@@ -312,6 +312,9 @@ export function bdReservas(o: OpcionesReserva = {}) {
       }
 
       // ---- citas
+      if (sql.includes('AS evento_id') && sql.includes('FROM historial_estado')) {
+        return { rows: [{ evento_id: '84' }] };
+      }
       if (sql.includes('administrador.correo AS administrador_correo')) {
         if (o.errorContextoCorreo) throw o.errorContextoCorreo;
         const c = estado.citas.find((x) => x.id === valores[0]);
@@ -328,6 +331,7 @@ export function bdReservas(o: OpcionesReserva = {}) {
               mascota_nombre: m.nombre,
               servicio_nombre: 'Consulta',
               aliado_nombre: 'Clínica Central',
+              administrador_id: ALIADO.id,
               administrador_nombre: ALIADO.nombre,
               administrador_correo: ALIADO.correo,
             },

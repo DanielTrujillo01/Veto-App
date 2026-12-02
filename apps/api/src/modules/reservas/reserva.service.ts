@@ -8,6 +8,7 @@ import {
   type ReservaConfirmada,
   type ResumenReserva,
 } from '@veto/shared';
+import type { PoolClient } from 'pg';
 import { esErrorPg, PG } from '../../common/validacion';
 import { DatabaseService } from '../../database/database.service';
 import { AliadoConfirmacionService } from '../aliados/aliado-confirmacion.service';
@@ -18,6 +19,7 @@ import { CitasService } from '../citas/citas.service';
 import type { ContextoCorreoCita } from '../citas/citas.service';
 import { CorreoService, type DatosCitaCorreoHU051 } from '../identidad/correo.service';
 import { MascotasService } from '../mascotas/mascotas.service';
+import { NotificacionesService } from '../notificaciones/notificaciones.service';
 import { DisponibilidadService } from '../servicios/disponibilidad.service';
 import { ServiciosService } from '../servicios/servicios.service';
 import { conflictoDeReserva, errorDeCampo, errorDeHorario } from './errores';
@@ -54,6 +56,7 @@ export class ReservaService {
     private readonly mascotas: MascotasService,
     private readonly citas: CitasService,
     private readonly correo: CorreoService,
+    private readonly notificaciones: NotificacionesService,
   ) {}
 
   /** Datos principales de la reserva, el precio, el estado en que quedará y lo que falta. */
@@ -248,6 +251,7 @@ export class ReservaService {
         );
       }
 
+      await this.crearNotificacionCambioCita(client, citaId, 'CITA_CANCELADA');
       return { mensaje: 'Cita cancelada correctamente' };
     });
     await this.enviarCorreoCambioCita(tutorId, citaId, 'cancelación');
@@ -356,10 +360,11 @@ export class ReservaService {
         throw new Error('La cita reprogramada no se pudo consultar');
       }
 
-      return {
-        cita: actualizada,
-        cambioLaFecha: new Date(cita.inicio).toISOString() !== actualizada.inicio,
-      };
+      const cambioLaFecha = new Date(cita.inicio).toISOString() !== actualizada.inicio;
+      if (cambioLaFecha) {
+        await this.crearNotificacionCambioCita(client, citaId, 'CITA_REPROGRAMADA');
+      }
+      return { cita: actualizada, cambioLaFecha };
     });
     if (resultado.cambioLaFecha) {
       await this.enviarCorreoCambioCita(tutorId, citaId, 'reprogramación');
@@ -395,6 +400,57 @@ export class ReservaService {
     } else {
       await this.correo.enviarReprogramacionCitaHU051(datos, 'TUTOR');
     }
+  }
+
+  private async crearNotificacionCambioCita(
+    client: PoolClient,
+    citaId: string,
+    tipo: 'CITA_CANCELADA' | 'CITA_REPROGRAMADA',
+  ): Promise<void> {
+    await client.query('SAVEPOINT contexto_notificacion_cita');
+    let contexto: ContextoCorreoCita | null;
+    try {
+      contexto = await this.citas.contextoCorreo(client, citaId);
+      await client.query('RELEASE SAVEPOINT contexto_notificacion_cita');
+    } catch (error) {
+      await client.query('ROLLBACK TO SAVEPOINT contexto_notificacion_cita');
+      await client.query('RELEASE SAVEPOINT contexto_notificacion_cita');
+      const codigo =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String(error.code)
+          : error instanceof Error
+            ? error.name
+            : 'sin código';
+      this.logger.error(`Notificación ${tipo} no preparada (${codigo})`);
+      return;
+    }
+
+    if (!contexto?.administradorId) {
+      this.logger.error(`Notificación ${tipo} no preparada (administrador no disponible)`);
+      return;
+    }
+
+    const cita = `para ${contexto.mascotaNombre} con ${contexto.aliadoNombre}`;
+    const mensaje =
+      tipo === 'CITA_CANCELADA'
+        ? `El tutor canceló la cita ${cita} (servicio: ${contexto.servicioNombre}).`
+        : `La cita ${cita} fue reprogramada para el ${this.fechaHoraCita(contexto.inicio)} (servicio: ${contexto.servicioNombre}).`;
+
+    await this.notificaciones.crearSinRomper(client, {
+      usuarioId: contexto.administradorId,
+      tipo,
+      mensaje,
+      referenciaId: citaId,
+      eventoEntidad: 'cita',
+    });
+  }
+
+  private fechaHoraCita(inicio: string): string {
+    return new Intl.DateTimeFormat('es-CO', {
+      dateStyle: 'long',
+      timeStyle: 'short',
+      timeZone: 'America/Bogota',
+    }).format(new Date(inicio));
   }
 
   private async obtenerContextoCorreo(
