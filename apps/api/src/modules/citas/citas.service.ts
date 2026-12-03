@@ -7,7 +7,28 @@ import {
   type EstadoDeCierre,
 } from '@veto/shared';
 import type { PoolClient } from 'pg';
-import type { Consultor } from '../../database/database.service';
+import { DatabaseService, type Consultor } from '../../database/database.service';
+
+export type ContextoCorreoCita = {
+  id: string;
+  estado: EstadoCita;
+  inicio: string;
+  tutorNombre: string;
+  tutorCorreo: string;
+  mascotaNombre: string;
+  servicioNombre: string;
+  aliadoNombre: string;
+  administradorId: string | null;
+  administradorNombre: string | null;
+  administradorCorreo: string | null;
+};
+
+export type CitaParaRecordatorio = {
+  cita_id: string;
+  tutor_id: string;
+  administrador_id: string;
+  inicio: string;
+};
 
 /** Reserva en curso del tutor (tabla seleccion_horario), tal como la usan los demás módulos. */
 export type SeleccionGuardada = {
@@ -109,6 +130,62 @@ function aDetalle(f: DetalleRow): CitaDetalle {
  */
 @Injectable()
 export class CitasService {
+  constructor(private readonly db: DatabaseService) {}
+
+  async listarCitasParaRecordatorio(): Promise<CitaParaRecordatorio[]> {
+    const resultado = await this.db.query<CitaParaRecordatorio>(
+      `SELECT c.id::text AS cita_id,
+              c.tutor_id::text AS tutor_id,
+              a.usuario_id::text AS administrador_id,
+              to_char(
+                c.inicio AT TIME ZONE 'UTC',
+                'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
+              ) AS inicio
+         FROM cita c
+         JOIN aliado a ON a.id = c.aliado_id
+        WHERE c.estado = 'AGENDADA'
+          AND c.inicio - interval '24 hours' <= now()
+          AND c.inicio > now()
+        ORDER BY c.inicio`,
+    );
+    return resultado.rows;
+  }
+
+  async bloquearParaRecordatorio(
+    client: Consultor,
+    datos: { citaId: string; inicio: string; usuarioId: string },
+  ): Promise<boolean> {
+    const resultado = await client.query<{ existe: boolean }>(
+      `SELECT true AS existe
+         FROM cita c
+         JOIN aliado a ON a.id = c.aliado_id
+        WHERE c.id = $1
+          AND c.estado = 'AGENDADA'
+          AND c.inicio = $2::timestamptz
+          AND c.inicio > clock_timestamp()
+          AND (c.tutor_id = $3 OR a.usuario_id = $3)
+        FOR SHARE OF c`,
+      [datos.citaId, datos.inicio, datos.usuarioId],
+    );
+    return Boolean(resultado.rows[0]);
+  }
+
+  async datosParaCrearConsulta(
+    client: Consultor,
+    citaId: string,
+    veterinarioId: string,
+  ): Promise<{ mascotaId: string; estado: EstadoCita } | null> {
+    const r = await client.query<{ mascota_id: string; estado: EstadoCita }>(
+      `SELECT mascota_id, estado
+         FROM cita
+        WHERE id = $1 AND veterinario_id = $2
+        FOR UPDATE`,
+      [citaId, veterinarioId],
+    );
+    const cita = r.rows[0];
+    return cita ? { mascotaId: cita.mascota_id, estado: cita.estado } : null;
+  }
+
   /** HU-006: al eliminar la cuenta se cancelan sus citas futuras, confirmadas o pendientes (el trigger registra el historial). */
   async cancelarFuturasDelTutor(client: PoolClient, tutorId: string): Promise<number> {
     const resultado = await client.query(
@@ -499,6 +576,52 @@ export class CitasService {
     return r.rows[0] ? aDetalle(r.rows[0]) : null;
   }
 
+  /** Datos internos mínimos para correos y notificaciones; no forman parte del contrato HTTP. */
+  async contextoCorreo(client: Consultor, citaId: string): Promise<ContextoCorreoCita | null> {
+    const r = await client.query<{
+      id: string;
+      estado: EstadoCita;
+      inicio: Date | string;
+      tutor_nombre: string;
+      tutor_correo: string;
+      mascota_nombre: string;
+      servicio_nombre: string;
+      aliado_nombre: string;
+      administrador_id: string | null;
+      administrador_nombre: string | null;
+      administrador_correo: string | null;
+    }>(
+      `SELECT d.id, d.estado, d.inicio, d.tutor_nombre, tutor.correo AS tutor_correo,
+              d.mascota_nombre, d.servicio_nombre, d.aliado_nombre,
+              administrador.id AS administrador_id,
+              administrador.nombre AS administrador_nombre,
+              administrador.correo AS administrador_correo
+         FROM v_cita_detalle d
+         JOIN usuario tutor ON tutor.id = d.tutor_id
+         LEFT JOIN usuario administrador
+           ON administrador.id = d.aliado_usuario_id
+          AND administrador.estado = 'ACTIVA'
+          AND administrador.eliminado_en IS NULL
+        WHERE d.id = $1`,
+      [citaId],
+    );
+    const fila = r.rows[0];
+    if (!fila) return null;
+    return {
+      id: fila.id,
+      estado: fila.estado,
+      inicio: new Date(fila.inicio).toISOString(),
+      tutorNombre: fila.tutor_nombre,
+      tutorCorreo: fila.tutor_correo,
+      mascotaNombre: fila.mascota_nombre,
+      servicioNombre: fila.servicio_nombre,
+      aliadoNombre: fila.aliado_nombre,
+      administradorId: fila.administrador_id,
+      administradorNombre: fila.administrador_nombre,
+      administradorCorreo: fila.administrador_correo,
+    };
+  }
+
   /**
    * HU-032: la cita bloqueada para decidir y cambiarle el estado sin que otra petición se
    * cruce. `yaOcurrio` se calcula con el reloj de la base (la hora de inicio ya llegó).
@@ -526,6 +649,66 @@ export class CitasService {
     return fila
       ? { id: fila.id, aliadoId: fila.aliado_id, estado: fila.estado, yaOcurrio: fila.ya_ocurrio }
       : null;
+  }
+
+  /**
+   * HU-017: la cita para generar o editar su registro clínico (bloqueada para la transacción si
+   * `bloquear`). `yaOcurrio` se calcula con el reloj de la base (la hora de inicio ya llegó).
+   */
+  async paraRegistroClinico(
+    client: Consultor,
+    citaId: string,
+    bloquear = false,
+  ): Promise<{
+    id: string;
+    aliadoId: string;
+    mascotaId: string;
+    veterinarioId: string | null;
+    estado: EstadoCita;
+    yaOcurrio: boolean;
+  } | null> {
+    const r = await client.query<{
+      id: string;
+      aliado_id: string;
+      mascota_id: string;
+      veterinario_id: string | null;
+      estado: EstadoCita;
+      ya_ocurrio: boolean;
+    }>(
+      `SELECT id, aliado_id, mascota_id, veterinario_id, estado, (inicio <= now()) AS ya_ocurrio
+         FROM cita WHERE id = $1${bloquear ? ' FOR UPDATE' : ''}`,
+      [citaId],
+    );
+    const f = r.rows[0];
+    return f
+      ? {
+          id: f.id,
+          aliadoId: f.aliado_id,
+          mascotaId: f.mascota_id,
+          veterinarioId: f.veterinario_id,
+          estado: f.estado,
+          yaOcurrio: f.ya_ocurrio,
+        }
+      : null;
+  }
+
+  /**
+   * HU-017: ¿`usuarioId` atiende a la mascota? Es decir, es el administrador o un veterinario
+   * activo de un aliado que tiene o tuvo una cita (no cancelada) con ella. Quien la atiende puede
+   * ver su historia clínica completa, incluidas las atenciones de otros aliados.
+   */
+  async atiendeMascota(client: Consultor, mascotaId: string, usuarioId: string): Promise<boolean> {
+    const r = await client.query<{ ok: boolean }>(
+      `SELECT EXISTS (
+         SELECT 1 FROM cita c
+          WHERE c.mascota_id = $1 AND c.estado <> 'CANCELADA'
+            AND (EXISTS (SELECT 1 FROM aliado a WHERE a.id = c.aliado_id AND a.usuario_id = $2)
+                 OR EXISTS (SELECT 1 FROM veterinario v
+                             WHERE v.aliado_id = c.aliado_id AND v.usuario_id = $2 AND v.activo))
+       ) AS ok`,
+      [mascotaId, usuarioId],
+    );
+    return Boolean(r.rows[0]?.ok);
   }
 
   /**
@@ -638,14 +821,16 @@ export class CitasService {
     servicioId: string;
     veterinarioId: string;
     mascotaId: string;
+    inicio: string;
   } | null> {
     const r = await client.query<{
       aliado_id: string;
       servicio_id: string;
       veterinario_id: string;
       mascota_id: string;
+      inicio: Date | string;
     }>(
-      `SELECT aliado_id, servicio_id, veterinario_id, mascota_id
+      `SELECT aliado_id, servicio_id, veterinario_id, mascota_id, inicio
        FROM cita
       WHERE id = $1
         AND tutor_id = $2
@@ -663,6 +848,7 @@ export class CitasService {
           servicioId: fila.servicio_id,
           veterinarioId: fila.veterinario_id,
           mascotaId: fila.mascota_id,
+          inicio: new Date(fila.inicio).toISOString(),
         }
       : null;
   }

@@ -3,6 +3,7 @@ import { AliadosModule } from '../src/modules/aliados/aliados.module';
 import { IdentidadModule } from '../src/modules/identidad/identidad.module';
 import { ServiciosModule } from '../src/modules/servicios/servicios.module';
 import { verificarContrasena } from '../src/modules/identidad/seguridad';
+import { CorreoService } from '../src/modules/identidad/correo.service';
 import { ALIADO, COOKIE, crearApp, crearBdFalsa, errorPg, type Manejador } from './utilidades';
 
 const USUARIO_ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
@@ -77,8 +78,13 @@ const tutor = {
 /** El registro de tutores también pide el documento de identidad. */
 const registroTutor = { ...tutor, tipoDocumento: 'CC', numeroDocumento: '1023456789' };
 
+afterEach(() => jest.restoreAllMocks());
+
 describe('HU-001 · registro de tutor (POST /api/usuarios)', () => {
   it('crea la cuenta con la contraseña hasheada y responde { usuario } sin el hash', async () => {
+    const bienvenida = jest
+      .spyOn(CorreoService.prototype, 'enviarBienvenidaHU051')
+      .mockResolvedValue(undefined);
     const { db, consultas } = crearBdFalsa(registroEnBd(), null);
     const app = await crearApp([IdentidadModule], db);
     const r = await request(app.getHttpServer())
@@ -102,6 +108,7 @@ describe('HU-001 · registro de tutor (POST /api/usuarios)', () => {
     expect(hash).toMatch(/^scrypt\$/);
     await expect(verificarContrasena('password123', hash)).resolves.toBe(true);
     expect(JSON.stringify(r.body)).not.toContain('scrypt');
+    expect(bienvenida).toHaveBeenCalledWith('daniel@example.com', 'Daniel Prueba');
     await app.close();
   });
 
@@ -162,6 +169,9 @@ describe('HU-007 · registro de aliado (POST /api/aliados)', () => {
   };
 
   it('crea cuenta y aliado en una transacción y responde en camelCase', async () => {
+    const bienvenida = jest
+      .spyOn(CorreoService.prototype, 'enviarBienvenidaHU051')
+      .mockResolvedValue(undefined);
     const { db, consultas } = crearBdFalsa(registroEnBd(), null);
     const app = await crearApp([AliadosModule], db);
     const r = await request(app.getHttpServer()).post('/api/aliados').send(clinica).expect(201);
@@ -195,6 +205,7 @@ describe('HU-007 · registro de aliado (POST /api/aliados)', () => {
       'Carrera 100 # 15-20',
     ]);
     expect(consultas.some((c) => c.sql.includes('INSERT INTO veterinario'))).toBe(false);
+    expect(bienvenida).toHaveBeenCalledWith('daniel@example.com', 'Daniel Prueba');
     await app.close();
   });
 
@@ -250,6 +261,9 @@ describe('HU-012 · la clínica crea veterinarios con el módulo identidad', () 
   };
 
   it('crea la cuenta con rol VETERINARIO en la misma transacción', async () => {
+    const bienvenida = jest
+      .spyOn(CorreoService.prototype, 'enviarBienvenidaHU051')
+      .mockResolvedValue(undefined);
     const { db, consultas } = crearBdFalsa(clinicaActiva, ALIADO);
     const app = await crearApp([AliadosModule], db);
     await request(app.getHttpServer())
@@ -260,6 +274,7 @@ describe('HU-012 · la clínica crea veterinarios con el módulo identidad', () 
     const insert = consultas.find((c) => c.sql.includes('INSERT INTO usuario'));
     expect(insert?.valores[4]).toBe('VETERINARIO');
     expect(insert?.usuarioTx).toBe(ALIADO.id);
+    expect(bienvenida).toHaveBeenCalledWith('vet@example.com', 'Daniel Prueba');
     await app.close();
   });
 

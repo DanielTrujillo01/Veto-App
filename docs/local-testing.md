@@ -8,7 +8,7 @@ Desde la raíz del repositorio:
 
     docker compose up --build -d
 
-Abre la web en http://localhost:3000, Swagger en http://localhost:3001/api/docs y el buzón local de recuperación de contraseña en http://localhost:8025.
+Abre la web en http://localhost:3000, Swagger en http://localhost:3001/api/docs y el buzón SMTP local (Mailpit) en http://localhost:8025. Los correos de prueba de la aplicación se capturan allí y no se envían a destinatarios reales.
 
 Para levantar también el prototipo Figma:
 
@@ -33,7 +33,7 @@ Todas las cuentas de demostración usan la contraseña VetoLocal2026!
 
 Los datos incluyen perfiles y aliados activos, una fundación pendiente para revisión, dos mascotas del tutor, clínicas y veterinario independiente con sedes, servicios, horarios semanales, productos, mascotas disponibles para adopción, una cita futura y una notificación.
 
-La recuperación de contraseña se prueba con Mailpit y no envía correos reales. El inicio con Google requiere credenciales OAuth externas y queda desactivado en este entorno.
+La recuperación de contraseña, HU-051 y HU-095 se pueden probar con Mailpit; no envían correos reales ni requieren credenciales SMTP. Docker configura la API para conectarse al servicio `mailpit` en el puerto `1025`. Esta configuración local es igual en Windows y Linux y no depende del antivirus ni de la salida SMTP a Internet. El inicio con Google requiere credenciales OAuth externas y queda desactivado en este entorno.
 
 ## Base de datos
 

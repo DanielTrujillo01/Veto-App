@@ -1,6 +1,11 @@
 import { Module } from '@nestjs/common';
 import { AliadosModule } from '../aliados/aliados.module';
 import { IdentidadModule } from '../identidad/identidad.module';
+import { NotificacionesModule } from '../notificaciones/notificaciones.module';
+import { PedidosController } from './pedidos.controller';
+import { PedidosRepository } from './pedidos.repository';
+import { PedidosTutorController } from './pedidos-tutor.controller';
+import { PedidosService } from './pedidos.service';
 import { ProductosGestionController } from './productos-gestion.controller';
 import { ProductosGestionRepository } from './productos-gestion.repository';
 import { ProductosGestionService } from './productos-gestion.service';
@@ -18,13 +23,20 @@ import { ProductosService } from './productos.service';
  * lo pide a través de un servicio exportado por este módulo, nunca con SQL directo.
  */
 @Module({
-  imports: [IdentidadModule, AliadosModule],
-  controllers: [ProductosController, ProductosGestionController],
+  imports: [IdentidadModule, AliadosModule, NotificacionesModule],
+  controllers: [
+    ProductosController,
+    ProductosGestionController,
+    PedidosController,
+    PedidosTutorController,
+  ],
   providers: [
     ProductosService,
     ProductosRepository,
     ProductosGestionService,
     ProductosGestionRepository,
+    PedidosRepository,
+    PedidosService,
   ],
   exports: [ProductosService],
 })

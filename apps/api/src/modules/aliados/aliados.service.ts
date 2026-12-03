@@ -16,6 +16,7 @@ import type {
 import { DatabaseService, type Consultor } from '../../database/database.service';
 import { esErrorPg, PG } from '../../common/validacion';
 import { IdentidadService } from '../identidad/identidad.service';
+import { CorreoService } from '../identidad/correo.service';
 import { hashContrasena } from '../identidad/seguridad';
 import { BUSQUEDA_ALIADOS_MAX_RESULTADOS } from '@veto/shared';
 
@@ -55,6 +56,7 @@ export class AliadosService {
   constructor(
     private readonly database: DatabaseService,
     private readonly identidad: IdentidadService,
+    private readonly correo: CorreoService,
   ) {}
 
   /**
@@ -71,8 +73,9 @@ export class AliadosService {
       contrasena: input.contrasena,
     };
     const passwordHash = await hashContrasena(input.contrasena);
+    let resultado: { usuario: PerfilUsuario; aliado: AliadoRegistrado };
     try {
-      return await this.database.withUser(null, async (client) => {
+      resultado = await this.database.withUser(null, async (client) => {
         const user = await this.identidad.insertUser(client, userInput, passwordHash, 'ALIADO');
 
         const result = await client.query(
@@ -139,6 +142,8 @@ export class AliadosService {
       }
       throw error;
     }
+    await this.correo.enviarBienvenidaHU051(resultado.usuario.correo, resultado.usuario.nombre);
+    return resultado;
   }
 
   /** HU-024: coincidencia exacta por nombre para tutores; se excluyen fundaciones. */
@@ -223,6 +228,15 @@ export class AliadosService {
       ciudad: fila.ciudad,
       ubicacion: fila.ubicacion,
     };
+  }
+
+  /** HU-017: ¿`usuarioId` es la cuenta que administra el aliado? */
+  async esAdministrador(client: Consultor, aliadoId: string, usuarioId: string): Promise<boolean> {
+    const r = await client.query<{ ok: boolean }>(
+      'SELECT EXISTS (SELECT 1 FROM aliado WHERE id = $1 AND usuario_id = $2) AS ok',
+      [aliadoId, usuarioId],
+    );
+    return Boolean(r.rows[0]?.ok);
   }
 
   /**

@@ -50,7 +50,9 @@ export class ReservaController {
       'Sin cuerpo: usa lo que el tutor eligió (PUT/PATCH /reservas/seleccion). Vuelve a validar ' +
       'disponibilidad y campos requeridos y responde 201 con la cita (estado según la ' +
       'configuración del aliado). Es seguro repetirla (doble clic, reintento): responde 200 con ' +
-      'la misma cita y `repetida: true`. 400 si falta la mascota o la hora ya pasó; 409 con ' +
+      'la misma cita y `repetida: true`. Tras crearla intenta enviar correo de confirmación o ' +
+      'recepción de solicitud según su estado, sin alterar la respuesta si falla el correo. ' +
+      '400 si falta la mascota o la hora ya pasó; 409 con ' +
       '`razon` (OCUPADO, NO_DISPONIBLE) o `codigo` (ESPECIE_NO_ATENDIDA, DUPLICADA, YA_CONFIRMADA).',
   })
   async confirmar(
@@ -103,7 +105,8 @@ export class CitaDetalleController {
   @ApiOperation({
     summary: 'Cancela una cita futura del tutor',
     description:
-      'Solo cancela una cita propia que siga PENDIENTE o AGENDADA y cuya hora de inicio aún no haya llegado.',
+      'Solo cancela una cita propia que siga PENDIENTE o AGENDADA y cuya hora de inicio aún no haya llegado. ' +
+      'Tras confirmar la cancelación intenta avisar por correo al administrador del aliado; el fallo no revierte la cancelación.',
   })
   async cancelar(
     @Req() request: RequestAutenticada,
@@ -117,7 +120,8 @@ export class CitaDetalleController {
   @ApiOperation({
     summary: 'Reprograma una cita futura del tutor',
     description:
-      'Body { inicio }. Conserva el servicio, mascota y veterinario; la API calcula el fin y valida disponibilidad, bloqueos, cruces y citas duplicadas.',
+      'Body { inicio }. Conserva el servicio, mascota y veterinario; la API calcula el fin y valida disponibilidad, bloqueos, cruces y citas duplicadas. ' +
+      'Tras confirmar el cambio intenta avisar por correo al administrador del aliado con la nueva fecha y hora; el fallo no revierte la reprogramación.',
   })
   reprogramar(
     @Req() request: RequestAutenticada,

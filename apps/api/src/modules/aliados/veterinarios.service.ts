@@ -14,6 +14,7 @@ import type {
 import { DatabaseService, type Consultor } from '../../database/database.service';
 import { esErrorPg, PG } from '../../common/validacion';
 import { IdentidadService } from '../identidad/identidad.service';
+import { CorreoService } from '../identidad/correo.service';
 import { hashContrasena } from '../identidad/seguridad';
 
 /** Perfil de veterinario de la cuenta autenticada, con el estado de su aliado (HU-014). */
@@ -41,6 +42,7 @@ export class VeterinariosService {
   constructor(
     private readonly db: DatabaseService,
     private readonly identidad: IdentidadService,
+    private readonly correo: CorreoService,
   ) {}
 
   async listarClinicas() {
@@ -125,7 +127,7 @@ export class VeterinariosService {
     const datos = entrada;
     const passwordHash = await hashContrasena(datos.contrasena);
 
-    return this.db.withUser(actorId, async (client) => {
+    const resultado = await this.db.withUser(actorId, async (client) => {
       const aliado = await client.query<{
         tipo: string;
         usuario_id: string;
@@ -165,7 +167,7 @@ export class VeterinariosService {
            RETURNING id, usuario_id, aliado_id, foto_url, descripcion`,
           [aliadoId, usuario.id, datos.fotoUrl ?? null, datos.descripcion ?? null],
         );
-        return this.toResponse(veterinario.rows[0]);
+        return { usuario, veterinario: this.toResponse(veterinario.rows[0]) };
       } catch (error) {
         if (esErrorPg(error, PG.UNICO)) {
           throw new ConflictException('Ya existe un usuario con ese correo');
@@ -173,6 +175,8 @@ export class VeterinariosService {
         throw error;
       }
     });
+    await this.correo.enviarBienvenidaHU051(resultado.usuario.correo, resultado.usuario.nombre);
+    return resultado.veterinario;
   }
 
   /**

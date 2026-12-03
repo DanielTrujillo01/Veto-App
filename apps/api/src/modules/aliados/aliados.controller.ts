@@ -39,7 +39,8 @@ export class AliadosController {
       'VET_INDEPENDIENTE: nombre profesional y nombreAliado, ciudad y ubicacion opcionales. ' +
       'Todos requieren celular, correo y contrasena. Los aliados quedan ACTIVOS al registrarse. ' +
       'Las fundaciones usan POST /aliados/fundaciones y quedan PENDIENTE de revisión (HU-078/079). ' +
-      'Correo repetido → 409.',
+      'Correo repetido → 409. Tras crear la cuenta se intenta enviar un correo de bienvenida; ' +
+      'un fallo de correo no cambia la respuesta.',
   })
   @ApiCreatedResponse({ description: 'Cuenta y aliado creados: { usuario, aliado }.' })
   register(@Body() body: unknown) {

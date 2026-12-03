@@ -260,9 +260,15 @@ export default function MisMascotas() {
                   <dd>{mascota.pesoKg ? `${mascota.pesoKg} kg` : 'Sin registrar'}</dd>
                 </div>
               </dl>
-              <button className="text-action" onClick={() => abrir(mascota)} type="button">
-                Editar perfil
-              </button>
+              <div className="entity-actions">
+                <button className="text-action" onClick={() => abrir(mascota)} type="button">
+                  Editar perfil
+                </button>
+                {/* HU-011: historial de citas, recomendaciones y registros clínicos */}
+                <Link className="text-action" href={`/mascotas/${mascota.id}/historial`}>
+                  Ver historial
+                </Link>
+              </div>
             </article>
           ))}
           <button className="pet-card pet-card--add" onClick={() => abrir()} type="button">

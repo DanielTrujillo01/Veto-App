@@ -17,6 +17,7 @@ import type {
 import { esErrorPg, PG } from '../../common/validacion';
 import { DatabaseService } from '../../database/database.service';
 import { ErrorGoogle, GoogleOAuthClient, type PerfilGoogle } from './google-oauth.cliente';
+import { CorreoService } from './correo.service';
 import { CONTRASENA_GOOGLE, IdentidadService } from './identidad.service';
 import { hashSesion, verificarCodigoTotp, verificarContrasena } from './seguridad';
 
@@ -84,6 +85,7 @@ export class GoogleAuthService {
     private readonly db: DatabaseService,
     private readonly identidad: IdentidadService,
     private readonly google: GoogleOAuthClient,
+    private readonly correo: CorreoService,
   ) {}
 
   /** Prepara el intento y devuelve la URL de Google y el `state` que va en la cookie. */
@@ -351,8 +353,9 @@ export class GoogleAuthService {
    * no entrega. Todo ocurre en una transacción: o quedan cuenta y vínculo, o nada.
    */
   async completarRegistro(token: string | undefined, datos: CompletarGoogle) {
+    let usuario: PerfilUsuario;
     try {
-      const usuario = await this.db.withUser(null, async (client) => {
+      usuario = await this.db.withUser(null, async (client) => {
         const reclamada = await client.query<{
           google_sub: string;
           correo: string;
@@ -378,7 +381,6 @@ export class GoogleAuthService {
         );
         return nueva;
       });
-      return await this.identidad.crearSesion({ ...usuario });
     } catch (fallo) {
       if (esErrorPg(fallo, PG.UNICO)) {
         throw new ConflictException(
@@ -387,6 +389,9 @@ export class GoogleAuthService {
       }
       throw fallo;
     }
+
+    await this.correo.enviarBienvenidaHU051(usuario.correo, usuario.nombre);
+    return await this.identidad.crearSesion({ ...usuario });
   }
 
   private async crearPendiente(

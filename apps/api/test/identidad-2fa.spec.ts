@@ -1,5 +1,6 @@
 import { hashContrasena, generarCodigoTotp } from '../src/modules/identidad/seguridad';
 import { IdentidadService } from '../src/modules/identidad/identidad.service';
+import type { CorreoService } from '../src/modules/identidad/correo.service';
 
 const USUARIO = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -9,6 +10,13 @@ const USUARIO = {
   rol: 'TUTOR',
 };
 const SECRETO = 'JBSWY3DPEHPK3PXP';
+
+function correoVacio() {
+  return {
+    enviarBienvenidaHU051: jest.fn(),
+    enviarConfirmacionEliminacionHU051: jest.fn(),
+  } as unknown as CorreoService;
+}
 
 describe('HU-005 · Google Authenticator', () => {
   it('activa 2FA con un código válido y expone el estado guardado', async () => {
@@ -34,7 +42,7 @@ describe('HU-005 · Google Authenticator', () => {
         throw new Error(`Consulta no esperada: ${sql}`);
       }),
     };
-    const service = new IdentidadService(db as never);
+    const service = new IdentidadService(db as never, correoVacio());
     const inicio = await service.iniciarActivacion2fa(USUARIO.id);
 
     expect(inicio).toMatchObject({ activado: false });
@@ -80,7 +88,7 @@ describe('HU-005 · Google Authenticator', () => {
         throw new Error(`Consulta no esperada: ${sql}`);
       }),
     };
-    const service = new IdentidadService(db as never);
+    const service = new IdentidadService(db as never, correoVacio());
     const login = await service.iniciarSesion(USUARIO.correo, 'clave-segura-1');
 
     expect(login).toMatchObject({ requiere2fa: true });

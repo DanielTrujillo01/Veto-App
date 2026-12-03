@@ -31,6 +31,8 @@ type Escenario = {
   errorAlActualizar?: Error;
   /** La notificación no se puede crear. */
   fallaLaNotificacion?: boolean;
+  /** No se puede resolver el evento que identifica la notificación. */
+  fallaLaConsultaDelEvento?: boolean;
   /** Quién puede ver la cita en el historial (además de su tutor). */
   autorizadosAVer?: string[];
   historial?: {
@@ -62,6 +64,10 @@ function bdCierre(e: Escenario = {}) {
         estado = valores[1] as EstadoCita;
         if (valores[2] !== null) recomendaciones = valores[2] as string;
         return { rows: [], rowCount: 1 };
+      }
+      if (sql.includes('AS evento_id') && sql.includes('FROM historial_estado')) {
+        if (e.fallaLaConsultaDelEvento) throw new Error('no se pudo leer el evento');
+        return { rows: [{ evento_id: '85' }] };
       }
       if (sql.includes('FROM historial_estado') && sql.includes('LIMIT 1')) {
         return { rows: [{ cambiado_en: new Date(CAMBIO), cambiado_por: ALIADO.id }] };
@@ -246,6 +252,7 @@ describe('HU-032 · finalizar una cita', () => {
         'CITA_FINALIZADA',
         'Tu cita de Consulta para Firulais en Clínica Central fue marcada como finalizada.',
         CITA,
+        'historial_estado:85',
       ]);
       expect(indiceDe(consultas, 'INSERT INTO notificacion')).toBeGreaterThan(
         indiceDe(consultas, 'UPDATE cita'),
@@ -290,6 +297,21 @@ describe('HU-032 · finalizar una cita', () => {
       expect(sentencias(consultas)).toContain('RELEASE SAVEPOINT notificacion');
       await app.close();
     });
+
+    it('si no se puede resolver el evento, conserva el cierre y revierte solo el aviso', async () => {
+      const { db, consultas } = bdCierre({ fallaLaConsultaDelEvento: true });
+      const app = await crearApp([GestionCitasModule], db);
+
+      const respuesta = await request(app.getHttpServer())
+        .patch(finalizar())
+        .set('Cookie', COOKIE)
+        .expect(200);
+
+      expect(respuesta.body.estado).toBe('FINALIZADA');
+      expect(sentencias(consultas)).toContain('ROLLBACK TO SAVEPOINT notificacion');
+      expect(consultas.some((c) => c.sql.includes('INSERT INTO notificacion'))).toBe(false);
+      await app.close();
+    });
   });
 });
 
@@ -321,6 +343,7 @@ describe('HU-032 · marcar que el tutor no asistió', () => {
       'CITA_NO_ASISTIO',
       'Tu cita de Consulta para Firulais en Clínica Central fue marcada como no asistió.',
       CITA,
+      'historial_estado:85',
     ]);
     await app.close();
   });
