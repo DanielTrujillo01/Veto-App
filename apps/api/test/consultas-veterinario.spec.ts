@@ -134,7 +134,10 @@ function clinicaEnBd(
       const [vet, estado, limite, desplazamiento] = valores as [unknown, unknown, number, number];
       return { rows: filtrar(vet, estado).slice(desplazamiento, desplazamiento + limite) };
     }
-    if (sql.includes('id = $1 AND veterinario_id = $2')) {
+    if (
+      sql.includes('id = $1 AND veterinario_id = $2') ||
+      sql.includes('d.id = $1 AND d.veterinario_id = $2')
+    ) {
       return {
         rows: CONSULTAS.filter((c) => c.id === valores[0] && c.veterinario_id === valores[1]),
       };
@@ -489,7 +492,7 @@ describe('HU-014 · detalle de una consulta propia', () => {
       citaFin: '2026-03-02T15:30:00.000Z',
       mascota: { nombre: 'Firulais', especie: 'Perro' },
     });
-    const lectura = consultas.find((c) => c.sql.includes('id = $1 AND veterinario_id = $2'));
+    const lectura = consultas.find((c) => c.sql.includes('d.id = $1 AND d.veterinario_id = $2'));
     expect(lectura?.valores).toEqual([C1, VET1]);
     await app.close();
   });
