@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type {
   CambiarEstadoPedido,
+  CrearPedido,
   EstadoPedido,
   EstadoPedidoTutor,
   PedidoDetalle,
@@ -42,6 +43,22 @@ export class PedidosService {
     private readonly notificaciones: NotificacionesService,
     private readonly correo: CorreoService,
   ) {}
+
+  async crearParaTutor(usuarioId: string, datos: CrearPedido): Promise<PedidoConEstado> {
+    return this.db.withUser(usuarioId, async (client) => {
+      try {
+        return await this.repo.crearPedido(client, usuarioId, datos);
+      } catch (error) {
+        if (error instanceof Error && error.message === 'PRODUCTO_NO_DISPONIBLE') {
+          throw new ConflictException('Uno o más productos ya no están disponibles');
+        }
+        if (error instanceof Error && error.message === 'STOCK_INSUFICIENTE') {
+          throw new ConflictException('No hay stock suficiente para uno o más productos');
+        }
+        throw error;
+      }
+    });
+  }
 
   async listarParaTienda(usuarioId: string, aliadoId: string): Promise<PedidoListadoTienda[]> {
     return this.db.withUser(usuarioId, async (client) => {
