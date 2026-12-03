@@ -119,7 +119,8 @@ export class ConsultasController {
   @Get(':id/anotaciones')
   @ApiOperation({
     summary: 'Consultar el historial de correcciones de una consulta propia (HU-042)',
-    description: 'Las anotaciones se devuelven en orden cronológico con campo, autor y fecha/hora.',
+    description:
+      'Las anotaciones se devuelven en orden cronológico con campo, ID y nombre del autor, texto y fecha/hora.',
   })
   listarAnotaciones(
     @Req() request: RequestVeterinario,
