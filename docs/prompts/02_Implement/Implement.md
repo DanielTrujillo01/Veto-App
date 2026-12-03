@@ -20,7 +20,8 @@ Al terminar, ejecuta las verificaciones aplicables del proyecto y reporta:
 - Tareas de la HU completadas y cualquier bloqueo pendiente.
 - Pruebas y comandos ejecutados, con sus resultados.
 - Riesgos o diferencias entre la especificación y el código encontrado.
+- Lee el archivo commit.md y dame las especificaciones que dicta el documento para describir los cambios en el versionador de codigo
 
 HU a implementar: [HU-XXX]
-Especificación: docs/prompts/HUs/
-Tareas: docs/prompts/HUs/
+Especificación: docs/HUs/
+Tareas: docs/HUs/

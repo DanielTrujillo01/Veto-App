@@ -17,6 +17,7 @@ import type {
 import { DatabaseService } from '../../database/database.service';
 import { esErrorPg, PG } from '../../common/validacion';
 import { CitasService } from '../citas/citas.service';
+import { CorreoService } from './correo.service';
 import {
   generarSecretoTotp,
   hashContrasena,
@@ -64,6 +65,7 @@ function conflictoDeUsuario(error: unknown): ConflictException {
 export class IdentidadService {
   constructor(
     private readonly db: DatabaseService,
+    private readonly correo: CorreoService,
     private readonly citas?: CitasService,
   ) {}
 
@@ -71,9 +73,11 @@ export class IdentidadService {
   async createTutor(input: RegistroUsuario): Promise<PerfilUsuario> {
     const passwordHash = await hashContrasena(input.contrasena);
     try {
-      return await this.db.withUser(null, (client) =>
+      const usuario = await this.db.withUser(null, (client) =>
         this.insertUser(client, input, passwordHash, 'TUTOR'),
       );
+      await this.correo.enviarBienvenidaHU051(usuario.correo, usuario.nombre);
+      return usuario;
     } catch (error) {
       if (esErrorPg(error, PG.UNICO)) throw conflictoDeUsuario(error);
       throw error;
@@ -397,7 +401,7 @@ export class IdentidadService {
     datos: EliminarCuenta,
     reautenticacion?: string,
   ): Promise<void> {
-    await this.db.withUser(usuarioId, async (client) => {
+    const destinatario = await this.db.withUser(usuarioId, async (client) => {
       const cuenta = await this.cuentaActiva(client, usuarioId, true);
       if (cuenta.password_hash === CONTRASENA_GOOGLE) {
         // Entra solo con Google: no hay contraseña, se confirma volviendo a pasar por Google.
@@ -446,7 +450,9 @@ export class IdentidadService {
         ],
       );
       await client.query('DELETE FROM sesion WHERE usuario_id = $1', [usuarioId]);
+      return { correo: cuenta.correo, nombre: cuenta.nombre };
     });
+    await this.correo.enviarConfirmacionEliminacionHU051(destinatario.correo, destinatario.nombre);
   }
 
   /** true si `token` es una constancia de reautenticación vigente de ese usuario; la gasta. */
@@ -461,8 +467,13 @@ export class IdentidadService {
   }
 
   private async cuentaActiva(client: PoolClient, usuarioId: string, bloquear = false) {
-    const resultado = await client.query<{ correo: string; rol: string; password_hash: string }>(
-      `SELECT correo, rol, password_hash FROM usuario
+    const resultado = await client.query<{
+      correo: string;
+      nombre: string;
+      rol: string;
+      password_hash: string;
+    }>(
+      `SELECT correo, rol, password_hash, nombre FROM usuario
         WHERE id = $1 AND estado = 'ACTIVA' AND eliminado_en IS NULL
         ${bloquear ? 'FOR UPDATE' : ''}`,
       [usuarioId],

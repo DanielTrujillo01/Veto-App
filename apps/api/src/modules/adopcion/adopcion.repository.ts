@@ -508,6 +508,26 @@ export class AdopcionRepository {
     };
   }
 
+  async obtenerDatosCorreoSolicitud(
+    db: Consultor,
+    solicitudId: string,
+    tutorId: string,
+  ): Promise<{ tutor_correo: string; tutor_nombre: string; mascota_nombre: string } | null> {
+    const resultado = await db.query<{
+      tutor_correo: string;
+      tutor_nombre: string;
+      mascota_nombre: string;
+    }>(
+      `SELECT u.correo AS tutor_correo, u.nombre AS tutor_nombre, m.nombre AS mascota_nombre
+         FROM solicitud_adopcion s
+         JOIN usuario u ON u.id = s.tutor_id
+         JOIN mascota_adopcion m ON m.id = s.mascota_adopcion_id
+        WHERE s.id = $1 AND s.tutor_id = $2`,
+      [solicitudId, tutorId],
+    );
+    return resultado.rows[0] ?? null;
+  }
+
   async insertar(
     client: PoolClient,
     fundacionId: string,

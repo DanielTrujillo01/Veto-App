@@ -12,12 +12,13 @@ modelo de datos (`docs/modelo-de-datos.md`).
 | `citas`          | Agendamiento y ciclo de vida de la cita                                                 | cita, historial_estado, seleccion_horario                                                                       | HU-029–034                               |
 | `gestion-citas`  | El aliado cierra la cita (finalizada o no asistió) con recomendaciones y aviso al tutor | — (escribe en `citas` y `notificaciones` vía sus servicios)                                                     | HU-032, 033                              |
 | `reservas`       | Flujo con que el tutor reserva una cita (fecha y hora, mascota y motivo, confirmar)     | — (escribe en `citas` vía `CitasService`)                                                                       | HU-029, 030, 031                         |
+| `recordatorios`  | Worker interno de recordatorios para citas confirmadas                                  | — (consulta `cita`, crea avisos vía `NotificacionesService`)                                                    | HU-053                                   |
 | `clinica`        | Registro de consulta, signos, plan clínico, fotos, controles y correcciones             | consulta, consulta_signos_clinicos, consulta_plan_clinico, consulta_media, consulta_control, consulta_anotacion | HU-014, 017, 037–043                     |
 | `comercio`       | Productos y pedidos                                                                     | producto, producto_foto, pedido, pedido_item, categoria_producto                                                | HU-044–050                               |
-| `adopcion`       | Mascotas en adopción y solicitudes                                                      | mascota_adopcion, mascota_adopcion_media, solicitud_adopcion                                                    | HU-080, 082, 084, 086, 087, 090, 092–094 |
+| `adopcion`       | Mascotas en adopción, solicitudes y confirmación de recepción por correo                | mascota_adopcion, mascota_adopcion_media, solicitud_adopcion                                                    | HU-080, 082, 084, 086, 087, 090, 092–095 |
 | `admin`          | Moderación, revisión de fundaciones y estado de cuentas del Equipo Veto                 | accion_admin                                                                                                    | HU-065–067, 079                          |
 | `reportes`       | Dashboards y reportes (solo lectura sobre las vistas)                                   | v_citas_reporte, v_ventas_productos                                                                             | HU-070, 073, 074                         |
-| `notificaciones` | Notificaciones internas de la aplicación                                                | notificacion                                                                                                    | HU-048, 052, 054 (crea las de HU-032)    |
+| `notificaciones` | Notificaciones internas y consulta privada de las propias                               | notificacion                                                                                                    | HU-048, 052, 054 (crea las de HU-032)    |
 
 ## Reglas
 
@@ -30,6 +31,15 @@ modelo de datos (`docs/modelo-de-datos.md`).
 4. **Validación de entrada** con los esquemas Zod de `@veto/shared`.
 5. **Permisos:** cada endpoint debe comprobar rol y pertenencia (por ejemplo, un tutor solo ve sus
    mascotas).
+
+## Recordatorios de citas (HU-053)
+
+El worker revisa al iniciar la API y luego cada 15 minutos. Solo considera citas `AGENDADA` cuyo
+inicio esté dentro de las próximas 24 horas y todavía no haya llegado; si falla una inserción,
+la próxima revisión vuelve a intentarla mientras la cita siga elegible. No requiere endpoint,
+SMTP ni variables de entorno adicionales. Cada aviso revalida el estado, el inicio y la relación
+del destinatario con la cita, y usa la clave persistente de HU-052 para evitar duplicados entre
+reinicios o instancias.
 
 ## Contrato común de la API
 
@@ -54,7 +64,8 @@ modelo de datos (`docs/modelo-de-datos.md`).
   veterinarios. Un correo ya registrado responde 409.
 - **Cuentas:** solo `identidad` escribe en `usuario`; los demás módulos crean cuentas con
   `IdentidadService.insertUser(client, ...)` dentro de su propia transacción.
-- **Recuperación de contraseña (HU-004):** configura `SMTP_URL` y `SMTP_FROM` en `.env`. La web
+- **Correos (HU-004, HU-051 y HU-095):** configura `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`,
+  `SMTP_USER`, `SMTP_PASSWORD` y `MAIL_FROM` en `.env`. La web
   solicita un código con `POST /api/identidad/recuperacion/solicitar` `{ correo }`, lo verifica con
   `POST /api/identidad/recuperacion/verificar` `{ correo, codigo }` y cambia la contraseña mediante
   `POST /api/identidad/recuperacion/restablecer` `{ contrasena }`. Al verificar, la API entrega el
@@ -289,8 +300,10 @@ aliadoId, especieId)` (un aliado sin especies configuradas no es compatible con 
     **Aviso al tutor:** `NotificacionesService.crearSinRomper` crea la `notificacion` (`CITA_FINALIZADA` o
     `CITA_NO_ASISTIO`, con `referencia_id` = la cita) **después de aplicar el cambio de estado y dentro de la misma
     transacción, protegida por un `SAVEPOINT`**: si la notificación falla se pierde solo el aviso (queda en el registro) y
-    el cambio de estado se confirma igual; si el cambio no se confirma, tampoco queda el aviso. Leerlas y marcarlas como
-    leídas son las historias 052 y 054 (todavía no existen endpoints de lectura).
+    el cambio de estado se confirma igual; si el cambio no se confirma, tampoco queda el aviso.
+    `GET /api/notificaciones` (HU-052) requiere sesión y devuelve `{ notificaciones }` con los registros propios
+    (`id`, `tipo`, `mensaje`, `referenciaId`, `creadaEn`), sin paginación ni datos de la entidad referenciada. El endpoint
+    no cambia `leida_en`; marcar como leída corresponde a HU-054.
     `GET /api/citas/:citaId/historial` (tutor, aliado, veterinarios) lista los cambios de estado de la cita; la observación
     de una inasistencia solo la ven el aliado y sus veterinarios. `NO_ASISTIO` queda como estado final igual que `FINALIZADA` (decisión a
     confirmar; es lo que ya hace `fn_cita_validar`).

@@ -1,8 +1,7 @@
 # API backend de Veto
 
 Inventario de las rutas HTTP implementadas por la API NestJS. La documentación se basa en los
-controladores, servicios y esquemas Zod actuales del repositorio: 89 rutas de aplicación y
-`GET /api/health`.
+controladores, servicios y esquemas Zod actuales del repositorio e incluye `GET /api/health`.
 
 ## Información general
 
@@ -120,7 +119,8 @@ No hay un flujo de recuperación mediante enlace y TOTP en los controladores act
 
 El código y el token temporal vencen en 10 minutos. Se permiten hasta cinco intentos de
 verificación y se espera 60 segundos entre solicitudes de código. La recuperación requiere que el
-transporte de correo esté disponible; se configura con `SMTP_URL` y `SMTP_FROM`. Las respuestas de
+transporte de correo esté disponible; se configura con `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`,
+`SMTP_USER`, `SMTP_PASSWORD` y `MAIL_FROM`. Las respuestas de
 solicitud no revelan si el correo pertenece a una cuenta activa.
 
 ### Inicio de sesión con Google
@@ -292,6 +292,19 @@ El catálogo conserva la lectura desde `v_catalogo_adopcion`, que restringe a pu
 | `GET /api/productos`            | Público | Filtros opcionales `categoriaId` (entero positivo), `nombre` (coincidencia parcial, ignora mayúsculas/acentos y normaliza espacios) y `orden=nombre\|precio_asc\|precio_desc`. Se combinan; devuelve `ProductoCatalogo[]` o `[]`. |
 
 Los filtros conservan disponibilidad actual (`activo`, moderación `PUBLICADO`, aliado `ACTIVO`) y fotos publicadas. `nombre` solo consulta `producto.nombre`; un texto vacío normalizado se omite. Las entradas inválidas devuelven `400`.
+
+### Pedidos (HU-047, HU-048-I/II, HU-049 y HU-050)
+
+| Método y ruta                                           | Acceso                                              | Entrada y respuesta                                                                                                                                                                      |
+| ------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/pedidos`                                      | TUTOR autenticado                                   | Lista pedidos propios con estado, fecha e ítems; nombre actual del producto y precio unitario guardado al comprar. Sin pedidos devuelve `[]`.                                            |
+| `GET /api/pedidos/:pedidoId`                            | TUTOR autenticado                                   | Devuelve detalle e historial del pedido propio; incluye estado, total, fecha e ítems.                                                                                                    |
+| `PATCH /api/aliados/:aliadoId/pedidos/:pedidoId/estado` | ALIADO autenticado que administra una tienda activa | Cuerpo `{ "estado": "CONFIRMADO" }`; devuelve `{ id, estado }`. Solo permite PENDIENTE→CONFIRMADO, CONFIRMADO→DESPACHADO y DESPACHADO→ENTREGADO; repetir el mismo estado es idempotente. |
+| `GET /api/aliados/:aliadoId/pedidos`                    | ALIADO autenticado que administra una tienda activa | Lista pedidos de esa tienda con estado, fecha de creación e ítems (producto, precio unitario al comprar y cantidad); sin pedidos devuelve `[]`.                                          |
+| `GET /api/aliados/:aliadoId/pedidos/:pedidoId`          | ALIADO autenticado que administra una tienda activa | Devuelve detalle de un pedido asociado a la tienda con estado, total, fecha e ítems.                                                                                                     |
+| `PATCH /api/pedidos/:pedidoId/cancelacion`              | TUTOR autenticado                                   | Cancela un pedido propio en estado `PENDIENTE` o `CONFIRMADO`; devuelve `{ id, estado: "CANCELADO" }`.                                                                                   |
+
+Los listados de tutor y tienda no aceptan paginación ni filtros y ordenan por fecha de creación descendente. Las lecturas filtran por `tutor_id` o `aliado_id` para ocultar pedidos ajenos; los ítems usan el nombre vigente de `producto.nombre` y el precio histórico de `pedido_item.precio_unitario`. El detalle del tutor conserva el historial de estados. El cambio de estado de tienda bloquea el pedido, verifica que pertenezca a la tienda administrada y rechaza transiciones inválidas con `409`; no permite a la tienda cancelar. El endpoint de cambio de estado responde `400` por UUID/estado inválido, `401` sin sesión, `403` por rol, administración insuficiente o intento de cancelación por tienda, `404` por pedido no asociado, `409` por transición inválida y `500` por fallo interno no controlado. Cada transición distinta intenta crear una notificación interna para el tutor, nunca para el aliado que la inició; un fallo al crearla no revierte el cambio. Repetir el mismo estado no crea otra notificación. La cancelación del tutor bloquea el pedido y actualiza el estado dentro de una transacción; la base repone el stock y registra historial/actor. El tutor recibe `404` si el pedido no existe o no le pertenece; recibe `409` en estados no cancelables, con `estadoActual` y `causa`. Al cancelar, la tienda recibe notificación interna y correo; si falla el SMTP, la cancelación se conserva y el fallo queda registrado. La matriz de transiciones de tienda `PENDIENTE→CONFIRMADO→DESPACHADO→ENTREGADO` fue confirmada por el solicitante de HU-047 y es la aplicada por la API.
 
 ### Búsqueda general por palabra clave (HU-025)
 

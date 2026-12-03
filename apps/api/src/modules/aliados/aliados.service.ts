@@ -16,6 +16,7 @@ import type {
 import { DatabaseService, type Consultor } from '../../database/database.service';
 import { esErrorPg, PG } from '../../common/validacion';
 import { IdentidadService } from '../identidad/identidad.service';
+import { CorreoService } from '../identidad/correo.service';
 import { hashContrasena } from '../identidad/seguridad';
 import { BUSQUEDA_ALIADOS_MAX_RESULTADOS } from '@veto/shared';
 
@@ -55,6 +56,7 @@ export class AliadosService {
   constructor(
     private readonly database: DatabaseService,
     private readonly identidad: IdentidadService,
+    private readonly correo: CorreoService,
   ) {}
 
   /**
@@ -71,8 +73,9 @@ export class AliadosService {
       contrasena: input.contrasena,
     };
     const passwordHash = await hashContrasena(input.contrasena);
+    let resultado: { usuario: PerfilUsuario; aliado: AliadoRegistrado };
     try {
-      return await this.database.withUser(null, async (client) => {
+      resultado = await this.database.withUser(null, async (client) => {
         const user = await this.identidad.insertUser(client, userInput, passwordHash, 'ALIADO');
 
         const result = await client.query(
@@ -139,6 +142,8 @@ export class AliadosService {
       }
       throw error;
     }
+    await this.correo.enviarBienvenidaHU051(resultado.usuario.correo, resultado.usuario.nombre);
+    return resultado;
   }
 
   /** HU-024: coincidencia exacta por nombre para tutores; se excluyen fundaciones. */

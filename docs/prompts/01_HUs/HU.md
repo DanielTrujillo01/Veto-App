@@ -19,8 +19,8 @@ Antes de analizar la HU, consulta la documentación existente del proyecto.
 
 Como punto de partida, utiliza:
 
-- `proceso-a-contexto-v1.md`: contexto general, arquitectura, tecnologías, módulos y convenciones.
-- `api-backend.md`: inventario de endpoints y funcionalidades existentes.
+- `00_context/proceso-a-contexto-v1.md`: contexto general, arquitectura, tecnologías, módulos y convenciones.
+- `00_context/api-backend.md`: inventario de endpoints y funcionalidades existentes.
 - `modelo-de-datos.md`: entidades, relaciones y reglas del modelo de datos.
 - `adr/0001-arquitectura.md`: decisiones arquitectónicas.
 - `HU.md`: instrucciones y documentación previa para el análisis de historias.

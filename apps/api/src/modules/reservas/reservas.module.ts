@@ -3,6 +3,7 @@ import { AliadosModule } from '../aliados/aliados.module';
 import { CitasModule } from '../citas/citas.module';
 import { IdentidadModule } from '../identidad/identidad.module';
 import { MascotasModule } from '../mascotas/mascotas.module';
+import { NotificacionesModule } from '../notificaciones/notificaciones.module';
 import { ServiciosModule } from '../servicios/servicios.module';
 import { CitaDetalleController, ReservaController } from './reserva.controller';
 import { ReservaService } from './reserva.service';
@@ -20,7 +21,14 @@ import { SeleccionHorarioService } from './seleccion-horario.service';
  * y servicios ya depende de citas: ponerlo en cualquiera de los dos crearía una dependencia circular.
  */
 @Module({
-  imports: [IdentidadModule, AliadosModule, MascotasModule, CitasModule, ServiciosModule],
+  imports: [
+    IdentidadModule,
+    AliadosModule,
+    MascotasModule,
+    CitasModule,
+    ServiciosModule,
+    NotificacionesModule,
+  ],
   controllers: [SeleccionHorarioController, ReservaController, CitaDetalleController],
   providers: [SeleccionHorarioService, ReservaService],
 })
