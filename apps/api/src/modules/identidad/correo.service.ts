@@ -22,12 +22,12 @@ export class CorreoService {
 
   constructor(@Inject(ENV) private readonly env: Env) {
     const { SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASSWORD } = env;
-    if (SMTP_HOST && SMTP_PORT && SMTP_SECURE !== undefined && SMTP_USER && SMTP_PASSWORD) {
+    if (SMTP_HOST && SMTP_PORT && SMTP_SECURE !== undefined) {
       this.transporte = createTransport({
         host: SMTP_HOST,
         port: SMTP_PORT,
         secure: SMTP_SECURE,
-        auth: { user: SMTP_USER, pass: SMTP_PASSWORD },
+        ...(SMTP_USER && SMTP_PASSWORD ? { auth: { user: SMTP_USER, pass: SMTP_PASSWORD } } : {}),
       });
     }
   }

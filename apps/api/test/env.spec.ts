@@ -42,6 +42,28 @@ describe('parseEnv', () => {
       /SMTP_PORT/,
     );
   });
+
+  it('permite SMTP local sin autenticación y exige usuario/contraseña juntos', () => {
+    const env = parseEnv({
+      DATABASE_URL: 'postgres://x',
+      SMTP_HOST: 'mailpit',
+      SMTP_PORT: '1025',
+      SMTP_SECURE: 'false',
+      MAIL_FROM: 'Veto Local <no-reply@veto.local>',
+    });
+    expect(env.SMTP_USER).toBeUndefined();
+
+    expect(() =>
+      parseEnv({
+        DATABASE_URL: 'postgres://x',
+        SMTP_HOST: 'mailpit',
+        SMTP_PORT: '1025',
+        SMTP_SECURE: 'false',
+        SMTP_USER: 'usuario',
+        MAIL_FROM: 'Veto Local <no-reply@veto.local>',
+      }),
+    ).toThrow(/SMTP_PASSWORD/);
+  });
 });
 
 describe('parseEnv · Google (HU-003)', () => {

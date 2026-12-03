@@ -35,17 +35,19 @@ const envSchema = z
     MAIL_FROM: opcional,
   })
   .superRefine((env, context) => {
-    const smtpSettings: [string, string | number | boolean | undefined][] = [
+    const requiredSmtpSettings: [string, string | number | boolean | undefined][] = [
       ['SMTP_HOST', env.SMTP_HOST],
       ['SMTP_PORT', env.SMTP_PORT],
       ['SMTP_SECURE', env.SMTP_SECURE],
-      ['SMTP_USER', env.SMTP_USER],
-      ['SMTP_PASSWORD', env.SMTP_PASSWORD],
       ['MAIL_FROM', env.MAIL_FROM],
     ];
 
-    if (smtpSettings.some(([, value]) => value !== undefined)) {
-      for (const [key, value] of smtpSettings) {
+    if (
+      requiredSmtpSettings.some(([, value]) => value !== undefined) ||
+      env.SMTP_USER !== undefined ||
+      env.SMTP_PASSWORD !== undefined
+    ) {
+      for (const [key, value] of requiredSmtpSettings) {
         if (value === undefined) {
           context.addIssue({
             code: 'custom',
@@ -53,6 +55,14 @@ const envSchema = z
             message: 'Se requiere para completar la configuración SMTP.',
           });
         }
+      }
+
+      if ((env.SMTP_USER === undefined) !== (env.SMTP_PASSWORD === undefined)) {
+        context.addIssue({
+          code: 'custom',
+          path: [env.SMTP_USER === undefined ? 'SMTP_USER' : 'SMTP_PASSWORD'],
+          message: 'Configura usuario y contraseña SMTP juntos, o deja ambos vacíos.',
+        });
       }
     }
   });
