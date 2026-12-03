@@ -1,0 +1,55 @@
+SET search_path TO veto, public;
+
+CREATE TABLE consulta_signos_clinicos (
+    id                       uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    consulta_id              uuid NOT NULL UNIQUE REFERENCES consulta(id),
+    peso_kg                  numeric(6,2) CHECK (peso_kg >= 0),
+    temperatura_c            numeric(4,2) CHECK (temperatura_c >= 0),
+    frecuencia_cardiaca      smallint CHECK (frecuencia_cardiaca >= 0),
+    frecuencia_respiratoria  smallint CHECK (frecuencia_respiratoria >= 0),
+    pulso                    text,
+    mucosas                  text,
+    llenado_capilar_seg      numeric(4,2) CHECK (llenado_capilar_seg >= 0),
+    glucemia_mg_dl           numeric(6,2) CHECK (glucemia_mg_dl >= 0),
+    presion_arterial         text,
+    creado_en                timestamptz NOT NULL DEFAULT now()
+);
+
+DROP VIEW v_consulta_detalle;
+CREATE VIEW v_consulta_detalle AS
+SELECT k.id,
+       k.cita_id,
+       k.veterinario_id,
+       k.mascota_id,
+       k.motivo_consulta,
+       k.descripcion_propietario,
+       k.estado_mental,
+       k.condicion_corporal,
+       k.comportamiento,
+       k.estado_general,
+       k.estado,
+       k.cerrada_en,
+       k.creado_en,
+       sc.id AS signos_clinicos_id,
+       sc.peso_kg,
+       sc.temperatura_c,
+       sc.frecuencia_cardiaca,
+       sc.frecuencia_respiratoria,
+       sc.pulso,
+       sc.mucosas,
+       sc.llenado_capilar_seg,
+       sc.glucemia_mg_dl,
+       sc.presion_arterial,
+       sc.creado_en AS signos_clinicos_creado_en,
+       c.aliado_id,
+       c.inicio AS cita_inicio,
+       c.fin    AS cita_fin,
+       s.nombre AS servicio,
+       m.nombre AS mascota_nombre,
+       e.nombre AS especie
+  FROM consulta k
+  JOIN cita c     ON c.id = k.cita_id
+  JOIN servicio s ON s.id = c.servicio_id
+  JOIN mascota m  ON m.id = k.mascota_id
+  JOIN especie e  ON e.id = m.especie_id
+  LEFT JOIN consulta_signos_clinicos sc ON sc.consulta_id = k.id;

@@ -8,6 +8,7 @@ import type { Fundacion, FundacionPropia, PerfilUsuario, RegistroFundacion } fro
 import { esErrorPg, PG } from '../../common/validacion';
 import { DatabaseService } from '../../database/database.service';
 import { IdentidadService } from '../identidad/identidad.service';
+import { CorreoService } from '../identidad/correo.service';
 import { hashContrasena } from '../identidad/seguridad';
 
 type FilaFundacion = {
@@ -48,6 +49,7 @@ export class RegistroFundacionService {
   constructor(
     private readonly database: DatabaseService,
     private readonly identidad: IdentidadService,
+    private readonly correo: CorreoService,
   ) {}
 
   /**
@@ -58,8 +60,9 @@ export class RegistroFundacionService {
     datos: RegistroFundacion,
   ): Promise<{ usuario: PerfilUsuario; fundacion: Fundacion }> {
     const passwordHash = await hashContrasena(datos.contrasena);
+    let resultado: { usuario: PerfilUsuario; fundacion: Fundacion };
     try {
-      return await this.database.withUser(null, async (client) => {
+      resultado = await this.database.withUser(null, async (client) => {
         const usuario = await this.identidad.insertUser(
           client,
           {
@@ -102,6 +105,8 @@ export class RegistroFundacionService {
       }
       throw error;
     }
+    await this.correo.enviarBienvenidaHU051(resultado.usuario.correo, resultado.usuario.nombre);
+    return resultado;
   }
 
   /** La fundación consulta los datos que guardó, sea cual sea su estado de aprobación. */

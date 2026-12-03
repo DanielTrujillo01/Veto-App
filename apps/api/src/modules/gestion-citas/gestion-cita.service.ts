@@ -147,6 +147,7 @@ export class GestionCitaService {
       await this.notificaciones.crearSinRomper(client, {
         usuarioId: detalle.tutor.id,
         tipo: estado === 'FINALIZADA' ? 'CITA_FINALIZADA' : 'CITA_NO_ASISTIO',
+        eventoEntidad: 'cita',
         mensaje:
           estado === 'FINALIZADA'
             ? `Tu cita ${cuando} fue marcada como finalizada.` +

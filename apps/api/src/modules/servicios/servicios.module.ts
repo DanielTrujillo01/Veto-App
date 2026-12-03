@@ -45,6 +45,6 @@ import { ServiciosService } from './servicios.service';
     ServiciosService,
     ServiciosRepository,
   ],
-  exports: [ServiciosService, DisponibilidadService],
+  exports: [ServiciosService, DisponibilidadService, BloqueosService],
 })
 export class ServiciosModule {}

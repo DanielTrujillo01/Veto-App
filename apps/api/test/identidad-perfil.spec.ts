@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { IdentidadModule } from '../src/modules/identidad/identidad.module';
+import { CorreoService } from '../src/modules/identidad/correo.service';
 import { hashContrasena } from '../src/modules/identidad/seguridad';
 import {
   ALIADO,
@@ -22,7 +23,11 @@ function usuarioEnBd(usuario = TUTOR, extra: Manejador = () => undefined): Manej
     const r = extra(sql, valores);
     if (r) return r;
     if (sql.includes('SELECT correo, rol, password_hash')) {
-      return { rows: [{ correo: usuario.correo, rol: usuario.rol, password_hash: hash }] };
+      return {
+        rows: [
+          { correo: usuario.correo, nombre: usuario.nombre, rol: usuario.rol, password_hash: hash },
+        ],
+      };
     }
     if (sql.includes('SELECT id, nombre, celular, correo, rol,') && sql.includes('FROM usuario')) {
       return { rows: [usuario] };
@@ -173,6 +178,8 @@ describe('HU-006 · perfil', () => {
 describe('HU-006 · eliminar cuenta', () => {
   const confirmado = { contrasena: 'clave-segura-1', confirmacion: 'ELIMINAR' };
 
+  afterEach(() => jest.restoreAllMocks());
+
   it('exige la confirmación explícita', async () => {
     const { db, consultas } = crearBdFalsa(usuarioEnBd());
     const app = await crearApp([IdentidadModule], db);
@@ -198,6 +205,9 @@ describe('HU-006 · eliminar cuenta', () => {
   });
 
   it('aplica la política: cancela citas, anonimiza, cierra sesiones e informa', async () => {
+    const confirmacion = jest
+      .spyOn(CorreoService.prototype, 'enviarConfirmacionEliminacionHU051')
+      .mockResolvedValue(undefined);
     const { db, consultas } = crearBdFalsa(usuarioEnBd());
     const app = await crearApp([IdentidadModule], db);
     const r = await request(app.getHttpServer())
@@ -219,6 +229,7 @@ describe('HU-006 · eliminar cuenta', () => {
       `eliminado+${TUTOR.id}@veto.invalid`,
       'ELIMINADA',
     ]);
+    expect(confirmacion).toHaveBeenCalledWith(TUTOR.correo, TUTOR.nombre);
     await app.close();
   });
 

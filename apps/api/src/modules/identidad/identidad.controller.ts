@@ -207,7 +207,8 @@ export class IdentidadController {
       'tiene contraseña: se envía solo { confirmacion } después de GET /identidad/google/reautenticar ' +
       '(constancia en la cookie veto_reauth); sin ella responde 401 con requiereReautenticacion. ' +
       'Anonimiza los datos personales, cierra todas las sesiones y cancela las citas futuras; ' +
-      'se conservan mascotas e historial clínico.',
+      'se conservan mascotas e historial clínico. Tras confirmar la baja se intenta enviar un ' +
+      'correo de confirmación al correo anterior; un fallo de correo no revierte la eliminación.',
   })
   async eliminar(
     @Req() request: RequestAutenticada,
@@ -235,7 +236,8 @@ export class RegistroUsuariosController {
   @ApiOperation({
     summary: 'Registrar tutor (HU-001)',
     description:
-      'Body { nombre, tipoDocumento, numeroDocumento, celular, correo, contrasena }. Correo repetido → 409.',
+      'Body { nombre, tipoDocumento, numeroDocumento, celular, correo, contrasena }. Correo repetido → 409. ' +
+      'Tras crear la cuenta se intenta enviar un correo de bienvenida; un fallo de correo no cambia la respuesta.',
   })
   @ApiCreatedResponse({
     description: 'Cuenta creada: { usuario }. La contraseña nunca se devuelve.',

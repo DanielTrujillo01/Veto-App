@@ -32,6 +32,6 @@ import { RolesGuard } from './roles.guard';
     AuthGuard,
     RolesGuard,
   ],
-  exports: [IdentidadService, AuthGuard, RolesGuard],
+  exports: [IdentidadService, AuthGuard, RolesGuard, CorreoService],
 })
 export class IdentidadModule {}
