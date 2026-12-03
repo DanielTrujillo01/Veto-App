@@ -11,8 +11,12 @@ const SMTP_ENV: Env = {
   DATABASE_URL: 'postgres://prueba',
   API_PORT: 3001,
   WEB_ORIGIN: 'http://localhost:3000',
-  SMTP_URL: 'smtp://localhost:1025',
-  SMTP_FROM: 'Veto <no-reply@veto.local>',
+  SMTP_HOST: 'localhost',
+  SMTP_PORT: 1025,
+  SMTP_SECURE: false,
+  SMTP_USER: 'usuario',
+  SMTP_PASSWORD: 'secreto',
+  MAIL_FROM: 'Veto <no-reply@veto.local>',
 };
 const TUTOR_ID = 'e5e5e5e5-e5e5-4e5e-8e5e-e5e5e5e5e5e5';
 const MASCOTA_ID = '88888888-8888-4888-8888-888888888888';
@@ -38,7 +42,7 @@ describe('CorreoService · HU-095', () => {
 
     expect(transporte.sendMail).toHaveBeenCalledTimes(1);
     expect(transporte.sendMail).toHaveBeenCalledWith({
-      from: SMTP_ENV.SMTP_FROM,
+      from: SMTP_ENV.MAIL_FROM,
       to: 'tutora@mail.com',
       subject: 'Recibimos tu solicitud de adopción',
       text: [

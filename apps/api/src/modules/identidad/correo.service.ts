@@ -21,11 +21,19 @@ export class CorreoService {
   private verificacionPendiente?: Promise<boolean>;
 
   constructor(@Inject(ENV) private readonly env: Env) {
-    if (env.SMTP_URL) this.transporte = createTransport(env.SMTP_URL);
+    const { SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASSWORD } = env;
+    if (SMTP_HOST && SMTP_PORT && SMTP_SECURE !== undefined && SMTP_USER && SMTP_PASSWORD) {
+      this.transporte = createTransport({
+        host: SMTP_HOST,
+        port: SMTP_PORT,
+        secure: SMTP_SECURE,
+        auth: { user: SMTP_USER, pass: SMTP_PASSWORD },
+      });
+    }
   }
 
   get disponible(): boolean {
-    return Boolean(this.transporte && this.env.SMTP_FROM);
+    return Boolean(this.transporte && this.env.MAIL_FROM);
   }
 
   async verificarConexion(): Promise<boolean> {
@@ -55,14 +63,14 @@ export class CorreoService {
   }
 
   async enviarCodigoRecuperacion(correo: string, nombre: string, codigo: string): Promise<void> {
-    if (!this.disponible || !this.transporte || !this.env.SMTP_FROM) {
+    if (!this.disponible || !this.transporte || !this.env.MAIL_FROM) {
       throw new ServiceUnavailableException(
         'El envío de correos de recuperación todavía no está configurado.',
       );
     }
 
     await this.transporte.sendMail({
-      from: this.env.SMTP_FROM,
+      from: this.env.MAIL_FROM,
       to: correo,
       subject: 'Tu código para restablecer la contraseña de Veto',
       text: [
@@ -84,12 +92,12 @@ export class CorreoService {
     pedidoId: string,
     tienda: string,
   ): Promise<void> {
-    if (!this.disponible || !this.transporte || !this.env.SMTP_FROM) {
+    if (!this.disponible || !this.transporte || !this.env.MAIL_FROM) {
       throw new ServiceUnavailableException('El envío de correos todavía no está configurado.');
     }
 
     await this.transporte.sendMail({
-      from: this.env.SMTP_FROM,
+      from: this.env.MAIL_FROM,
       to: correo,
       subject: 'Pedido cancelado en Veto',
       text: [
@@ -279,14 +287,14 @@ export class CorreoService {
       return;
     }
 
-    if (!this.disponible || !this.transporte || !this.env.SMTP_FROM) {
+    if (!this.disponible || !this.transporte || !this.env.MAIL_FROM) {
       this.logger.error(`No se envió correo ${historia} (${evento}; SMTP no configurado)`);
       return;
     }
 
     try {
       await this.transporte.sendMail({
-        from: this.env.SMTP_FROM,
+        from: this.env.MAIL_FROM,
         to: correo,
         subject: asunto,
         text: texto,

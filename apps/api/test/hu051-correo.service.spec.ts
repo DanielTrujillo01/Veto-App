@@ -7,8 +7,12 @@ const SMTP_ENV: Env = {
   DATABASE_URL: 'postgres://prueba',
   API_PORT: 3001,
   WEB_ORIGIN: 'http://localhost:3000',
-  SMTP_URL: 'smtp://localhost:1025',
-  SMTP_FROM: 'Veto <no-reply@veto.local>',
+  SMTP_HOST: 'localhost',
+  SMTP_PORT: 1025,
+  SMTP_SECURE: false,
+  SMTP_USER: 'usuario',
+  SMTP_PASSWORD: 'secreto',
+  MAIL_FROM: 'Veto <no-reply@veto.local>',
 };
 
 const cita: DatosCitaCorreoHU051 = {
@@ -36,12 +40,16 @@ describe('CorreoService · HU-051', () => {
     await correo.enviarBienvenidaHU051('ana@example.com', 'Ana');
 
     expect(transporte.sendMail).toHaveBeenCalledWith({
-      from: SMTP_ENV.SMTP_FROM,
+      from: SMTP_ENV.MAIL_FROM,
       to: 'ana@example.com',
       subject: 'Tu cuenta de Veto está lista',
       text: expect.stringContaining('Tu cuenta de Veto se creó correctamente'),
     });
     expect(transporte.sendMail.mock.calls[0][0].text).not.toContain('password');
+  });
+
+  it('queda disponible cuando recibe la configuración SMTP del .env', () => {
+    expect(new CorreoService(SMTP_ENV).disponible).toBe(true);
   });
 
   it('confirma la eliminación en el correo previo a la anonimización', async () => {

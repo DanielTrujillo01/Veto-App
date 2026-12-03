@@ -51,7 +51,7 @@ Un mensaje de confirmación. No crear transporte, endpoint público ni flujo de 
 
 **Componentes involucrados:**
 
-`apps/api/src/modules/identidad/correo.service.ts`, `SMTP_URL`/`SMTP_FROM`, prueba unitaria del servicio.
+`apps/api/src/modules/identidad/correo.service.ts`, configuración SMTP de `.env`, prueba unitaria del servicio.
 
 **Resultado esperado:**
 

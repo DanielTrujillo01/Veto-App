@@ -15,6 +15,33 @@ describe('parseEnv', () => {
   it('falla con un mensaje claro si falta DATABASE_URL', () => {
     expect(() => parseEnv({})).toThrow(/DATABASE_URL/);
   });
+
+  it('lee la configuración SMTP del .env y conserva SMTP_SECURE=false', () => {
+    const env = parseEnv({
+      DATABASE_URL: 'postgres://x',
+      SMTP_HOST: 'smtp.example.com',
+      SMTP_PORT: '587',
+      SMTP_SECURE: 'false',
+      SMTP_USER: 'usuario',
+      SMTP_PASSWORD: 'secreto',
+      MAIL_FROM: 'Veto <correo@example.com>',
+    });
+
+    expect(env).toMatchObject({
+      SMTP_HOST: 'smtp.example.com',
+      SMTP_PORT: 587,
+      SMTP_SECURE: false,
+      SMTP_USER: 'usuario',
+      SMTP_PASSWORD: 'secreto',
+      MAIL_FROM: 'Veto <correo@example.com>',
+    });
+  });
+
+  it('rechaza una configuración SMTP incompleta', () => {
+    expect(() => parseEnv({ DATABASE_URL: 'postgres://x', SMTP_HOST: 'smtp.example.com' })).toThrow(
+      /SMTP_PORT/,
+    );
+  });
 });
 
 describe('parseEnv · Google (HU-003)', () => {

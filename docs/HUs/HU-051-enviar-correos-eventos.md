@@ -138,7 +138,7 @@ Los correos de cita incluirán una referencia legible y el estado necesario para
 
 ## 6. Consideraciones técnicas
 
-- **Existente:** `apps/api/src/modules/identidad/correo.service.ts` crea un transporte con Nodemailer desde `SMTP_URL` y `SMTP_FROM`; dispone de `enviarCodigoRecuperacion` y `enviarAvisoPedidoCancelado`, verificación SMTP y logs sin credenciales. La configuración se valida en `apps/api/src/config/env.ts`.
+- **Existente:** `apps/api/src/modules/identidad/correo.service.ts` crea un transporte con Nodemailer desde `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` y `MAIL_FROM`; dispone de `enviarCodigoRecuperacion` y `enviarAvisoPedidoCancelado`, verificación SMTP y logs sin credenciales. La configuración se valida en `apps/api/src/config/env.ts`.
 - **Existente:** `IdentidadService.createTutor()` persiste el registro con `DatabaseService.withUser(null, ...)`; `eliminarCuenta()` anonimiza al tutor, elimina sesiones y cancela citas futuras dentro de una transacción. Los controladores están en `apps/api/src/modules/identidad/identidad.controller.ts`.
 - **Existente:** otras operaciones de creación de cuenta están en los módulos de aliados/fundaciones/veterinarios y el registro OAuth de Google. La integración de confirmación cubre todos los flujos que efectivamente crean una cuenta, sin asumir que una autenticación de una cuenta ya existente sea un registro.
 - **Existente:** reservas y citas se crean en `apps/api/src/modules/reservas/reserva.service.ts`; el aliado cierra citas en `apps/api/src/modules/gestion-citas/gestion-cita.service.ts`.

@@ -18,7 +18,7 @@ Extender el servicio SMTP existente con asuntos y cuerpos en español para regis
 
 **Alcance:**
 
-Reutilizar el transporte `SMTP_URL`/`SMTP_FROM`; textos concisos y sin datos sensibles. No modificar los correos de recuperación ni cancelación de pedidos, ni agregar cola o reintentos automáticos.
+Reutilizar el transporte configurado con `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` y `MAIL_FROM`; textos concisos y sin datos sensibles. No modificar los correos de recuperación ni cancelación de pedidos, ni agregar cola o reintentos automáticos.
 
 **Componentes involucrados:**
 

@@ -64,7 +64,8 @@ reinicios o instancias.
   veterinarios. Un correo ya registrado responde 409.
 - **Cuentas:** solo `identidad` escribe en `usuario`; los demás módulos crean cuentas con
   `IdentidadService.insertUser(client, ...)` dentro de su propia transacción.
-- **Recuperación de contraseña (HU-004):** configura `SMTP_URL` y `SMTP_FROM` en `.env`. La web
+- **Correos (HU-004, HU-051 y HU-095):** configura `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`,
+  `SMTP_USER`, `SMTP_PASSWORD` y `MAIL_FROM` en `.env`. La web
   solicita un código con `POST /api/identidad/recuperacion/solicitar` `{ correo }`, lo verifica con
   `POST /api/identidad/recuperacion/verificar` `{ correo, codigo }` y cambia la contraseña mediante
   `POST /api/identidad/recuperacion/restablecer` `{ contrasena }`. Al verificar, la API entrega el

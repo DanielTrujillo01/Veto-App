@@ -158,8 +158,12 @@ describe('CorreoService · aviso de pedido cancelado', () => {
       DATABASE_URL: 'postgres://prueba',
       API_PORT: 3001,
       WEB_ORIGIN: 'http://localhost:3000',
-      SMTP_URL: 'smtp://localhost:1025',
-      SMTP_FROM: 'Veto <no-reply@veto.local>',
+      SMTP_HOST: 'localhost',
+      SMTP_PORT: 1025,
+      SMTP_SECURE: false,
+      SMTP_USER: 'usuario',
+      SMTP_PASSWORD: 'secreto',
+      MAIL_FROM: 'Veto <no-reply@veto.local>',
     } as Env);
     const transporte = { sendMail: jest.fn().mockResolvedValue(undefined) };
     Object.defineProperty(correo, 'transporte', { value: transporte });
