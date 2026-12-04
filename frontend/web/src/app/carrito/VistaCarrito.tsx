@@ -5,10 +5,12 @@
  * producto para mostrar nombre, foto, precio y stock actuales, y permite cambiar la cantidad o
  * quitar productos. Los precios nunca se guardan: siempre vienen del servidor.
  *
- * El pago y la creación del pedido son de HU-047; aquí solo se muestra el resumen.
+ * HU-047 · "Finalizar compra" envía el carrito a POST /pedidos ({ aliadoId, items }); el servidor
+ * vuelve a validar precio y stock, crea el pedido y la web lleva al tutor a su detalle.
  */
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { MAX_CANTIDAD_CARRITO, type Carrito, type ProductoCatalogo } from '@veto/shared';
 import { SelectorCantidad } from '@/components/ui/SelectorCantidad';
@@ -33,6 +35,13 @@ export function VistaCarrito() {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
   const [ajustes, setAjustes] = useState<string[]>([]);
   const [preguntarVaciar, setPreguntarVaciar] = useState(false);
+  const [comprando, setComprando] = useState(false);
+  const [errorCompra, setErrorCompra] = useState<{
+    titulo: string;
+    texto: string;
+    ingresar?: boolean;
+  } | null>(null);
+  const router = useRouter();
 
   const cargar = useCallback(async () => {
     const carrito = leerCarrito();
@@ -123,6 +132,42 @@ export function VistaCarrito() {
     });
   }
 
+  async function finalizarCompra() {
+    if (estado.tipo !== 'listo') return;
+    setComprando(true);
+    setErrorCompra(null);
+    try {
+      const pedido = await api<{ id: string }>('/pedidos', {
+        method: 'POST',
+        body: JSON.stringify(estado.carrito),
+      });
+      vaciarCarrito();
+      router.push(`/pedidos/${pedido.id}?nuevo=1`);
+    } catch (causa) {
+      if (causa instanceof ApiError && causa.status === 401) {
+        setErrorCompra({
+          titulo: 'Inicia sesión para comprar',
+          texto: 'Tu carrito sigue guardado en este navegador.',
+          ingresar: true,
+        });
+      } else if (causa instanceof ApiError && causa.status === 403) {
+        setErrorCompra({
+          titulo: 'Solo los tutores pueden comprar',
+          texto: 'Ingresa con una cuenta de tutor para hacer el pedido.',
+        });
+      } else if (causa instanceof ApiError && causa.status === 409) {
+        setErrorCompra({ titulo: 'Revisamos tu carrito', texto: `${causa.message}.` });
+        await cargar();
+      } else {
+        setErrorCompra({
+          titulo: 'No pudimos crear el pedido',
+          texto: causa instanceof ApiError ? causa.message : 'Intenta de nuevo en un momento.',
+        });
+      }
+      setComprando(false);
+    }
+  }
+
   if (estado.tipo === 'cargando') {
     return (
       <div className="cart-page">
@@ -170,6 +215,10 @@ export function VistaCarrito() {
   const total = disponibles.reduce((suma, l) => suma + l.producto.precio * l.cantidad, 0);
   const unidades = disponibles.reduce((suma, l) => suma + l.cantidad, 0);
   const tienda = disponibles[0]?.producto.aliado;
+  // Solo se compra cuando todo lo del carrito está disponible y con stock.
+  const bloqueado =
+    disponibles.length !== estado.lineas.length ||
+    disponibles.some((l) => topeDe(l.producto) === 0 || l.cantidad > topeDe(l.producto));
 
   return (
     <div className="cart-page">
@@ -263,11 +312,28 @@ export function VistaCarrito() {
             <span>Total</span>
             <strong>{formatoPrecio(total)}</strong>
           </p>
-          <VetoButton disabled type="button">
+          {errorCompra && (
+            <AlertBox tone={errorCompra.ingresar ? 'info' : 'error'} title={errorCompra.titulo}>
+              {errorCompra.texto}{' '}
+              {errorCompra.ingresar && (
+                <Link className="text-action" href="/ingresar?returnTo=%2Fcarrito">
+                  Ingresar
+                </Link>
+              )}
+            </AlertBox>
+          )}
+          <VetoButton
+            disabled={bloqueado}
+            loading={comprando}
+            onClick={() => void finalizarCompra()}
+            type="button"
+          >
             Finalizar compra
           </VetoButton>
           <small>
-            El pago de pedidos llegará pronto. Tu carrito queda guardado en este navegador.
+            {bloqueado
+              ? 'Quita los productos agotados o no disponibles para continuar.'
+              : 'La tienda confirma tu pedido y te avisamos de cada cambio de estado.'}
           </small>
         </aside>
       </div>

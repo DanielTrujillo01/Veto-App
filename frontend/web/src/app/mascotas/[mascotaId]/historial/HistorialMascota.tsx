@@ -22,6 +22,7 @@ import { AlertBox, StatusBadge, VetoButton } from '@/components/ui/veto-componen
 import { api, ApiError } from '@/lib/api';
 import { ESTADO_CITA } from '@/lib/citas';
 import { fechaLarga, horaEnColombia } from '@/lib/fechas';
+import { ConsultasMascota } from './ConsultasMascota';
 
 type Estado =
   | { tipo: 'cargando' }
@@ -185,6 +186,9 @@ export function HistorialMascota({ mascotaId }: { mascotaId: string }) {
           </div>
         )}
       </section>
+
+      {/* HU-043: registros de consulta que dejó el veterinario */}
+      <ConsultasMascota mascotaId={mascotaId} nombre={mascota.nombre} />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { BrandLogo } from '@/components/BrandLogo';
+import { NotificacionesEnlace } from '@/components/NotificacionesEnlace';
 import { CarritoEnlace } from '@/components/CarritoEnlace';
 import { ApiError, api } from '@/lib/api';
 import { escucharCambioSesion, notificarCambioSesion, type UsuarioSesion } from '@/lib/session';
@@ -94,7 +95,12 @@ export function SiteChrome({ children }: { children: ReactNode }) {
 
   const enlacesVisibles = usuario
     ? usuario.rol === 'TUTOR'
-      ? [...enlaces, { href: '/mascotas', etiqueta: 'Mis mascotas' }]
+      ? [
+          ...enlaces,
+          { href: '/mascotas', etiqueta: 'Mis mascotas' },
+          { href: '/citas', etiqueta: 'Mis citas' },
+          { href: '/pedidos', etiqueta: 'Mis pedidos' },
+        ]
       : [
           ...enlaces,
           {
@@ -108,7 +114,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <header className="public-header">
+      <header className={`public-header${usuario?.rol === 'TUTOR' ? ' public-header--tutor' : ''}`}>
         <div className="public-header__inner">
           <Link
             aria-label="Veto, ir al inicio"
@@ -167,6 +173,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 {errorSesion}
               </p>
             )}
+            {usuario && <NotificacionesEnlace onClick={() => setMenuAbierto(false)} />}
             <CarritoEnlace onClick={() => setMenuAbierto(false)} />
             <button
               aria-expanded={menuAbierto}
@@ -217,6 +224,10 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             <>
               <Link href="/perfil">Mi perfil</Link>
               <Link href="/mascotas">Mis mascotas</Link>
+              <Link href="/citas">Mis citas</Link>
+              <Link href="/pedidos">Mis pedidos</Link>
+              <Link href="/adopcion/mis-solicitudes">Mis solicitudes de adopción</Link>
+              <Link href="/notificaciones">Notificaciones</Link>
               <Link href="/carrito">Carrito</Link>
             </>
           ) : (
@@ -224,6 +235,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
               <Link href={usuario.rol === 'VETERINARIO' ? '/panel/veterinario' : '/panel/aliado'}>
                 Mi panel
               </Link>
+              <Link href="/notificaciones">Notificaciones</Link>
               <Link href="/perfil">Mi perfil</Link>
             </>
           )}

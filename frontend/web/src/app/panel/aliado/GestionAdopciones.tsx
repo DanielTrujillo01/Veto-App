@@ -39,6 +39,7 @@ import { api, ApiError } from '@/lib/api';
 import { erroresPorCampo } from '@/lib/errores';
 import { separarEnlaces, urlDeImagen } from '@/lib/fotos';
 import { paginar } from '@/lib/paginacion';
+import { SolicitudesAdopcion } from './SolicitudesAdopcion';
 
 const POR_PAGINA = 8;
 const MAX_DESCRIPCION = 500;
@@ -113,6 +114,8 @@ export function GestionAdopciones() {
     texto: string;
   } | null>(null);
   const [cambiando, setCambiando] = useState('');
+  /** HU-093: mascota cuyas solicitudes se están revisando. */
+  const [solicitudesDe, setSolicitudesDe] = useState<MascotaAdopcion | null>(null);
 
   const nombreEspecie = useMemo(() => new Map(especies.map((e) => [e.id, e.nombre])), [especies]);
 
@@ -249,6 +252,10 @@ export function GestionAdopciones() {
     }
   }
 
+  if (solicitudesDe) {
+    return <SolicitudesAdopcion mascota={solicitudesDe} onVolver={() => setSolicitudesDe(null)} />;
+  }
+
   const resultado = paginar(publicaciones, pagina, POR_PAGINA);
   const largoDescripcion = [...formulario.descripcion.trim()].length;
 
@@ -347,6 +354,13 @@ export function GestionAdopciones() {
                   {ESTADO_ADOPCION[mascota.estado].texto}
                 </StatusBadge>
                 <div className="entity-actions">
+                  <button
+                    className="text-action"
+                    onClick={() => setSolicitudesDe(mascota)}
+                    type="button"
+                  >
+                    Solicitudes
+                  </button>
                   {ACCIONES_ADOPCION[mascota.estado].length > 0 && (
                     <button className="text-action" onClick={() => abrir(mascota)} type="button">
                       Editar

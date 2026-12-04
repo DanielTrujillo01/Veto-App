@@ -1,6 +1,10 @@
 /** Cliente mínimo de la API de Veto. Toda llamada al backend pasa por aquí. */
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
+// Las páginas que se renderizan en el servidor (p. ej. el perfil de una clínica) corren dentro del
+// contenedor web, donde "localhost" no es la API: allí se usa API_URL_INTERNA si está definida.
+const URL_BASE = typeof window === 'undefined' ? (process.env.API_URL_INTERNA ?? API_URL) : API_URL;
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -13,7 +17,7 @@ export class ApiError extends Error {
 }
 
 export async function api<T>(ruta: string, init: RequestInit = {}): Promise<T> {
-  const respuesta = await fetch(`${API_URL}${ruta}`, {
+  const respuesta = await fetch(`${URL_BASE}${ruta}`, {
     ...init,
     cache: 'no-store',
     credentials: 'include',
@@ -46,5 +50,8 @@ export async function api<T>(ruta: string, init: RequestInit = {}): Promise<T> {
     throw new ApiError(respuesta.status, mensaje, errores);
   }
   if (respuesta.status === 204) return undefined as T;
-  return (await respuesta.json()) as T;
+  // Nest responde 200 con cuerpo vacío cuando el controlador devuelve null (p. ej. HU-090 sin
+  // borrador de solicitud): se entrega null en lugar de fallar al leer JSON.
+  const cuerpo = await respuesta.text();
+  return (cuerpo ? JSON.parse(cuerpo) : null) as T;
 }

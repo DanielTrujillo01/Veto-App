@@ -93,6 +93,7 @@ services:
         NEXT_PUBLIC_API_URL: http://localhost:3001/api
     environment:
       NEXT_PUBLIC_API_URL: http://localhost:3001/api
+      API_URL_INTERNA: http://api:3001/api
     ports:
       - '127.0.0.1:3000:3000'
     depends_on:

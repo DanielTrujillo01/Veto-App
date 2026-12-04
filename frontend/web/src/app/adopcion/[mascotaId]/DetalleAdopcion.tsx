@@ -203,9 +203,10 @@ export function DetalleAdopcion({ id }: { id: string }) {
             Por su seguridad no mostramos la dirección ni la fundación que lo cuida.
           </p>
           <div className="detail-sheet__actions">
-            <span aria-disabled="true" className="veto-button veto-button--primary is-disabled">
-              Solicitar adopción · muy pronto
-            </span>
+            {/* HU-090: formulario de adopción por pasos */}
+            <Link className="veto-button veto-button--primary" href={`/adopcion/${id}/solicitud`}>
+              Solicitar adopción
+            </Link>
             {mascota.videoUrl && (
               <a
                 className="veto-button veto-button--secondary"
