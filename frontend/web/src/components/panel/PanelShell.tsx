@@ -115,6 +115,14 @@ export function PanelShell({
               Ver mi perfil público
             </a>
           )}
+          {/* HU-052: bandeja de notificaciones (pedidos cancelados, citas y recordatorios). */}
+          <a href="/notificaciones">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Z" />
+              <path d="M10 20.5a2.2 2.2 0 0 0 4 0" />
+            </svg>
+            Notificaciones
+          </a>
           <a href="/">
             <svg aria-hidden="true" viewBox="0 0 24 24">
               <path d="m3.75 10 8.25-6.75L20.25 10v9.25a1 1 0 0 1-1 1h-5.5v-6h-3.5v6h-5.5a1 1 0 0 1-1-1V10Z" />

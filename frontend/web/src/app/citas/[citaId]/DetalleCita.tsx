@@ -31,6 +31,8 @@ import { ESTADO_CITA } from '@/lib/citas';
 import { fechaLarga, horaEnColombia, rangoDeCita } from '@/lib/fechas';
 import { formatoPrecio } from '@/lib/formato';
 import { CitaReservada } from './CitaReservada';
+import { ConsultaDeCita } from './ConsultaDeCita';
+import { GestionTutor } from './GestionTutor';
 import { RegistroClinicoCita } from './RegistroClinicoCita';
 import type { UsuarioSesion } from '@/lib/session';
 
@@ -335,6 +337,17 @@ export function DetalleCita({ citaId }: { citaId: string }) {
             </section>
           )}
 
+          {usuario.rol === 'TUTOR' && (
+            // HU-034: el tutor cancela o reprograma su cita
+            <GestionTutor
+              cita={cita}
+              onCambio={() => {
+                setAviso('La cita se actualizó correctamente.');
+                void cargar();
+              }}
+            />
+          )}
+
           {gestiona && cita.estado === 'AGENDADA' && (
             <section aria-labelledby="cita-cierre" className="detail-panel">
               <h2 id="cita-cierre">Cerrar la cita</h2>
@@ -357,6 +370,11 @@ export function DetalleCita({ citaId }: { citaId: string }) {
             // HU-017: registro clínico de la cita (anamnesis y veterinario responsable)
             <RegistroClinicoCita citaId={cita.id} mascota={cita.mascota} />
           )}
+
+          {gestiona && (
+            // HU-037 a HU-042: consulta clínica del veterinario asignado (oculta para los demás)
+            <ConsultaDeCita cita={cita} />
+          )}
         </div>
         <div className="detail-side">
           {historial.length > 0 && (
@@ -365,9 +383,14 @@ export function DetalleCita({ citaId }: { citaId: string }) {
               <ol className="status-timeline">
                 {historial.map((cambio) => (
                   <li key={cambio.cambiadoEn + cambio.estadoNuevo}>
-                    <StatusBadge tone={ESTADO_CITA[cambio.estadoNuevo].tono}>
-                      {ESTADO_CITA[cambio.estadoNuevo].texto}
-                    </StatusBadge>
+                    {/* Mismo estado antes y después: la API registra así una reprogramación. */}
+                    {cambio.estadoAnterior === cambio.estadoNuevo ? (
+                      <StatusBadge tone="info">Reprogramada</StatusBadge>
+                    ) : (
+                      <StatusBadge tone={ESTADO_CITA[cambio.estadoNuevo].tono}>
+                        {ESTADO_CITA[cambio.estadoNuevo].texto}
+                      </StatusBadge>
+                    )}
                     <span>
                       {fechaLarga(cambio.cambiadoEn)} · {horaEnColombia(cambio.cambiadoEn)} ·{' '}
                       {cambio.cambiadoPor === null

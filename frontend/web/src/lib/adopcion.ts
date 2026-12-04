@@ -1,4 +1,9 @@
-import type { EstadoMascotaAdopcion, SexoAnimal, TamanoMascota } from '@veto/shared';
+import type {
+  EstadoMascotaAdopcion,
+  EstadoSolicitud,
+  SexoAnimal,
+  TamanoMascota,
+} from '@veto/shared';
 
 export const NOMBRE_TAMANO: Record<TamanoMascota, string> = {
   PEQUENO: 'Pequeño',
@@ -68,3 +73,64 @@ export const RANGOS_EDAD = [
   { id: 'adulto', texto: 'Adulto (3 a 7 años)', min: 37, max: 84 },
   { id: 'senior', texto: 'Mayor (más de 7 años)', min: 85, max: undefined },
 ] as const;
+
+/** HU-091 · Estados de una solicitud de adopción, con el texto que ve el tutor. */
+export const ESTADO_SOLICITUD: Record<
+  EstadoSolicitud,
+  { texto: string; tono: 'success' | 'warning' | 'error' | 'info' | 'neutral'; ayuda: string }
+> = {
+  ENVIADA: { texto: 'Enviada', tono: 'info', ayuda: 'La fundación aún no la revisa.' },
+  EN_REVISION: {
+    texto: 'En revisión',
+    tono: 'warning',
+    ayuda: 'La fundación está leyendo tu formulario.',
+  },
+  ENTREVISTA: { texto: 'Entrevista', tono: 'warning', ayuda: 'La fundación quiere conocerte.' },
+  APROBADA: { texto: 'Aprobada', tono: 'success', ayuda: '¡Te aprobaron! Coordinen la entrega.' },
+  RECHAZADA: { texto: 'Rechazada', tono: 'error', ayuda: 'La fundación no aprobó la solicitud.' },
+  ADOPCION_COMPLETADA: {
+    texto: 'Adopción completada',
+    tono: 'success',
+    ayuda: '¡Ya es parte de tu familia!',
+  },
+  CANCELADA: { texto: 'Cancelada', tono: 'neutral', ayuda: 'La solicitud ya no está activa.' },
+};
+
+/** HU-092 · El tutor puede cancelar mientras la solicitud siga en curso (igual que la API). */
+export const SOLICITUD_CANCELABLE: readonly EstadoSolicitud[] = [
+  'ENVIADA',
+  'EN_REVISION',
+  'ENTREVISTA',
+  'APROBADA',
+];
+
+/** HU-094 · Siguientes estados que la fundación puede aplicar (los mismos que valida la API). */
+export const ACCIONES_SOLICITUD: Record<
+  EstadoSolicitud,
+  { a: EstadoSolicitud; texto: string; motivo?: boolean }[]
+> = {
+  ENVIADA: [
+    { a: 'EN_REVISION', texto: 'Empezar revisión' },
+    { a: 'CANCELADA', texto: 'Cancelar', motivo: true },
+  ],
+  EN_REVISION: [
+    { a: 'ENTREVISTA', texto: 'Agendar entrevista' },
+    { a: 'APROBADA', texto: 'Aprobar' },
+    { a: 'RECHAZADA', texto: 'Rechazar', motivo: true },
+    { a: 'CANCELADA', texto: 'Cancelar', motivo: true },
+  ],
+  ENTREVISTA: [
+    { a: 'APROBADA', texto: 'Aprobar' },
+    { a: 'RECHAZADA', texto: 'Rechazar', motivo: true },
+    { a: 'CANCELADA', texto: 'Cancelar', motivo: true },
+  ],
+  APROBADA: [
+    { a: 'ADOPCION_COMPLETADA', texto: 'Marcar adopción completada' },
+    { a: 'CANCELADA', texto: 'Cancelar', motivo: true },
+  ],
+  RECHAZADA: [],
+  ADOPCION_COMPLETADA: [],
+  CANCELADA: [],
+};
+
+export const siNo = (valor: boolean) => (valor ? 'Sí' : 'No');
