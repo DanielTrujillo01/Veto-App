@@ -37,6 +37,7 @@ export type ConsultaResumen = {
 export type ConsultaDetalle = ConsultaResumen & {
   citaFin: string;
   cerradaPor: string | null;
+  cerradaPorNombre: string | null;
   descripcionPropietario: string | null;
   estadoMental: string | null;
   condicionCorporal: string | null;
@@ -93,6 +94,7 @@ export type AnotacionConsulta = {
   campo: string;
   texto: string;
   autorId: string;
+  autorNombre: string;
   creadoEn: string;
 };
 

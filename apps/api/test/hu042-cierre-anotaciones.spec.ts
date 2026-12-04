@@ -42,6 +42,7 @@ const consultaCerrada = {
   estado: 'CERRADA',
   cerrada_en: new Date('2026-11-29T15:35:00Z'),
   cerrada_por: VETERINARIO.id,
+  cerrada_por_nombre: VETERINARIO.nombre,
   creado_en: new Date('2026-11-29T15:31:00Z'),
   signos_clinicos_id: null,
   peso_kg: null,
@@ -92,6 +93,7 @@ describe('HU-042 · cierre y anotaciones de consulta', () => {
       id: CONSULTA_ID,
       estado: 'CERRADA',
       cerradaPor: VETERINARIO.id,
+      cerradaPorNombre: VETERINARIO.nombre,
     });
     expect(consultas.find((consulta) => consulta.sql.includes('UPDATE consulta'))?.usuarioTx).toBe(
       VETERINARIO.id,
@@ -104,6 +106,7 @@ describe('HU-042 · cierre y anotaciones de consulta', () => {
       id: ANOTACION_ID,
       consulta_id: CONSULTA_ID,
       autor_id: VETERINARIO.id,
+      autor_nombre: VETERINARIO.nombre,
       campo: 'estadoGeneral',
       texto: 'Corrección: el estado general era bueno al examen.',
       creado_en: new Date('2026-11-29T16:00:00Z'),
@@ -140,6 +143,7 @@ describe('HU-042 · cierre y anotaciones de consulta', () => {
       campo: anotacion.campo,
       texto: anotacion.texto,
       autorId: VETERINARIO.id,
+      autorNombre: VETERINARIO.nombre,
     });
 
     const historial = await request(app.getHttpServer())
@@ -148,6 +152,7 @@ describe('HU-042 · cierre y anotaciones de consulta', () => {
       .expect(200);
     expect(historial.body).toHaveLength(1);
     expect(historial.body[0].creadoEn).toBe('2026-11-29T16:00:00.000Z');
+    expect(historial.body[0].autorNombre).toBe(VETERINARIO.nombre);
     expect(
       consultas.find((consulta) => consulta.sql.includes('INSERT INTO consulta_anotacion'))
         ?.usuarioTx,

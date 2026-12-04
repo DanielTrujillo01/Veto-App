@@ -52,6 +52,7 @@ interface FilaConsulta extends QueryResultRow {
   estado: EstadoConsulta;
   cerrada_en: Date | string | null;
   cerrada_por: string | null;
+  cerrada_por_nombre: string | null;
   creado_en: Date | string;
 }
 
@@ -76,6 +77,7 @@ function aDetalle(f: FilaConsulta): ConsultaDetalle {
     ...aResumen(f),
     citaFin: aTexto(f.cita_fin),
     cerradaPor: f.cerrada_por ?? null,
+    cerradaPorNombre: f.cerrada_por_nombre ?? null,
     descripcionPropietario: f.descripcion_propietario,
     estadoMental: f.estado_mental,
     condicionCorporal: f.condicion_corporal,
@@ -157,6 +159,7 @@ export class ConsultasRepository {
       id: string;
       consulta_id: string;
       autor_id: string;
+      autor_nombre: string;
       campo: string;
       texto: string;
       creado_en: Date | string;
@@ -169,7 +172,8 @@ export class ConsultasRepository {
        )
        INSERT INTO consulta_anotacion (consulta_id, autor_id, campo, texto)
        SELECT id, $3, $4, $5 FROM consulta_cerrada
-       RETURNING id, consulta_id, autor_id, campo, texto, creado_en`,
+       RETURNING id, consulta_id, autor_id, campo, texto, creado_en,
+                 (SELECT u.nombre FROM usuario u WHERE u.id = autor_id) AS autor_nombre`,
       [consultaId, veterinarioId, autorId, datos.campo, datos.texto],
     );
     const fila = resultado.rows[0];
@@ -180,6 +184,7 @@ export class ConsultasRepository {
           campo: fila.campo,
           texto: fila.texto,
           autorId: fila.autor_id,
+          autorNombre: fila.autor_nombre,
           creadoEn: aTexto(fila.creado_en),
         }
       : null;
@@ -196,11 +201,13 @@ export class ConsultasRepository {
       campo: string;
       texto: string;
       autor_id: string;
+      autor_nombre: string;
       creado_en: Date | string;
     }>(
-      `SELECT a.id, a.consulta_id, a.campo, a.texto, a.autor_id, a.creado_en
+      `SELECT a.id, a.consulta_id, a.campo, a.texto, a.autor_id, u.nombre AS autor_nombre, a.creado_en
          FROM consulta_anotacion a
          JOIN consulta q ON q.id = a.consulta_id
+         JOIN usuario u ON u.id = a.autor_id
         WHERE a.consulta_id = $1 AND q.veterinario_id = $2
         ORDER BY a.creado_en, a.id`,
       [consultaId, veterinarioId],
@@ -211,6 +218,7 @@ export class ConsultasRepository {
       campo: fila.campo,
       texto: fila.texto,
       autorId: fila.autor_id,
+      autorNombre: fila.autor_nombre,
       creadoEn: aTexto(fila.creado_en),
     }));
   }
@@ -542,9 +550,10 @@ export class ConsultasRepository {
     veterinarioId: string,
   ): Promise<ConsultaDetalle | null> {
     const r = await db.query<FilaConsulta>(
-      `SELECT ${COLUMNAS}
-         FROM v_consulta_detalle
-        WHERE id = $1 AND veterinario_id = $2`,
+      `SELECT d.*, u.nombre AS cerrada_por_nombre
+         FROM v_consulta_detalle d
+         LEFT JOIN usuario u ON u.id = d.cerrada_por
+        WHERE d.id = $1 AND d.veterinario_id = $2`,
       [consultaId, veterinarioId],
     );
     return r.rows[0] ? aDetalle(r.rows[0]) : null;
@@ -558,9 +567,10 @@ export class ConsultasRepository {
     tutorId: string,
   ): Promise<ConsultaDetalle | null> {
     const r = await db.query<FilaConsulta>(
-      `SELECT d.*
+      `SELECT d.*, u.nombre AS cerrada_por_nombre
          FROM v_consulta_detalle d
          JOIN cita c ON c.id = d.cita_id
+         LEFT JOIN usuario u ON u.id = d.cerrada_por
         WHERE d.id = $1 AND d.mascota_id = $2 AND c.tutor_id = $3`,
       [consultaId, mascotaId, tutorId],
     );
