@@ -1,5 +1,5 @@
 {
   "framework": "nextjs",
-  "buildCommand": "pnpm run build:frontend",
+  "buildCommand": "pnpm -w run build:frontend",
   "installCommand": "pnpm install --frozen-lockfile"
 }
