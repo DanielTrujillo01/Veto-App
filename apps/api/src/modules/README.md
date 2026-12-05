@@ -3,21 +3,22 @@
 Cada carpeta es un módulo de dominio (monolito modular). Los módulos reflejan la división del
 modelo de datos (`docs/modelo-de-datos.md`).
 
-| Módulo           | Qué hace                                                                                | Tablas propias                                                                         | Historias                                |
-| ---------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `identidad`      | Cuentas, registro, inicio de sesión y recuperación de contraseña                        | usuario, cuenta_google, google_estado_oauth, google_pendiente, recuperacion_contrasena | HU-001–004, 006                          |
-| `aliados`        | Clínicas, veterinarios independientes, tiendas y fundaciones; veterinarios y sedes      | aliado, veterinario, sede, aliado_especie                                              | HU-007, 012–016, 021, 023–024, 078–079   |
-| `mascotas`       | Mascotas del tutor y su historial                                                       | mascota, mascota_foto, especie                                                         | HU-008–011                               |
-| `servicios`      | Servicios, precios, horarios y búsqueda/descubrimiento                                  | servicio, servicio_regla_precio, horario, bloqueo_agenda, tipo_servicio                | HU-016, 018–022, 024–028                 |
-| `citas`          | Agendamiento y ciclo de vida de la cita                                                 | cita, historial_estado, seleccion_horario                                              | HU-029–034                               |
-| `gestion-citas`  | El aliado cierra la cita (finalizada o no asistió) con recomendaciones y aviso al tutor | — (escribe en `citas` y `notificaciones` vía sus servicios)                            | HU-032, 033                              |
-| `reservas`       | Flujo con que el tutor reserva una cita (fecha y hora, mascota y motivo, confirmar)     | — (escribe en `citas` vía `CitasService`)                                              | HU-029, 030, 031                         |
-| `clinica`        | Registro de consulta y anotaciones de corrección                                        | consulta, consulta_anotacion                                                           | HU-014, 017, 037, 042, 043               |
-| `comercio`       | Productos y pedidos                                                                     | producto, producto_foto, pedido, pedido_item, categoria_producto                       | HU-044–050                               |
-| `adopcion`       | Mascotas en adopción y solicitudes                                                      | mascota_adopcion, mascota_adopcion_media, solicitud_adopcion                           | HU-080, 082, 084, 086, 087, 090, 092–094 |
-| `admin`          | Moderación, revisión de fundaciones y estado de cuentas del Equipo Veto                 | accion_admin                                                                           | HU-065–067, 079                          |
-| `reportes`       | Dashboards y reportes (solo lectura sobre las vistas)                                   | v_citas_reporte, v_ventas_productos                                                    | HU-070, 073, 074                         |
-| `notificaciones` | Notificaciones internas de la aplicación                                                | notificacion                                                                           | HU-048, 052, 054 (crea las de HU-032)    |
+| Módulo           | Qué hace                                                                                | Tablas propias                                                                                                  | Historias                                |
+| ---------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `identidad`      | Cuentas, registro, inicio de sesión y recuperación de contraseña                        | usuario, cuenta_google, google_estado_oauth, google_pendiente, recuperacion_contrasena                          | HU-001–004, 006                          |
+| `aliados`        | Clínicas, veterinarios independientes, tiendas y fundaciones; veterinarios y sedes      | aliado, veterinario, sede, aliado_especie                                                                       | HU-007, 012–016, 021, 023–024, 078–079   |
+| `mascotas`       | Mascotas del tutor y su historial                                                       | mascota, mascota_foto, especie                                                                                  | HU-008–011                               |
+| `servicios`      | Servicios, precios, horarios y búsqueda/descubrimiento                                  | servicio, servicio_regla_precio, horario, bloqueo_agenda, tipo_servicio                                         | HU-016, 018–022, 024–028                 |
+| `citas`          | Agendamiento y ciclo de vida de la cita                                                 | cita, historial_estado, seleccion_horario                                                                       | HU-029–034                               |
+| `gestion-citas`  | El aliado cierra la cita (finalizada o no asistió) con recomendaciones y aviso al tutor | — (escribe en `citas` y `notificaciones` vía sus servicios)                                                     | HU-032, 033                              |
+| `reservas`       | Flujo con que el tutor reserva una cita (fecha y hora, mascota y motivo, confirmar)     | — (escribe en `citas` vía `CitasService`)                                                                       | HU-029, 030, 031                         |
+| `recordatorios`  | Worker interno de recordatorios para citas confirmadas                                  | — (consulta `cita`, crea avisos vía `NotificacionesService`)                                                    | HU-053                                   |
+| `clinica`        | Registro de consulta, signos, plan clínico, fotos, controles y correcciones             | consulta, consulta_signos_clinicos, consulta_plan_clinico, consulta_media, consulta_control, consulta_anotacion | HU-014, 017, 037–043                     |
+| `comercio`       | Productos y pedidos                                                                     | producto, producto_foto, pedido, pedido_item, categoria_producto                                                | HU-044–050                               |
+| `adopcion`       | Mascotas en adopción, solicitudes y confirmación de recepción por correo                | mascota_adopcion, mascota_adopcion_media, solicitud_adopcion                                                    | HU-080, 082, 084, 086, 087, 090, 092–095 |
+| `admin`          | Moderación, revisión de fundaciones y estado de cuentas del Equipo Veto                 | accion_admin                                                                                                    | HU-065–067, 079                          |
+| `reportes`       | Dashboards y reportes (solo lectura sobre las vistas)                                   | v_citas_reporte, v_ventas_productos                                                                             | HU-070, 073, 074                         |
+| `notificaciones` | Notificaciones internas y consulta privada de las propias                               | notificacion                                                                                                    | HU-048, 052, 054 (crea las de HU-032)    |
 
 ## Reglas
 
@@ -30,6 +31,15 @@ modelo de datos (`docs/modelo-de-datos.md`).
 4. **Validación de entrada** con los esquemas Zod de `@veto/shared`.
 5. **Permisos:** cada endpoint debe comprobar rol y pertenencia (por ejemplo, un tutor solo ve sus
    mascotas).
+
+## Recordatorios de citas (HU-053)
+
+El worker revisa al iniciar la API y luego cada 15 minutos. Solo considera citas `AGENDADA` cuyo
+inicio esté dentro de las próximas 24 horas y todavía no haya llegado; si falla una inserción,
+la próxima revisión vuelve a intentarla mientras la cita siga elegible. No requiere endpoint,
+SMTP ni variables de entorno adicionales. Cada aviso revalida el estado, el inicio y la relación
+del destinatario con la cita, y usa la clave persistente de HU-052 para evitar duplicados entre
+reinicios o instancias.
 
 ## Contrato común de la API
 
@@ -54,7 +64,8 @@ modelo de datos (`docs/modelo-de-datos.md`).
   veterinarios. Un correo ya registrado responde 409.
 - **Cuentas:** solo `identidad` escribe en `usuario`; los demás módulos crean cuentas con
   `IdentidadService.insertUser(client, ...)` dentro de su propia transacción.
-- **Recuperación de contraseña (HU-004):** configura `SMTP_URL` y `SMTP_FROM` en `.env`. La web
+- **Correos (HU-004, HU-051 y HU-095):** configura `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`,
+  `SMTP_USER`, `SMTP_PASSWORD` y `MAIL_FROM` en `.env`. La web
   solicita un código con `POST /api/identidad/recuperacion/solicitar` `{ correo }`, lo verifica con
   `POST /api/identidad/recuperacion/verificar` `{ correo, codigo }` y cambia la contraseña mediante
   `POST /api/identidad/recuperacion/restablecer` `{ contrasena }`. Al verificar, la API entrega el
@@ -127,6 +138,17 @@ modelo de datos (`docs/modelo-de-datos.md`).
   actual. Acepta el filtro opcional `?estado=DISPONIBLE|PAUSADA|EN_PROCESO|ADOPTADA|RETIRADA`;
   sin filtro devuelve todas. El estado se consulta directamente en la base, por lo que refleja
   cambios recientes de edición o transición.
+- **Estado de solicitudes del tutor (HU-091):** `GET /api/adopciones/mis-solicitudes` requiere sesión y rol `TUTOR` y devuelve solo las solicitudes del tutor autenticado, ordenadas de la más reciente a la más antigua. Cada elemento incluye id, mascota, estado vigente, motivo de decisión (o `null` si no hay uno), fecha de envío y fecha del último cambio de estado. El motivo se devuelve en cualquier fase cuando exista, incluida una explicación de rechazo. La API lee el campo actual `solicitud_adopcion.estado` en cada petición (no usa una copia ni caché), así que refleja cambios del proceso: `ENVIADA`, `EN_REVISION`, `ENTREVISTA`, `APROBADA`, `RECHAZADA`, `ADOPCION_COMPLETADA` o `CANCELADA`. La fecha del último cambio sale de `historial_estado`; si todavía no hay evento asociado, se usa la fecha de creación. Una cuenta sin solicitudes recibe `[]`.
+- **Cancelar solicitud (HU-092):** `PATCH /api/adopciones/mis-solicitudes/:solicitudId/cancelar` requiere sesión y rol `TUTOR`; no recibe body, toma el tutor de la sesión y bloquea la fila durante la transacción. Puede cancelar estados `ENVIADA`, `EN_REVISION`, `ENTREVISTA` y `APROBADA`; devuelve `{ id, estado: "CANCELADA", estadoActualizadoEn }`. La base registra el cambio en `historial_estado` con el tutor autenticado. `RECHAZADA`, `ADOPCION_COMPLETADA` y `CANCELADA` son estados no cancelables: responden 409 con el estado y la regla, sin cambiar la solicitud. Si no existe o pertenece a otro tutor responde 404. Al cambiar a `CANCELADA`, la solicitud deja de contar como activa para las reglas del proceso y se libera la restricción de solicitud activa única. Si la solicitud cancelada estaba `APROBADA` y su mascota quedó `EN_PROCESO`, la mascota vuelve a `DISPONIBLE` en la misma transacción, salvo que otra solicitud de esa mascota siga `APROBADA` o `ADOPCION_COMPLETADA`.
+- **Solicitudes recibidas por mascota (HU-093):** `GET /api/adopciones/mis-publicaciones/:mascotaId/solicitudes` requiere sesión y rol `ALIADO` con una fundación `ACTIVO`. La API comprueba que la publicación pertenezca a esa fundación; si no existe o es ajena responde 404 sin consultar ni exponer sus solicitudes. Devuelve las solicitudes de esa mascota ordenadas de la más reciente a la más antigua, con nombre e id de la mascota, estado actual, datos personales, hogar, experiencia, motivación, fecha de envío y fecha de actualización del estado. El estado se lee de `solicitud_adopcion` en cada petición y la fecha de cambio de `historial_estado`, para reflejar nuevas solicitudes y transiciones recientes. Si la mascota propia no tiene solicitudes responde `[]`.
+- **Revisión y decisiones de adopción (HU-094):** `GET /api/adopciones/mis-publicaciones/solicitudes/:solicitudId` permite a una fundación activa consultar el formulario completo (datos personales, hogar, experiencia y motivación), calificación y decisión previa. Solo se recuperan solicitudes de mascotas de esa fundación; una solicitud ajena o inexistente responde 404. `PATCH /api/adopciones/mis-publicaciones/solicitudes/:solicitudId/decision` recibe al menos uno de `{ estado, calificacion }` y acepta opcionalmente `motivo`. La calificación es un entero de 1 a 5. Los estados válidos avanzan así: `ENVIADA → EN_REVISION → ENTREVISTA → APROBADA → ADOPCION_COMPLETADA`; desde `EN_REVISION` o `ENTREVISTA` también se puede `RECHAZAR`, y una solicitud activa puede cancelarse. No se permite retroceder ni cambiar estados terminales. Rechazar (`RECHAZADA`) o cancelar (`CANCELADA`) exige un motivo no vacío; las demás transiciones pueden llevar motivo opcional. Calificar solo es posible mientras la solicitud está activa. El cambio se valida dentro de una transacción bloqueando la solicitud; se guarda calificación, motivo, responsable autenticado y fecha en `solicitud_adopcion`, y cada transición registra actor, fecha, estado y motivo en `historial_estado`. El resultado se refleja en `GET /api/adopciones/mis-solicitudes` para el tutor. Responde 409 ante transiciones no permitidas o solicitudes ya cerradas, y 400 si faltan datos requeridos.
+- **Formulario de solicitud por pasos (HU-090):** el tutor autenticado usa `GET /api/adopciones/:mascotaId/solicitud` para recuperar su borrador y saber `siguientePaso`; devuelve `null` si aún no empezó. `PUT /api/adopciones/:mascotaId/solicitud/pasos/:paso` guarda y valida las etapas en este orden: `datos-personales`, `hogar`, `experiencia` y `motivacion`. En `datos-personales` se pueden enviar opcionalmente `{ nombreCompleto, telefono, cedula, direccion }`: los campos omitidos se completan con la cuenta autenticada cuando estén disponibles; si nombre, teléfono o cédula no se pueden resolver desde el usuario, deben enviarse en el body. La dirección siempre se solicita en el body. La API exige que los cuatro valores estén completos para guardar/avanzar del paso personal; si falta alguno responde 400 indicando el campo. Hogar recibe `{ tipoVivienda, esPropia, permiteMascotas, tieneJardin, personasEnCasa, alergicosEnCasa }` con texto, booleanos y entero positivo validados. Experiencia recibe `{ haTenidoMascotasAntes, tieneMascotasActualmente, descripcionMascotasActuales, experienciaConAnimalesEspeciales }`; si actualmente tiene mascotas, la descripción es obligatoria. Motivación recibe `{ motivacion }` con texto de 10 a 2000 caracteres. Cada paso se valida antes de avanzar; regresar permite reemplazar sus respuestas sin perder las demás, y el `GET` recupera todo lo guardado. `POST /api/adopciones/:mascotaId/solicitud` envía la solicitud cuando están completos los cuatro pasos; responde 201 con id, mascota, estado y fecha. Los borradores se guardan por tutor y publicación en `solicitud_adopcion_borrador` y se eliminan al enviar. En `solicitud_adopcion`, `hogar` y `experiencia` se persisten en columnas JSONB separadas; `0023_hu090_separar_hogar_experiencia_solicitud.sql` migra los datos de la columna combinada anterior. Solo se aceptan publicaciones `DISPONIBLE`; solicitudes activas duplicadas responden 409. Pasos incompletos o fuera de orden responden 400. La migración `0022_hu090_borradores_solicitud_adopcion.sql` crea el almacenamiento temporal.
+- **Crear consulta clínica (HU-037):** `POST /api/veterinarios/me/consultas` recibe `citaId`, `motivoConsulta` (obligatorio) y, opcionalmente, `descripcionPropietario`, `estadoMental`, `condicionCorporal`, `comportamiento`, `estadoGeneral`. La cita debe pertenecer al veterinario autenticado y estar `AGENDADA` o `FINALIZADA`; el servidor toma de ella `mascota_id` y asigna `veterinario_id` desde la sesión. La consulta comienza como `ABIERTA`; `id` y `creado_en` los genera la base, y los campos de cierre permanecen `null`. Una segunda consulta para la misma cita responde 409. Responde 201 con el detalle recién creado; después se recupera con `GET /api/veterinarios/me/consultas/:consultaId`.
+- **Anamnesis y signos clínicos (HU-038):** `PUT /api/veterinarios/me/consultas/:consultaId/anamnesis` registra o reemplaza únicamente los signos clínicos de una consulta abierta asignada al veterinario autenticado. El body acepta opcionalmente `pesoKg`, `temperaturaC`, `frecuenciaCardiaca`, `frecuenciaRespiratoria`, `pulso`, `mucosas`, `llenadoCapilarSeg`, `glucemiaMgDl` y `presionArterial`. Los valores omitidos se guardan como `null`. El endpoint devuelve el detalle actualizado, incluidos `signosClinicos` (o `null` si aún no existen), y solo permite guardar si la consulta pertenece a ese veterinario y permanece ABIERTA. Mediciones numéricas no pueden ser negativas y los decimales admiten máximo dos posiciones. Los signos se guardan en `consulta_signos_clinicos`, vinculados 1:1 por `consulta_id`. Los campos propios de consulta se reciben únicamente al crearla con el `POST` descrito arriba. El veterinario recupera la información con `GET /api/veterinarios/me/consultas/:consultaId`.
+- **Plan clínico (HU-039):** `PUT /api/veterinarios/me/consultas/:consultaId/plan-clinico` crea o reemplaza el plan de la consulta del veterinario autenticado. `listaProblemas` y `diagnosticoPresuntivo` son obligatorios (texto no vacío, hasta 4000 caracteres); `tratamiento`, `examenes` y `observaciones` son opcionales, aceptan texto, `null` o ausencia (máximo 4000 caracteres). Los opcionales omitidos se guardan como `null`; cada `PUT` reemplaza el registro completo, y devuelve el detalle actualizado con `planClinico` (incluye `creadoEn` y `actualizadoEn`). Se almacena en `consulta_plan_clinico`, una fila por consulta. Solo se puede crear o editar mientras la consulta está `ABIERTA`; en consultas cerradas responde 409. Una consulta ajena o inexistente responde 404. `GET /api/veterinarios/me/consultas/:consultaId` también devuelve el plan guardado; si todavía no hay uno, `planClinico` es `null`. La migración `0018_hu039_plan_clinico.sql` crea la tabla y amplía la vista de detalle.
+- **Fotos de consulta (HU-040):** `POST /api/veterinarios/me/consultas/:consultaId/fotos` recibe únicamente `{ url }` y guarda esa URL HTTPS en `consulta_media`; no recibe archivos binarios ni acepta otros anexos o metadatos. Una URL inválida o que no use HTTPS responde 400. Solo permite agregar fotos a consultas propias ABIERTAS; una consulta ajena o inexistente responde 404 y una cerrada 409. `GET /api/veterinarios/me/consultas/:consultaId/fotos` lista las URLs solo para el veterinario autenticado responsable, también si la consulta está cerrada; no existe ruta pública. Como se recibe solo la URL, la API no puede inspeccionar el contenido ni verificar que el recurso remoto sea una imagen; tampoco controla el acceso directo a esa URL, que depende del servicio donde está alojada. La migración `0019_hu040_fotos_consulta.sql` crea la tabla.
+- **Controles de seguimiento (HU-041):** `POST /api/veterinarios/me/consultas/:consultaId/controles` recibe `{ fechaControl }` como fecha y hora ISO con zona horaria explícita. La fecha debe ser futura y estar dentro del horario laboral del veterinario; cada control reserva exactamente una hora. El intervalo se crea mediante `BloqueosService` en `bloqueo_agenda`, por lo que la disponibilidad lo descuenta y la base rechaza reservas de cualquier servicio que se crucen con él, incluso ante solicitudes concurrentes. Una cita, bloqueo u otro control que ocupe el intervalo responde 409; una consulta ajena/inexistente responde 404 y una cerrada no permite programar ni mover controles. `GET /api/veterinarios/me/consultas/:consultaId/controles` lista los controles de esa consulta, incluyendo `mascotaId`, inicio, fin y marcas de tiempo; solo el veterinario responsable puede consultarlos. `PUT /api/veterinarios/me/consultas/:consultaId/controles/:controlId` mueve un control, conserva su identificador y libera el intervalo anterior en la misma transacción; los errores dejan intacta la reserva anterior. `DELETE /api/veterinarios/me/consultas/:consultaId/controles/:controlId` cancela un control: lo elimina y libera su hora en la agenda dentro de la misma transacción, responde 204 sin cuerpo, 404 si la consulta es ajena o el control no existe en ella y 409 si la consulta está cerrada. El bloqueo que representa un control no se puede borrar desde la gestión común de bloqueos. La migración `0020_hu041_controles_seguimiento.sql` guarda la relación entre consulta y bloqueo.
+- **Cierre y correcciones (HU-042):** `PATCH /api/veterinarios/me/consultas/:consultaId/cerrar` cierra una consulta propia ABIERTA. La API toma el usuario de la sesión, registra `cerradaEn`, `cerradaPor` y `cerradaPorNombre`; un segundo cierre responde 409. A partir de ahí no se puede editar ni eliminar la consulta, signos clínicos, plan, fotos o controles por sus endpoints ordinarios. `POST /api/veterinarios/me/consultas/:consultaId/anotaciones` agrega, sin editar el original, `{ campo, texto }` (campo requerido, hasta 120 caracteres; texto requerido, hasta 4000). La respuesta incluye `autorId` y `autorNombre`, y la base genera `creadoEn`; la anotación referencia la consulta mediante `consultaId`. Solo el veterinario responsable puede cerrar o corregir; consulta ajena/inexistente responde 404 y una anotación sobre consulta abierta responde 409. `GET /api/veterinarios/me/consultas/:consultaId/anotaciones` recupera el historial en orden cronológico con el ID y nombre del autor. Las anotaciones son inmutables y se guardan en `consulta_anotacion`; `0021_hu042_cierre_anotaciones_consulta.sql` aplica las restricciones.
 
 ## Piezas comunes
 
@@ -138,7 +160,7 @@ modelo de datos (`docs/modelo-de-datos.md`).
   veterinario independiente es un `ALIADO` con perfil de veterinario). El perfil queda en
   `request.veterinario`; usa siempre ese id, nunca uno de la URL o del cuerpo. Rutas propias:
   `GET /api/veterinarios/me`, `GET /api/veterinarios/me/consultas` y `.../:id`. Para escribir sobre
-  una consulta (HU-037, 042) llama primero a `ConsultasService.exigirPropia(client, veterinarioId,
+  una consulta (HU-037–039, 042) llama primero a `ConsultasService.exigirPropia(client, veterinarioId,
 consultaId)`: lanza 404 si no es suya.
 - **Pertenencia:** filtra por el dueño en el SQL (`WHERE id = $1 AND tutor_id = $2`); si no es suyo
   responde 404 para no revelar que existe.
@@ -278,8 +300,10 @@ aliadoId, especieId)` (un aliado sin especies configuradas no es compatible con 
     **Aviso al tutor:** `NotificacionesService.crearSinRomper` crea la `notificacion` (`CITA_FINALIZADA` o
     `CITA_NO_ASISTIO`, con `referencia_id` = la cita) **después de aplicar el cambio de estado y dentro de la misma
     transacción, protegida por un `SAVEPOINT`**: si la notificación falla se pierde solo el aviso (queda en el registro) y
-    el cambio de estado se confirma igual; si el cambio no se confirma, tampoco queda el aviso. Leerlas y marcarlas como
-    leídas son las historias 052 y 054 (todavía no existen endpoints de lectura).
+    el cambio de estado se confirma igual; si el cambio no se confirma, tampoco queda el aviso.
+    `GET /api/notificaciones` (HU-052) requiere sesión y devuelve `{ notificaciones }` con los registros propios
+    (`id`, `tipo`, `mensaje`, `referenciaId`, `creadaEn`), sin paginación ni datos de la entidad referenciada. El endpoint
+    no cambia `leida_en`; marcar como leída corresponde a HU-054.
     `GET /api/citas/:citaId/historial` (tutor, aliado, veterinarios) lista los cambios de estado de la cita; la observación
     de una inasistencia solo la ven el aliado y sus veterinarios. `NO_ASISTIO` queda como estado final igual que `FINALIZADA` (decisión a
     confirmar; es lo que ya hace `fn_cita_validar`).
@@ -327,3 +351,66 @@ descripcion, precio, stock, fotos, creadoEn }`; fotos en orden, la primera es la
   (`{ aliadoId, items: [{ productoId, cantidad }] }`): una sola tienda, sin precios, hasta 99
   unidades por producto y nunca más que el stock (`agregarAlCarrito`). HU-047 debe leer ese mismo
   formato y volver a validar precio y stock al crear el pedido (la base ya descuenta el stock).
+
+## HU-017 · Historia clínica de la mascota (con la anamnesis de HU-037)
+
+Módulo `clinica`. La historia clínica **no es una tabla**: es el encabezado (tutor y mascota) más las
+atenciones de la mascota, unidas por el id de cada cita. Cada cita tiene como máximo un **registro
+clínico** (fila de `consulta`) con la anamnesis y el **veterinario responsable**.
+
+- **Quién genera el registro:** el administrador del aliado de la cita (elige al responsable entre
+  los veterinarios activos de su aliado) o un veterinario activo de ese aliado (queda como
+  responsable). Solo si la cita ya empezó y está `AGENDADA` o `FINALIZADA`.
+- **Quién lo edita o cierra:** mientras está `ABIERTA`, el responsable o el administrador (el
+  administrador puede cambiar al responsable). `CERRADA` ya no cambia; las correcciones son de HU-042.
+- `GET /api/citas/:citaId/registro-clinico` (roles `ALIADO`, `VETERINARIO`): `{ registro | null,
+permisos: { crear, editar, elegirResponsable }, motivoNoCrear, veterinarios, veterinarioSugeridoId }`.
+  Quien no atiende la cita recibe **404**.
+- `POST` (misma ruta) con `guardarRegistroClinicoSchema`: `{ veterinarioId?, motivoConsulta,
+descripcionPropietario?, estadoMental?, condicionCorporal?, comportamiento?, estadoGeneral? }`
+  (motivo obligatorio, cada texto hasta 2000; vacío = sin dato). **201** con el registro; si ya
+  existía (reintento) **200** con el mismo, sin cambios. Errores: 400 `errores.campo`
+  (`veterinarioId`: "Elige al veterinario responsable" / "Elige un veterinario activo de este
+  aliado"), 403 `SIN_PERMISOS_REGISTRO` (un veterinario elige a otro), 409 `ESTADO_CITA_INVALIDO`,
+  422 `CITA_NO_INICIADA`.
+- `PUT` (misma ruta): reemplaza todos los campos. 409 `REGISTRO_CERRADO`, 403 si no es el
+  responsable ni el administrador, 404 `REGISTRO_NO_ENCONTRADO`.
+- `PATCH /api/citas/:citaId/registro-clinico/cerrar`: guarda `cerradaEn` y `cerradaPor`; el
+  responsable se conserva.
+- `RegistroClinico`: anamnesis, `responsable { id, nombre }`, `aliado`, `cita { inicio, fin, estado,
+servicio }`, `creadoPor`, `actualizadoEn`, `cerradaEn`, `cerradaPor`.
+- `GET /api/mascotas/:mascotaId/historia-clinica` (roles `TUTOR`, `ALIADO`, `VETERINARIO`):
+  `{ mascota, tutor (nombre, documento, celular, correo), atenciones: [{ citaId, fecha, servicio,
+aliado, veterinario, recomendaciones, registro | null }] }`, de la más reciente a la más antigua.
+  La ve **quien atiende a la mascota** (administrador o veterinario activo de un aliado con una cita
+  no cancelada con ella), con todos los registros, incluidos los de otros aliados; y el **tutor**,
+  solo con los registros cerrados. Para los demás, 404.
+- Migración `0017_hu017_historia_clinica.sql`: `creado_por`, `actualizado_en`, `actualizado_por`,
+  largo de los textos, responsable activo también al cambiarlo, registro solo sobre citas agendadas
+  o finalizadas, y las vistas `v_consulta_detalle` (ampliada) y `v_historia_clinica_encabezado`.
+
+## HU-035 · La cita finalizada queda en el historial de la mascota
+
+- El historial **no es una tabla**: es la vista `v_historial_mascota`, una fila por cita. Al
+  finalizar la cita (`PATCH /api/citas/:citaId/finalizar`, HU-032) su entrada aparece sola y
+  siempre muestra los datos vigentes (recomendaciones y registro clínico de HU-017).
+- **No se duplica:** una fila por cita y como máximo un registro clínico por cita; reintentar la
+  finalización responde **409** `ESTADO_CITA_INVALIDO` y no cambia nada.
+- Desde la migración `0018_hu035_historial_de_citas.sql` la vista tiene **todas las citas ya
+  cerradas con su estado real** (`FINALIZADA`, `NO_ASISTIO`, `CANCELADA`) y suma `estado`, `fin`,
+  `veterinario` (el de la cita), `aliado_id` y `tutor_id`. Una cita que no se finalizó nunca aparece
+  como finalizada; las `PENDIENTE` o `AGENDADA` no están. Quien solo quiere atenciones realizadas
+  (la historia clínica de HU-017) filtra `estado = 'FINALIZADA'`.
+
+## HU-011 · Historial de la mascota para su tutor
+
+- `GET /api/mascotas/:mascotaId/historial` (rol `TUTOR`, solo mascotas propias; si no, **404**):
+  `{ mascota: { id, nombre, especie }, eventos: [{ citaId, fecha, estado, servicio, aliado,
+veterinario, recomendaciones, registro, registroEnElaboracion }] }`, del más reciente al más
+  antiguo. Sin citas cerradas, `eventos` llega vacío.
+- Los eventos son las citas ya cerradas de la vista `v_historial_mascota` (HU-035) con su estado
+  real (`FINALIZADA`, `NO_ASISTIO`, `CANCELADA`). Las citas próximas no están aquí.
+- `recomendaciones` solo en las finalizadas. `registro` es el registro clínico de HU-017 **solo si
+  ya está cerrado**; si existe pero sigue abierto, `registro: null` y `registroEnElaboracion: true`.
+- Vive en el módulo `clinica` (lee los registros clínicos) y no en `mascotas`, para evitar una
+  dependencia circular entre los dos módulos.

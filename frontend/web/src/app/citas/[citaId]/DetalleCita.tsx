@@ -11,6 +11,7 @@
  *   muestra cada cambio con fecha y responsable.
  * - HU-033: al finalizar se escriben recomendaciones (máx. 2000) que luego ve el tutor. Si el
  *   guardado falla se muestra el error y no se confirma nada.
+ * - HU-017: quien atiende la cita genera, edita y cierra su registro clínico (RegistroClinicoCita).
  */
 
 import Link from 'next/link';
@@ -19,17 +20,20 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   OBSERVACION_CITA_MAX_CARACTERES,
   RECOMENDACIONES_MAX_CARACTERES,
-  contarCaracteres,
   type CambioDeEstado,
   type CitaActualizada,
   type CitaDetalle,
 } from '@veto/shared';
+import { Contador } from '@/components/Contador';
 import { AlertBox, StatusBadge, VetoButton } from '@/components/ui/veto-components';
 import { api, ApiError } from '@/lib/api';
 import { ESTADO_CITA } from '@/lib/citas';
 import { fechaLarga, horaEnColombia, rangoDeCita } from '@/lib/fechas';
 import { formatoPrecio } from '@/lib/formato';
 import { CitaReservada } from './CitaReservada';
+import { ConsultaDeCita } from './ConsultaDeCita';
+import { GestionTutor } from './GestionTutor';
+import { RegistroClinicoCita } from './RegistroClinicoCita';
 import type { UsuarioSesion } from '@/lib/session';
 
 type Estado =
@@ -40,20 +44,6 @@ type Estado =
   | { tipo: 'listo'; cita: CitaDetalle; historial: CambioDeEstado[]; usuario: UsuarioSesion };
 
 type Cierre = 'FINALIZADA' | 'NO_ASISTIO';
-
-function Contador({ id, texto, maximo }: { id: string; texto: string; maximo: number }) {
-  const usados = contarCaracteres(texto.trim());
-  return (
-    <small
-      aria-live="polite"
-      className={`character-count${usados >= maximo ? ' character-count--limit' : ''}`}
-      id={id}
-    >
-      {usados}/{maximo}
-      {usados >= maximo ? ' · Llegaste al límite de caracteres.' : ''}
-    </small>
-  );
-}
 
 function CerrarCita({
   cita,
@@ -347,6 +337,17 @@ export function DetalleCita({ citaId }: { citaId: string }) {
             </section>
           )}
 
+          {usuario.rol === 'TUTOR' && (
+            // HU-034: el tutor cancela o reprograma su cita
+            <GestionTutor
+              cita={cita}
+              onCambio={() => {
+                setAviso('La cita se actualizó correctamente.');
+                void cargar();
+              }}
+            />
+          )}
+
           {gestiona && cita.estado === 'AGENDADA' && (
             <section aria-labelledby="cita-cierre" className="detail-panel">
               <h2 id="cita-cierre">Cerrar la cita</h2>
@@ -355,13 +356,24 @@ export function DetalleCita({ citaId }: { citaId: string }) {
                 onCerrada={(actualizada) => {
                   setAviso(
                     actualizada.estado === 'FINALIZADA'
-                      ? 'La cita quedó finalizada y el tutor ya puede ver tus recomendaciones.'
+                      ? // HU-035: la cita finalizada queda en el historial de la mascota
+                        `La cita quedó finalizada y registrada en el historial de ${cita.mascota.nombre}. El tutor ya puede ver tus recomendaciones.`
                       : 'La cita quedó marcada como “no asistió”.',
                   );
                   void cargar();
                 }}
               />
             </section>
+          )}
+
+          {gestiona && (cita.estado === 'AGENDADA' || cita.estado === 'FINALIZADA') && (
+            // HU-017: registro clínico de la cita (anamnesis y veterinario responsable)
+            <RegistroClinicoCita citaId={cita.id} mascota={cita.mascota} />
+          )}
+
+          {gestiona && (
+            // HU-037 a HU-042: consulta clínica del veterinario asignado (oculta para los demás)
+            <ConsultaDeCita cita={cita} />
           )}
         </div>
         <div className="detail-side">
@@ -371,9 +383,14 @@ export function DetalleCita({ citaId }: { citaId: string }) {
               <ol className="status-timeline">
                 {historial.map((cambio) => (
                   <li key={cambio.cambiadoEn + cambio.estadoNuevo}>
-                    <StatusBadge tone={ESTADO_CITA[cambio.estadoNuevo].tono}>
-                      {ESTADO_CITA[cambio.estadoNuevo].texto}
-                    </StatusBadge>
+                    {/* Mismo estado antes y después: la API registra así una reprogramación. */}
+                    {cambio.estadoAnterior === cambio.estadoNuevo ? (
+                      <StatusBadge tone="info">Reprogramada</StatusBadge>
+                    ) : (
+                      <StatusBadge tone={ESTADO_CITA[cambio.estadoNuevo].tono}>
+                        {ESTADO_CITA[cambio.estadoNuevo].texto}
+                      </StatusBadge>
+                    )}
                     <span>
                       {fechaLarga(cambio.cambiadoEn)} · {horaEnColombia(cambio.cambiadoEn)} ·{' '}
                       {cambio.cambiadoPor === null

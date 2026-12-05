@@ -3379,8 +3379,10 @@
   padding-block: 0 64px;
 }
 
+/* El header acompaña al usuario al hacer scroll (pedido del cliente). */
 .public-header {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 20;
   border-bottom: 1px solid rgb(201 193 182 / 35%);
   background: #fff;
@@ -4651,6 +4653,65 @@
   }
 }
 
+/* El tutor tiene más enlaces (mascotas, citas, pedidos) y la campana: el saludo se oculta en
+   pantallas medianas (ya está "Mi perfil") y el menú pasa a hamburguesa antes que el público. */
+@media (max-width: 1380px) {
+  .public-header--tutor .public-nav__greeting {
+    display: none;
+  }
+}
+
+@media (max-width: 1240px) {
+  .public-header--tutor .public-header__inner {
+    min-height: 70px;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-block: 11px;
+  }
+
+  .public-header--tutor .public-menu-toggle {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    align-content: center;
+    justify-items: center;
+    gap: 5px;
+    margin-left: auto;
+    border: 1px solid var(--border-subtle);
+    border-radius: 11px;
+    background: #fff;
+  }
+
+  .public-header--tutor .public-menu-toggle span {
+    width: 18px;
+    border-top: 2px solid var(--burgundy);
+  }
+
+  .public-header--tutor .public-nav {
+    display: none;
+    order: 3;
+    width: 100%;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0;
+    padding: 5px 0 8px;
+  }
+
+  .public-header--tutor .public-nav--open {
+    display: flex;
+  }
+
+  .public-header--tutor .public-nav > a {
+    padding: 11px 4px;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 0.85rem;
+  }
+
+  .public-header--tutor .public-nav__actions {
+    padding-top: 12px;
+  }
+}
+
 @media (max-width: 820px) {
   .public-header__inner {
     min-height: 70px;
@@ -5469,7 +5530,14 @@
 
 .clinic-profile__sticky {
   position: sticky;
-  top: 24px;
+  /* Debajo del header fijo (82px) */
+  top: 106px;
+}
+
+/* En móvil, el menú abierto puede ser más alto que la pantalla: se desplaza dentro del header. */
+.public-header:has(.public-nav--open) {
+  max-height: 100dvh;
+  overflow-y: auto;
 }
 
 .branch-grid {
@@ -11297,6 +11365,22 @@ select.control option {
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
   background: #fff;
+}
+
+.agenda-item--tutor {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.historial-consultas {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historial-consultas .detail-panel {
+  box-shadow: none;
 }
 
 .agenda-item.is-due {

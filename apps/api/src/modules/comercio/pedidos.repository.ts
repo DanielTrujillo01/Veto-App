@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { PoolClient, QueryResultRow } from 'pg';
 import type {
+  CrearPedido,
   CambioEstadoPedido,
   EstadoPedido,
   ItemPedidoTienda,
@@ -51,6 +52,42 @@ interface PedidoDetalleRow extends QueryResultRow {
 /** Consultas de pedidos dentro de la transacción del caso de uso. */
 @Injectable()
 export class PedidosRepository {
+  async crearPedido(
+    client: PoolClient,
+    tutorId: string,
+    datos: CrearPedido,
+  ): Promise<PedidoConEstado> {
+    const productoIds = datos.items.map((item) => item.productoId);
+    const productos = await client.query<{ id: string; precio: string; stock: number }>(
+      `SELECT id, precio::text, stock FROM producto
+        WHERE aliado_id = $1 AND id = ANY($2::uuid[]) AND activo AND moderacion = 'PUBLICADO'
+        ORDER BY id FOR UPDATE`,
+      [datos.aliadoId, productoIds],
+    );
+    if (productos.rows.length !== datos.items.length) {
+      throw new Error('PRODUCTO_NO_DISPONIBLE');
+    }
+    const porId = new Map(productos.rows.map((producto) => [producto.id, producto]));
+    let total = 0;
+    for (const item of datos.items) {
+      const producto = porId.get(item.productoId)!;
+      if (producto.stock < item.cantidad) throw new Error('STOCK_INSUFICIENTE');
+      total += Number(producto.precio) * item.cantidad;
+    }
+    const pedido = await client.query<PedidoConEstado>(
+      `INSERT INTO pedido (tutor_id, aliado_id, total) VALUES ($1, $2, $3) RETURNING id, estado`,
+      [tutorId, datos.aliadoId, total],
+    );
+    for (const item of datos.items) {
+      await client.query(
+        `INSERT INTO pedido_item (pedido_id, producto_id, cantidad, precio_unitario)
+         VALUES ($1, $2, $3, $4)`,
+        [pedido.rows[0].id, item.productoId, item.cantidad, porId.get(item.productoId)!.precio],
+      );
+    }
+    return pedido.rows[0];
+  }
+
   async bloquearParaCancelacion(
     client: PoolClient,
     pedidoId: string,

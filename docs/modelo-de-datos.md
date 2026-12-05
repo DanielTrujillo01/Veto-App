@@ -51,7 +51,7 @@ Las historias esenciales describen relaciones fuertes y reglas que deben cumplir
 - El stock debe descontarse y devolverse de forma consistente (HU-046, 049).
 - Los dashboards y reportes por fecha, servicio, aliado, especie y estado son consultas SQL (HU-070, 073, 074).
 
-Solo uso `jsonb` en las respuestas del formulario de adopción (HU-090), para poder cambiar el formulario sin migrar. Las fotos viven en almacenamiento externo; la base guarda la URL, y la API solo acepta URLs `http`/`https` (`urlImagenSchema` en `@veto/shared`).
+Uso `jsonb` en las respuestas del formulario de adopción (HU-090). En `solicitud_adopcion`, las respuestas de hogar y experiencia se guardan en columnas JSONB independientes; la migración `0023_hu090_separar_hogar_experiencia_solicitud.sql` separa los datos que estaban en la columna anterior. Las fotos viven en almacenamiento externo; la base guarda la URL, y la API solo acepta URLs `http`/`https` (`urlImagenSchema` en `@veto/shared`).
 
 ---
 
@@ -66,7 +66,7 @@ Solo uso `jsonb` en las respuestas del formulario de adopción (HU-090), para po
 | **Registro de consulta**            | `consulta`, `consulta_anotacion` + vista `v_consulta_detalle` (0003)                   | 014, 017, 037, 042, 043               |
 | **Productos y pedidos**             | `producto`, `producto_foto`, `pedido`, `pedido_item`                                   | 044–050                               |
 | **Adopción**                        | `mascota_adopcion`, `solicitud_adopcion` + vista `v_catalogo_adopcion`                 | 078, 080, 082, 083, 087, 090, 092–094 |
-| **Notificaciones y administración** | `notificacion`, `accion_admin`                                                         | 048, 052, 054, 065–067                |
+| **Notificaciones y administración** | `notificacion`, `accion_admin`                                                         | 048, 052–054, 065–067                 |
 | **Reportes**                        | vistas `v_citas_reporte`, `v_ventas_productos`                                         | 070, 073, 074                         |
 | **Catálogos**                       | `especie`, `tipo_servicio`, `categoria_producto`                                       | 018, 026, 044                         |
 
@@ -235,7 +235,22 @@ al marcar una inasistencia (al finalizar no hay: lo clínico va en la consulta y
 `historial_estado.motivo` (sin migración) y no la ve el tutor; solo el administrador y los veterinarios del aliado cierran
 citas (no existe otro tipo de empleado en el modelo).
 
-Lo que queda en la aplicación: los permisos por rol y el envío efectivo de notificaciones.
+**Notificaciones internas (HU-052).** La migración 0024 agrega `notificacion.evento_clave` y una clave única por
+`(usuario_id, evento_clave)`. Los avisos nuevos usan `historial_estado:<id>` para identificar la transición de origen;
+los registros anteriores reciben `legado:<notificacion.id>` para conservarlos sin colisiones. Así, un reintento del mismo
+evento y destinatario no crea otro aviso, mientras que otra transición tiene una clave distinta. `GET /api/notificaciones`
+requiere sesión, devuelve solo las filas del usuario autenticado y no modifica `leida_en`. Los eventos existentes de pedidos,
+cierre de citas, cancelación y reprogramación iniciadas por tutor ya usan esta clave. La creación inicial de una cita no
+crea una notificación interna.
+
+**Recordatorios internos de citas (HU-053).** Un worker del Backend revisa las citas cada 15 minutos y genera un aviso
+para el tutor y la cuenta administradora del aliado 24 horas antes del inicio. El evento idempotente incluye el inicio
+vigente de la cita, por lo que un horario reprogramado puede recibir un aviso nuevo y el anterior queda descartado. No
+se agrega una tabla, endpoint, cola ni variable de entorno: se reutiliza `notificacion.evento_clave`.
+
+Lo que queda pendiente para HU-052 son las integraciones con transiciones de cita que aún no tienen operación en el Backend
+(aceptación, rechazo, cancelación y reprogramación iniciadas por el aliado o veterinario autorizado). Marcar notificaciones
+como leídas sigue correspondiendo a HU-054.
 
 ---
 

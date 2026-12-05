@@ -29,6 +29,7 @@ import {
   TarjetaPanel,
 } from '@/components/panel/PanelResumen';
 import { GestionAdopciones } from './GestionAdopciones';
+import { PedidosTienda } from './PedidosTienda';
 import { ProductosTienda } from './ProductosTienda';
 
 type Seccion =
@@ -41,6 +42,7 @@ type Seccion =
   | 'citas'
   | 'agenda'
   | 'productos'
+  | 'pedidos'
   | 'adopciones';
 type Veterinario = {
   id: string;
@@ -116,6 +118,7 @@ const navegacionTienda: ItemNavegacion[] = [
   { id: 'sedes', etiqueta: 'Sedes', icono: 'pin' },
   { id: 'horarios', etiqueta: 'Horario', icono: 'clock' },
   { id: 'productos', etiqueta: 'Productos', icono: 'store' },
+  { id: 'pedidos', etiqueta: 'Pedidos', icono: 'calendar' },
 ];
 
 function IconoPanel({ nombre }: { nombre: IconoPanelNombre }) {
@@ -340,7 +343,8 @@ export default function PanelAliado() {
   const cargar = useCallback(async () => {
     if (!aliadoId || aliadoEstado !== 'ACTIVO') return;
     if (
-      (aliadoTipo === 'TIENDA' && (seccion === 'horarios' || seccion === 'productos')) ||
+      (aliadoTipo === 'TIENDA' &&
+        (seccion === 'horarios' || seccion === 'productos' || seccion === 'pedidos')) ||
       (aliadoTipo === 'FUNDACION' && seccion !== 'resumen')
     ) {
       setCargando(false);
@@ -1015,10 +1019,14 @@ export default function PanelAliado() {
               ]}
             />
             <div className="ally-row">
-              <TarjetaPanel id="pedidos" titulo="Pedidos">
-                <AvisoPanel icono={icono('store')} titulo="Pronto verás aquí tus pedidos">
-                  Los tutores ya pueden agregar tus productos al carrito. El pago y los pedidos
-                  llegarán en la siguiente etapa.
+              <TarjetaPanel
+                enlace={{ texto: 'Ver pedidos', alHacerClic: () => irA('pedidos') }}
+                id="pedidos"
+                titulo="Pedidos"
+              >
+                <AvisoPanel icono={icono('store')} titulo="Gestiona tus pedidos">
+                  Confirma, despacha y entrega los pedidos de los tutores. Te avisamos cuando un
+                  tutor cancela uno.
                 </AvisoPanel>
               </TarjetaPanel>
               <TarjetaPanel id="accesos-rapidos" titulo="Accesos rápidos">
@@ -1565,6 +1573,10 @@ export default function PanelAliado() {
     if (seccion === 'productos' && aliadoTipo === 'TIENDA') {
       // HU-044: la sección vive en su propio componente y carga sus propios datos.
       return <ProductosTienda aliadoId={aliadoId} />;
+    }
+    if (seccion === 'pedidos' && aliadoTipo === 'TIENDA') {
+      // HU-047, HU-048-II y HU-050: pedidos de la tienda en su propio componente.
+      return <PedidosTienda aliadoId={aliadoId} />;
     }
     if (seccion === 'servicios') {
       const visibles = servicios.filter(

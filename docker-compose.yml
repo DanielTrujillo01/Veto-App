@@ -59,8 +59,10 @@ services:
       DATABASE_URL: postgres://veto:veto@db:5432/veto
       API_PORT: '3001'
       WEB_ORIGIN: http://localhost:3000
-      SMTP_URL: smtp://mailpit:1025
-      SMTP_FROM: Veto Local <no-reply@veto.local>
+      SMTP_HOST: mailpit
+      SMTP_PORT: '1025'
+      SMTP_SECURE: 'false'
+      MAIL_FROM: Veto Local <no-reply@veto.local>
     ports:
       - '127.0.0.1:3001:3001'
     depends_on:
@@ -91,6 +93,7 @@ services:
         NEXT_PUBLIC_API_URL: http://localhost:3001/api
     environment:
       NEXT_PUBLIC_API_URL: http://localhost:3001/api
+      API_URL_INTERNA: http://api:3001/api
     ports:
       - '127.0.0.1:3000:3000'
     depends_on:

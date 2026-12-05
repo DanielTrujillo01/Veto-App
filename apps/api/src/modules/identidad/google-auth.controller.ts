@@ -195,7 +195,9 @@ export class GoogleAuthController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Crear la cuenta de quien entra por primera vez con Google (HU-003)',
-    description: 'Body { celular }. El nombre y el correo vienen de Google.',
+    description:
+      'Body { celular }. El nombre y el correo vienen de Google. Después de crear la cuenta se ' +
+      'intenta enviar un correo de bienvenida; un fallo de correo no impide completar el registro.',
   })
   async completar(
     @Body() body: unknown,

@@ -1,5 +1,17 @@
-import { Controller, Get, Param, ParseUUIDPipe, Patch, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { crearPedidoSchema } from '@veto/shared';
+import { validar } from '../../common/validacion';
 import { AuthGuard, type RequestAutenticada } from '../identidad/auth.guard';
 import { Roles, RolesGuard } from '../identidad/roles.guard';
 import { PedidosService } from './pedidos.service';
@@ -10,6 +22,16 @@ import { PedidosService } from './pedidos.service';
 @Roles('TUTOR')
 export class PedidosTutorController {
   constructor(private readonly pedidos: PedidosService) {}
+
+  @Post()
+  @ApiOperation({ summary: 'Crear un pedido desde el carrito (HU-047)' })
+  @ApiResponse({
+    status: 201,
+    description: 'Pedido creado con precio y stock validados por el servidor.',
+  })
+  crear(@Req() request: RequestAutenticada, @Body() body: unknown) {
+    return this.pedidos.crearParaTutor(request.usuario.id, validar(crearPedidoSchema, body));
+  }
 
   @Get()
   @ApiOperation({

@@ -119,7 +119,8 @@ No hay un flujo de recuperación mediante enlace y TOTP en los controladores act
 
 El código y el token temporal vencen en 10 minutos. Se permiten hasta cinco intentos de
 verificación y se espera 60 segundos entre solicitudes de código. La recuperación requiere que el
-transporte de correo esté disponible; se configura con `SMTP_URL` y `SMTP_FROM`. Las respuestas de
+transporte de correo esté disponible; se configura con `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`,
+`SMTP_USER`, `SMTP_PASSWORD` y `MAIL_FROM`. Las respuestas de
 solicitud no revelan si el correo pertenece a una cuenta activa.
 
 ### Inicio de sesión con Google

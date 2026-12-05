@@ -23,3 +23,4 @@ export * from './gestion-cita';
 export * from './carrito';
 export * from './pedido';
 export * from './zona-horaria';
+export * from './historia-clinica';

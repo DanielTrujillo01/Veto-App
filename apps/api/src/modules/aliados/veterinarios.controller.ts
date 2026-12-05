@@ -34,7 +34,12 @@ export class VeterinariosController {
   @Post()
   @UseGuards(AuthGuard)
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Crea el perfil y la cuenta de un veterinario de una clínica' })
+  @ApiOperation({
+    summary: 'Crea el perfil y la cuenta de un veterinario de una clínica',
+    description:
+      'Después de confirmar la creación se intenta enviar un correo de bienvenida al veterinario. ' +
+      'Un fallo de correo no revierte la cuenta ni cambia la respuesta.',
+  })
   crear(
     @Param('clinicaId', new ParseUUIDPipe()) clinicaId: string,
     @Req() request: RequestAutenticada,

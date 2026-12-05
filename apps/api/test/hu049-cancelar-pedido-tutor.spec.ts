@@ -27,6 +27,9 @@ function preparar(estado = 'PENDIENTE', propietario = TUTOR.id, actualizar = tru
       filas.push({ sql, valores });
       return { rows: actualizar ? [{ id: PEDIDO_ID, estado: 'CANCELADO' }] : [] };
     }
+    if (sql.includes('AS evento_id') && sql.includes('FROM historial_estado')) {
+      return { rows: [{ evento_id: '92' }] };
+    }
     if (sql.includes('INSERT INTO notificacion')) {
       filas.push({ sql, valores });
     }
@@ -70,6 +73,7 @@ describe('HU-049 · cancelar pedido propio', () => {
         'PEDIDO_CANCELADO',
         `El pedido ${PEDIDO_ID} fue cancelado por el tutor.`,
         PEDIDO_ID,
+        'historial_estado:92',
       ]);
       expect(enviarAviso).toHaveBeenCalledWith(
         'tienda@mail.com',
@@ -154,8 +158,12 @@ describe('CorreoService · aviso de pedido cancelado', () => {
       DATABASE_URL: 'postgres://prueba',
       API_PORT: 3001,
       WEB_ORIGIN: 'http://localhost:3000',
-      SMTP_URL: 'smtp://localhost:1025',
-      SMTP_FROM: 'Veto <no-reply@veto.local>',
+      SMTP_HOST: 'localhost',
+      SMTP_PORT: 1025,
+      SMTP_SECURE: false,
+      SMTP_USER: 'usuario',
+      SMTP_PASSWORD: 'secreto',
+      MAIL_FROM: 'Veto <no-reply@veto.local>',
     } as Env);
     const transporte = { sendMail: jest.fn().mockResolvedValue(undefined) };
     Object.defineProperty(correo, 'transporte', { value: transporte });

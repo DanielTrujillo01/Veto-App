@@ -230,8 +230,9 @@ backlog oficial antes de usarla para planificar entregas.
 ### Configuración sensible al flujo actual
 
 La API requiere `DATABASE_URL`; también admite `API_PORT` y `WEB_ORIGIN`. Google OAuth se habilita
-con `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. La recuperación por correo actual usa `SMTP_URL`
-y `SMTP_FROM`. Las variables se validan en `apps/api/src/config/env.ts`; sus valores reales deben
+con `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. La recuperación por correo usa `SMTP_HOST`,
+`SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` y `MAIL_FROM`. Las variables se validan en
+`apps/api/src/config/env.ts`; sus valores reales deben
 mantenerse fuera de la documentación y del control de versiones.
 
 ## 8. Límites y actualización de este contexto

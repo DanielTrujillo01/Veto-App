@@ -190,6 +190,9 @@ BEGIN
     PERFORM pg_temp.debe_fallar('veterinario de otro aliado como responsable',
         format($q$INSERT INTO consulta (cita_id, mascota_id, veterinario_id, motivo_consulta) VALUES (%L,%L,%L,'x')$q$, cita2, masc, vet2), '23514');
     UPDATE consulta SET comportamiento = 'Tranquilo' WHERE id = cons;            -- abierta: editable
+    INSERT INTO consulta_signos_clinicos (consulta_id, peso_kg) VALUES (cons, 28);
+    PERFORM pg_temp.debe_fallar('no se anotan correcciones en consulta abierta',
+        format($q$INSERT INTO consulta_anotacion (consulta_id, autor_id, campo, texto) VALUES (%L,%L,'comportamiento','x')$q$, cons, u_vet), '23514');
     PERFORM pg_temp.debe_fallar('cerrar sin fecha y responsable',
         format($q$UPDATE consulta SET estado='CERRADA' WHERE id=%L$q$, cons), '23514');
     UPDATE consulta SET estado='CERRADA', cerrada_en=now(), cerrada_por=u_vet WHERE id = cons;
@@ -197,6 +200,12 @@ BEGIN
         format($q$UPDATE consulta SET comportamiento='otro' WHERE id=%L$q$, cons), '55000');
     PERFORM pg_temp.debe_fallar('consulta cerrada no se borra',
         format($q$DELETE FROM consulta WHERE id=%L$q$, cons), '55000');
+    PERFORM pg_temp.debe_fallar('los signos de consulta cerrada no se editan',
+        format($q$UPDATE consulta_signos_clinicos SET peso_kg=27 WHERE consulta_id=%L$q$, cons), '55000');
+    PERFORM set_config('app.usuario_id', u_tutor::text, true);
+    PERFORM pg_temp.debe_fallar('solo el veterinario responsable puede anotar correcciones',
+        format($q$INSERT INTO consulta_anotacion (consulta_id, autor_id, campo, texto) VALUES (%L,%L,'comportamiento','x')$q$, cons, u_tutor), '23514');
+    PERFORM set_config('app.usuario_id', u_vet::text, true);
     INSERT INTO consulta_anotacion (consulta_id, autor_id, campo, texto) VALUES (cons, u_vet, 'comportamiento', 'Era inquieto, no tranquilo');
     PERFORM pg_temp.debe_fallar('las anotaciones no se editan',
         $q$UPDATE consulta_anotacion SET texto='x'$q$, '55000');
@@ -226,6 +235,38 @@ BEGIN
     PERFORM set_config('app.usuario_id', u_clinica::text, true);
     UPDATE cita SET estado='NO_ASISTIO' WHERE id = cita2;     -- el administrador del aliado sí puede
     PERFORM pg_temp.debe_pasar('el administrador del aliado marca "no asistió"', (SELECT estado FROM cita WHERE id = cita2) = 'NO_ASISTIO');
+
+    -- ---------- HU-035 · La cita finalizada queda en el historial de la mascota ----------
+    PERFORM pg_temp.debe_pasar('la cita finalizada tiene una sola entrada en el historial, como finalizada',
+        (SELECT count(*) FROM v_historial_mascota WHERE cita_id = cita1 AND estado = 'FINALIZADA') = 1
+        AND (SELECT count(*) FROM v_historial_mascota WHERE cita_id = cita1) = 1);
+    PERFORM pg_temp.debe_pasar('la entrada trae el registro clínico, el responsable de la cita y las recomendaciones',
+        (SELECT count(*) FROM v_historial_mascota WHERE cita_id = cita1 AND consulta_id = cons
+            AND recomendaciones = 'Dieta blanda 3 días') = 1);
+    PERFORM pg_temp.debe_pasar('una cita a la que no asistió aparece con ese estado, no como finalizada',
+        (SELECT estado FROM v_historial_mascota WHERE cita_id = cita2) = 'NO_ASISTIO');
+    PERFORM pg_temp.debe_pasar('las citas agendadas o pendientes no están en el historial',
+        NOT EXISTS (SELECT 1 FROM v_historial_mascota h JOIN cita c ON c.id = h.cita_id
+                     WHERE c.estado IN ('AGENDADA', 'PENDIENTE')));
+    UPDATE cita SET recomendaciones = recomendaciones WHERE id = cita1;   -- reintento sin cambios
+    PERFORM pg_temp.debe_fallar('finalizar de nuevo no es posible (no se duplica)',
+        format($q$UPDATE cita SET estado='FINALIZADA' WHERE id=%L$q$, cita2), '55000');
+
+    -- ---------- HU-017 · Historia clínica (registro clínico de la cita) ----------
+    PERFORM pg_temp.debe_pasar('el registro clínico guarda quién lo generó',
+        (SELECT creado_por FROM consulta WHERE id = cons) = u_vet);
+    PERFORM pg_temp.debe_pasar('cada modificación guarda quién y cuándo',
+        (SELECT actualizado_por IS NOT NULL AND actualizado_en IS NOT NULL FROM consulta WHERE id = cons));
+    PERFORM pg_temp.debe_fallar('no hay historia clínica de una cita en la que la mascota no asistió',
+        format($q$INSERT INTO consulta (cita_id, mascota_id, veterinario_id, motivo_consulta) VALUES (%L,%L,%L,'x')$q$, cita2, masc, vet1), '23514');
+    PERFORM pg_temp.debe_fallar('el motivo de consulta no puede quedar vacío',
+        format($q$INSERT INTO consulta (cita_id, mascota_id, veterinario_id, motivo_consulta) VALUES (%L,%L,%L,'')$q$, cita1, masc, vet1), '23514');
+    PERFORM pg_temp.debe_pasar('v_consulta_detalle muestra responsable, aliado y estado de la cita',
+        (SELECT count(*) FROM v_consulta_detalle WHERE id = cons AND veterinario_nombre = 'Dra. Vet'
+            AND aliado_nombre = 'Clínica Patitas' AND cerrada_por = u_vet) = 1);
+    PERFORM pg_temp.debe_pasar('el encabezado de la historia clínica trae la mascota y su tutor',
+        (SELECT count(*) FROM v_historia_clinica_encabezado
+          WHERE mascota_id = masc AND nombre = 'Firulais' AND tutor_nombre = 'Tutor Uno') = 1);
 
     -- ---------- Productos y pedidos ----------
     PERFORM set_config('app.usuario_id', u_tutor::text, true);
@@ -321,18 +362,34 @@ BEGIN
     PERFORM pg_temp.debe_pasar('una publicación pausada sale del catálogo', NOT EXISTS (SELECT 1 FROM v_catalogo_adopcion WHERE id = mad));
     UPDATE mascota_adopcion SET estado = 'DISPONIBLE' WHERE id = mad;
 
-    INSERT INTO solicitud_adopcion (mascota_adopcion_id, tutor_id, datos_personales, hogar_experiencia, motivacion)
-        VALUES (mad, u_tutor, '{"nombre":"Tutor Uno"}', '{"vivienda":"apartamento"}', 'Quiero un compañero');
+    INSERT INTO solicitud_adopcion_borrador (mascota_adopcion_id, tutor_id, datos_personales)
+        VALUES (mad, u_tutor, '{"nombre":"Tutor Uno"}');
+    UPDATE solicitud_adopcion_borrador
+       SET hogar = '{"vivienda":"apartamento"}',
+           experiencia = '{"mascotasAnteriores":true}',
+           motivacion = 'Quiero ofrecer un hogar responsable'
+     WHERE mascota_adopcion_id = mad AND tutor_id = u_tutor;
+    PERFORM pg_temp.debe_pasar('el borrador conserva los datos de todos los pasos',
+        (SELECT datos_personales->>'nombre' = 'Tutor Uno'
+                AND hogar->>'vivienda' = 'apartamento'
+                AND experiencia->>'mascotasAnteriores' = 'true'
+                AND motivacion = 'Quiero ofrecer un hogar responsable'
+           FROM solicitud_adopcion_borrador
+          WHERE mascota_adopcion_id = mad AND tutor_id = u_tutor));
+    DELETE FROM solicitud_adopcion_borrador WHERE mascota_adopcion_id = mad AND tutor_id = u_tutor;
+
+    INSERT INTO solicitud_adopcion (mascota_adopcion_id, tutor_id, datos_personales, hogar, experiencia, motivacion)
+        VALUES (mad, u_tutor, '{"nombre":"Tutor Uno"}', '{"tipoVivienda":"apartamento"}', '{"haTenidoMascotasAntes":true}', 'Quiero un compañero');
     PERFORM pg_temp.debe_fallar('solicitud activa duplicada para la misma mascota',
-        format($q$INSERT INTO solicitud_adopcion (mascota_adopcion_id, tutor_id, datos_personales, hogar_experiencia, motivacion)
-                  VALUES (%L,%L,'{}','{}','otra vez')$q$, mad, u_tutor), '23505');
+        format($q$INSERT INTO solicitud_adopcion (mascota_adopcion_id, tutor_id, datos_personales, hogar, experiencia, motivacion)
+                  VALUES (%L,%L,'{}','{}','{}','otra vez')$q$, mad, u_tutor), '23505');
     PERFORM pg_temp.debe_fallar('rechazar una solicitud sin motivo',
         format($q$UPDATE solicitud_adopcion SET estado='RECHAZADA' WHERE mascota_adopcion_id=%L$q$, mad), '23514');
     PERFORM pg_temp.debe_fallar('calificación fuera de 1 a 5',
         format($q$UPDATE solicitud_adopcion SET calificacion = 9 WHERE mascota_adopcion_id=%L$q$, mad), '23514');
     UPDATE solicitud_adopcion SET estado = 'CANCELADA' WHERE mascota_adopcion_id = mad;
-    INSERT INTO solicitud_adopcion (mascota_adopcion_id, tutor_id, datos_personales, hogar_experiencia, motivacion)
-        VALUES (mad, u_tutor, '{}', '{}', 'ahora sí');
+    INSERT INTO solicitud_adopcion (mascota_adopcion_id, tutor_id, datos_personales, hogar, experiencia, motivacion)
+        VALUES (mad, u_tutor, '{}', '{}', '{}', 'ahora sí');
     PERFORM pg_temp.debe_pasar('tras cancelar se permite una nueva solicitud', true);
 
     -- ---------- Administración, notificaciones, reportes ----------
@@ -344,7 +401,8 @@ BEGIN
     PERFORM pg_temp.debe_fallar('un aliado suspendido no recibe reservas',
         format($q$INSERT INTO cita (tutor_id, mascota_id, aliado_id, servicio_id, inicio, fin, precio)
                   VALUES (%L,%L,%L,%L, now() + interval '9 days', now() + interval '9 days 30 minutes',1)$q$, u_tutor, masc, a_clinica, srv), '23514');
-    INSERT INTO notificacion (usuario_id, tipo, mensaje, referencia_id) VALUES (u_tutor, 'CITA_FINALIZADA', 'Tu cita finalizó', cita1);
+    INSERT INTO notificacion (usuario_id, tipo, mensaje, referencia_id, evento_clave)
+        VALUES (u_tutor, 'CITA_FINALIZADA', 'Tu cita finalizó', cita1, 'prueba:reporte');
 
     PERFORM pg_temp.debe_pasar('v_citas_reporte devuelve las citas con sus dimensiones de filtro',
         (SELECT count(*) FROM v_citas_reporte WHERE aliado_id = a_clinica AND especie = 'Perro' AND estado = 'FINALIZADA') = 1);
@@ -782,6 +840,7 @@ BEGIN
     -- ---------- HU-032 y HU-033 · Cerrar la cita: finalizada o no asistió, con recomendaciones ----------
     DECLARE
         c_fin uuid; c_noasistio uuid; c_pend uuid; c_otra uuid;
+        clave_fin text; clave_noasistio text;
         base_cierre timestamptz := date_trunc('hour', now()) + interval '320 days';
     BEGIN
         -- Citas agendadas de la clínica (la hora de cierre la comprueba la API, no la base)
@@ -865,16 +924,30 @@ BEGIN
             format($q$DELETE FROM historial_estado WHERE entidad = 'cita' AND entidad_id = %L$q$, c_fin), '55000');
 
         -- Notificaciones al tutor (estructura existente de la tabla)
-        INSERT INTO notificacion (usuario_id, tipo, mensaje, referencia_id)
-            VALUES (u_tutor, 'CITA_FINALIZADA', 'Tu cita fue marcada como finalizada.', c_fin);
-        INSERT INTO notificacion (usuario_id, tipo, mensaje, referencia_id)
-            VALUES (u_tutor, 'CITA_NO_ASISTIO', 'Tu cita fue marcada como no asistió.', c_noasistio);
+        SELECT 'historial_estado:' || id::text INTO clave_fin
+          FROM historial_estado
+         WHERE entidad = 'cita' AND entidad_id = c_fin
+         ORDER BY id DESC LIMIT 1;
+        SELECT 'historial_estado:' || id::text INTO clave_noasistio
+          FROM historial_estado
+         WHERE entidad = 'cita' AND entidad_id = c_noasistio
+         ORDER BY id DESC LIMIT 1;
+        INSERT INTO notificacion (usuario_id, tipo, mensaje, referencia_id, evento_clave)
+            VALUES (u_tutor, 'CITA_FINALIZADA', 'Tu cita fue marcada como finalizada.', c_fin, clave_fin);
+        INSERT INTO notificacion (usuario_id, tipo, mensaje, referencia_id, evento_clave)
+            VALUES (u_tutor, 'CITA_NO_ASISTIO', 'Tu cita fue marcada como no asistió.', c_noasistio, clave_noasistio);
         PERFORM pg_temp.debe_pasar('las notificaciones del tutor quedan sin leer y ligadas a la cita',
             (SELECT count(*) FROM notificacion WHERE usuario_id = u_tutor AND referencia_id IN (c_fin, c_noasistio) AND leida_en IS NULL) = 2);
+        PERFORM pg_temp.debe_fallar('una transición no crea avisos duplicados para el mismo destinatario',
+            format($q$INSERT INTO notificacion (usuario_id, tipo, mensaje, referencia_id, evento_clave)
+                       VALUES (%L, 'CITA_FINALIZADA', 'reintento', %L, %L)$q$,
+                   u_tutor, c_fin, clave_fin), '23505');
         PERFORM pg_temp.debe_fallar('una notificación necesita un usuario real',
-            format($q$INSERT INTO notificacion (usuario_id, tipo, mensaje) VALUES (gen_random_uuid(), 'CITA_FINALIZADA', 'x')$q$), '23503');
+            format($q$INSERT INTO notificacion (usuario_id, tipo, mensaje, evento_clave)
+                       VALUES (gen_random_uuid(), 'CITA_FINALIZADA', 'x', 'prueba:usuario-invalido')$q$), '23503');
         PERFORM pg_temp.debe_fallar('una notificación necesita mensaje',
-            format($q$INSERT INTO notificacion (usuario_id, tipo) VALUES (%L, 'CITA_FINALIZADA')$q$, u_tutor), '23502');
+            format($q$INSERT INTO notificacion (usuario_id, tipo, evento_clave)
+                       VALUES (%L, 'CITA_FINALIZADA', 'prueba:mensaje-ausente')$q$, u_tutor), '23502');
     END;
 
     -- ---------- HU-078: registro de fundaciones ----------
