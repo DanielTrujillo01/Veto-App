@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { IdentidadModule } from '../identidad/identidad.module';
+import { DashboardController } from './dashboard.controller';
+import { DashboardService } from './dashboard.service';
 import { IndicadoresPilotoController } from './indicadores-piloto.controller';
 import { IndicadoresPilotoService } from './indicadores-piloto.service';
 
@@ -14,7 +16,7 @@ import { IndicadoresPilotoService } from './indicadores-piloto.service';
  */
 @Module({
   imports: [IdentidadModule],
-  controllers: [IndicadoresPilotoController],
-  providers: [IndicadoresPilotoService],
+  controllers: [DashboardController, IndicadoresPilotoController],
+  providers: [DashboardService, IndicadoresPilotoService],
 })
 export class ReportesModule {}

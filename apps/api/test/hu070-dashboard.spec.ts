@@ -1,0 +1,196 @@
+import request from 'supertest';
+import { ReportesModule } from '../src/modules/reportes/reportes.module';
+import { COOKIE, TUTOR, crearApp, type UsuarioPrueba } from './utilidades';
+
+const EQUIPO_VETO: UsuarioPrueba = {
+  id: 'd4d4d4d4-d4d4-4d4d-8d4d-d4d4d4d4d4d4',
+  nombre: 'Equipo Veto',
+  correo: 'admin@veto.co',
+  celular: '3006667788',
+  rol: 'EQUIPO_VETO',
+};
+const RUTA = '/api/admin/reportes/dashboard';
+
+function baseDeDatos(fila: Record<string, unknown>, usuario: UsuarioPrueba = EQUIPO_VETO) {
+  const consultas: { sql: string; valores: unknown[] }[] = [];
+  const db = {
+    query: jest.fn(async (sql: string, valores: unknown[] = []) => {
+      consultas.push({ sql, valores });
+      if (sql.includes('WHERE s.token_hash = $1')) {
+        return { rows: usuario ? [usuario] : [], rowCount: usuario ? 1 : 0 };
+      }
+      if (sql.includes('WITH parametros AS')) return { rows: [fila], rowCount: 1 };
+      return { rows: [], rowCount: 0 };
+    }),
+    withUser: jest.fn(),
+    ping: jest.fn(async () => true),
+  };
+  return { db, consultas };
+}
+
+const FILA_CON_DATOS = {
+  consultado_en: new Date('2026-02-01T10:00:00.000Z'),
+  desde: '2026-01-01',
+  hasta: '2026-01-31',
+  usuarios_con_sesion: '2',
+  actividad_por_rol: [{ rol: 'TUTOR', usuarios: 2 }],
+  total_citas: '20',
+  citas_finalizadas: '12',
+  citas_no_asistio: '2',
+  citas_canceladas: '3',
+  citas_pendientes: '1',
+  citas_agendadas: '2',
+  base_rendimiento: '17',
+  tasa_finalizacion: '70.59',
+  tasa_inasistencia: '11.76',
+  tasa_cancelacion: '17.65',
+  servicios_mas_solicitados: [{ id: 'servicio-1', nombre: 'Consulta', solicitudes: 12 }],
+  fechas_mas_ocupadas: [{ fecha: '2026-01-15', solicitudes: 5 }],
+  horas_mas_ocupadas: [{ hora: 10, solicitudes: 7 }],
+};
+
+describe('HU-070 · dashboard operativo', () => {
+  it('devuelve los indicadores y calcula los datos en el periodo solicitado', async () => {
+    const escenario = baseDeDatos(FILA_CON_DATOS);
+    const app = await crearApp([ReportesModule], escenario.db);
+
+    const respuesta = await request(app.getHttpServer())
+      .get(RUTA)
+      .query({ desde: '2026-01-01', hasta: '2026-01-31' })
+      .set('Cookie', COOKIE)
+      .expect(200);
+
+    expect(respuesta.headers['cache-control']).toBe('no-store');
+    expect(respuesta.body).toMatchObject({
+      periodo: {
+        desde: '2026-01-01',
+        hasta: '2026-01-31',
+        zonaHoraria: 'America/Bogota',
+        limites: 'inclusivos',
+      },
+      consultadoEn: '2026-02-01T10:00:00.000Z',
+      frecuenciaActualizacionSegundos: 60,
+      actividadUsuarios: {
+        estado: 'DISPONIBLE',
+        usuariosConSesion: 2,
+        porRol: [{ rol: 'TUTOR', usuarios: 2 }],
+      },
+      serviciosMasSolicitados: {
+        estado: 'DISPONIBLE',
+        elementos: [{ id: 'servicio-1', nombre: 'Consulta', solicitudes: 12 }],
+      },
+      ocupacion: {
+        estado: 'DISPONIBLE',
+        fechasMasOcupadas: [{ fecha: '2026-01-15', solicitudes: 5 }],
+        horasMasOcupadas: [{ hora: 10, solicitudes: 7 }],
+      },
+      rendimiento: {
+        estado: 'DISPONIBLE',
+        totalCitas: 20,
+        citasFinalizadas: 12,
+        citasNoAsistio: 2,
+        citasCanceladas: 3,
+        citasPendientes: 1,
+        citasAgendadas: 2,
+        baseTasas: 17,
+        tasaFinalizacion: 70.59,
+        tasaInasistencia: 11.76,
+        tasaCancelacion: 17.65,
+      },
+    });
+
+    expect(respuesta.body.actividadUsuarios).toEqual({
+      estado: 'DISPONIBLE',
+      usuariosConSesion: 2,
+      porRol: [{ rol: 'TUTOR', usuarios: 2 }],
+    });
+
+    const consulta = escenario.consultas.find((entrada) =>
+      entrada.sql.includes('WITH parametros AS'),
+    );
+    expect(consulta?.valores).toEqual(['2026-01-01', '2026-01-31']);
+    expect(consulta?.sql).toContain("AT TIME ZONE 'America/Bogota'");
+    expect(consulta?.sql).toContain("estado IN ('FINALIZADA', 'NO_ASISTIO', 'CANCELADA')");
+    await app.close();
+  });
+
+  it('marca SIN_DATOS y no presenta métricas de citas como cero', async () => {
+    const sinDatos = {
+      ...FILA_CON_DATOS,
+      total_citas: '0',
+      citas_finalizadas: '0',
+      citas_no_asistio: '0',
+      citas_canceladas: '0',
+      citas_pendientes: '0',
+      citas_agendadas: '0',
+      base_rendimiento: '0',
+      tasa_finalizacion: null,
+      tasa_inasistencia: null,
+      tasa_cancelacion: null,
+      servicios_mas_solicitados: [],
+      fechas_mas_ocupadas: [],
+      horas_mas_ocupadas: [],
+    };
+    const escenario = baseDeDatos(sinDatos);
+    const app = await crearApp([ReportesModule], escenario.db);
+
+    const respuesta = await request(app.getHttpServer())
+      .get(RUTA)
+      .set('Cookie', COOKIE)
+      .expect(200);
+
+    expect(respuesta.body.serviciosMasSolicitados).toEqual({ estado: 'SIN_DATOS', elementos: [] });
+    expect(respuesta.body.ocupacion).toEqual({
+      estado: 'SIN_DATOS',
+      fechasMasOcupadas: [],
+      horasMasOcupadas: [],
+    });
+    expect(respuesta.body.rendimiento).toEqual({
+      estado: 'SIN_DATOS',
+      totalCitas: null,
+      citasFinalizadas: null,
+      citasNoAsistio: null,
+      citasCanceladas: null,
+      citasPendientes: null,
+      citasAgendadas: null,
+      baseTasas: null,
+      tasaFinalizacion: null,
+      tasaInasistencia: null,
+      tasaCancelacion: null,
+    });
+    await app.close();
+  });
+
+  it('rechaza fechas incompletas o inválidas antes de consultar el dashboard', async () => {
+    const escenario = baseDeDatos(FILA_CON_DATOS);
+    const app = await crearApp([ReportesModule], escenario.db);
+
+    await request(app.getHttpServer())
+      .get(RUTA)
+      .query({ desde: '2026-01-01' })
+      .set('Cookie', COOKIE)
+      .expect(400);
+    await request(app.getHttpServer())
+      .get(RUTA)
+      .query({ desde: '2026-02-31', hasta: '2026-03-01' })
+      .set('Cookie', COOKIE)
+      .expect(400);
+
+    expect(escenario.consultas.some((entrada) => entrada.sql.includes('WITH parametros AS'))).toBe(
+      false,
+    );
+    await app.close();
+  });
+
+  it('solo permite consultar el dashboard al Equipo Veto', async () => {
+    const escenario = baseDeDatos(FILA_CON_DATOS, TUTOR);
+    const app = await crearApp([ReportesModule], escenario.db);
+
+    await request(app.getHttpServer()).get(RUTA).set('Cookie', COOKIE).expect(403);
+
+    expect(escenario.consultas.some((entrada) => entrada.sql.includes('WITH parametros AS'))).toBe(
+      false,
+    );
+    await app.close();
+  });
+});
