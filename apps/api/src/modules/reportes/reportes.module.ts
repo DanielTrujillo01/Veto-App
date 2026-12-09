@@ -9,7 +9,7 @@ import { IndicadoresPilotoService } from './indicadores-piloto.service';
  * Módulo reportes: Dashboards y reportes (solo lectura sobre las vistas).
  *
  * Tablas propias: v_citas_reporte, v_ventas_productos
- * Historias:      HU-070, 071, 073, 074
+ * Historias:      HU-070, 071, 073, 074, 077
  *
  * Regla: solo este módulo escribe en sus tablas. Si otro módulo necesita un dato,
  * lo pide a través de un servicio exportado por este módulo, nunca con SQL directo.

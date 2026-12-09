@@ -14,6 +14,7 @@ type ItemServicio = { id: string; nombre: string; solicitudes: number };
 type ItemFecha = { fecha: string; solicitudes: number };
 type ItemHora = { hora: number; solicitudes: number };
 type ActividadRol = { rol: string; usuarios: number };
+type Barra = { categoria: string; valor: number; referenciaId?: string };
 
 type DashboardRow = {
   consultado_en: Date;
@@ -34,6 +35,10 @@ type DashboardRow = {
   servicios_mas_solicitados: ItemServicio[];
   fechas_mas_ocupadas: ItemFecha[];
   horas_mas_ocupadas: ItemHora[];
+  servicios_grafico: { id: string; categoria: string; valor: number }[];
+  fechas_grafico: Barra[];
+  horas_grafico: { categoria: string; hora: number; valor: number }[];
+  estados_grafico: Barra[];
 };
 
 @Injectable()
@@ -116,6 +121,63 @@ export class DashboardService {
               ORDER BY solicitudes DESC, hora
               LIMIT 5
            ) top_horas
+       ), servicios_grafico AS (
+         SELECT COALESCE(
+                  jsonb_agg(
+                    jsonb_build_object('id', servicio_id, 'categoria', servicio, 'valor', solicitudes)
+                    ORDER BY solicitudes DESC, servicio
+                  ), '[]'::jsonb
+                ) AS datos
+           FROM (
+             SELECT servicio_id, servicio, count(*) AS solicitudes
+               FROM citas_periodo
+              GROUP BY servicio_id, servicio
+              ORDER BY solicitudes DESC, servicio
+              LIMIT 10
+           ) top_servicios
+       ), fechas_grafico AS (
+         SELECT COALESCE(
+                  jsonb_agg(jsonb_build_object('categoria', fecha, 'valor', solicitudes) ORDER BY fecha),
+                  '[]'::jsonb
+                ) AS datos
+           FROM (
+             SELECT to_char((inicio AT TIME ZONE 'America/Bogota')::date, 'YYYY-MM-DD') AS fecha,
+                    count(*) AS solicitudes
+               FROM citas_periodo
+              GROUP BY (inicio AT TIME ZONE 'America/Bogota')::date
+           ) fechas_por_dia
+       ), horas_contadas AS (
+         SELECT extract(hour FROM inicio AT TIME ZONE 'America/Bogota')::int AS hora,
+                count(*) AS solicitudes
+           FROM citas_periodo
+          GROUP BY extract(hour FROM inicio AT TIME ZONE 'America/Bogota')::int
+       ), horas_grafico AS (
+         SELECT COALESCE(
+                  jsonb_agg(
+                    jsonb_build_object(
+                      'categoria', lpad(serie.hora::text, 2, '0') || ':00',
+                      'hora', serie.hora,
+                      'valor', COALESCE(hc.solicitudes, 0)
+                    ) ORDER BY serie.hora
+                  ), '[]'::jsonb
+                ) AS datos
+           FROM generate_series(0, 23) AS serie(hora)
+           LEFT JOIN horas_contadas hc USING (hora)
+       ), estados_contados AS (
+         SELECT estado, count(*) AS solicitudes
+           FROM citas_periodo
+          GROUP BY estado
+       ), estados_grafico AS (
+         SELECT COALESCE(
+                  jsonb_agg(
+                    jsonb_build_object(
+                      'categoria', e.estado::text,
+                      'valor', COALESCE(ec.solicitudes, 0)
+                    ) ORDER BY e.estado
+                  ), '[]'::jsonb
+                ) AS datos
+           FROM unnest(enum_range(NULL::estado_cita)) AS e(estado)
+           LEFT JOIN estados_contados ec USING (estado)
        )
        SELECT now() AS consultado_en, p.desde::text AS desde, p.hasta::text AS hasta,
               a.usuarios_con_sesion,
@@ -126,13 +188,21 @@ export class DashboardService {
               m.tasa_finalizacion, m.tasa_inasistencia, m.tasa_cancelacion,
               servicios.elementos AS servicios_mas_solicitados,
               fechas.elementos AS fechas_mas_ocupadas,
-              horas.elementos AS horas_mas_ocupadas
+              horas.elementos AS horas_mas_ocupadas,
+              servicios_grafico.datos AS servicios_grafico,
+              fechas_grafico.datos AS fechas_grafico,
+              horas_grafico.datos AS horas_grafico,
+              estados_grafico.datos AS estados_grafico
          FROM parametros p
          CROSS JOIN actividad a
          CROSS JOIN metricas m
          CROSS JOIN servicios
          CROSS JOIN fechas
-         CROSS JOIN horas`,
+         CROSS JOIN horas
+         CROSS JOIN servicios_grafico
+         CROSS JOIN fechas_grafico
+         CROSS JOIN horas_grafico
+         CROSS JOIN estados_grafico`,
       [
         filtros.desde ?? null,
         filtros.hasta ?? null,
@@ -191,6 +261,37 @@ export class DashboardService {
         tasaFinalizacion: tasa(fila.tasa_finalizacion),
         tasaInasistencia: tasa(fila.tasa_inasistencia),
         tasaCancelacion: tasa(fila.tasa_cancelacion),
+      },
+      graficos: {
+        estado: hayCitas ? 'DISPONIBLE' : 'SIN_DATOS',
+        serviciosMasSolicitados: {
+          titulo: 'Citas por servicio',
+          datos: hayCitas
+            ? fila.servicios_grafico.map((item) => ({
+                referenciaId: item.id,
+                categoria: item.categoria,
+                valor: Number(item.valor),
+              }))
+            : [],
+        },
+        citasPorFecha: {
+          titulo: 'Citas por fecha',
+          datos: hayCitas
+            ? fila.fechas_grafico.map((item) => ({ ...item, valor: Number(item.valor) }))
+            : [],
+        },
+        citasPorHora: {
+          titulo: 'Citas por hora',
+          datos: hayCitas
+            ? fila.horas_grafico.map((item) => ({ ...item, valor: Number(item.valor) }))
+            : [],
+        },
+        citasPorEstado: {
+          titulo: 'Citas por estado',
+          datos: hayCitas
+            ? fila.estados_grafico.map((item) => ({ ...item, valor: Number(item.valor) }))
+            : [],
+        },
       },
     };
   }

@@ -55,7 +55,8 @@ export class DashboardController {
       'Consulta datos actuales en cada petición. Si no se indican fechas usa los últimos 30 días ' +
       'calendario, inclusive, en America/Bogota. Cada métrica declara SIN_DATOS cuando el periodo ' +
       'no contiene registros fuente. Acepta filtros combinables por servicioId, aliadoId, especieId ' +
-      'y estado; se aplican a todos los indicadores basados en citas.',
+      'y estado; se aplican a todos los indicadores basados en citas. También entrega series para ' +
+      'gráficos de barras por servicio, fecha, hora y estado dentro de la propiedad graficos.',
   })
   @ApiQuery({ name: 'desde', required: false, type: String, example: '2026-01-01' })
   @ApiQuery({ name: 'hasta', required: false, type: String, example: '2026-01-30' })
