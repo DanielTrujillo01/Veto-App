@@ -24,9 +24,10 @@ import type {
   SolicitudAdopcionDetalleFundacion,
   SolicitudAdopcionDecision,
   DecisionSolicitudAdopcion,
+  EstadoModeracion,
 } from '@veto/shared';
 import { datosPersonalesCompletosSchema } from '@veto/shared';
-import { DatabaseService } from '../../database/database.service';
+import { DatabaseService, type Consultor } from '../../database/database.service';
 import { esErrorPg, PG } from '../../common/validacion';
 import { CorreoService } from '../identidad/correo.service';
 import { AdopcionRepository } from './adopcion.repository';
@@ -40,6 +41,16 @@ export class AdopcionService {
     private readonly repository: AdopcionRepository,
     private readonly correo: CorreoService,
   ) {}
+
+  listarMediosParaModeracion(client: Consultor, estado?: EstadoModeracion) {
+    return this.repository.listarMediosParaModeracion(client, estado);
+  }
+
+  async cambiarModeracionMedio(client: Consultor, medioId: string, estado: EstadoModeracion) {
+    const medio = await this.repository.cambiarModeracionMedio(client, medioId, estado);
+    if (!medio) throw new NotFoundException('El medio de adopción no existe');
+    return medio;
+  }
 
   /** HU-092: cancela una solicitud del tutor si el proceso aún permite retirarla. */
   cancelarSolicitud(tutorId: string, solicitudId: string): Promise<SolicitudAdopcionCancelada> {

@@ -111,6 +111,19 @@ reinicios o instancias.
   consulta su propio resultado con `GET /api/aliados/me/fundacion`. Solo aliados `ACTIVO` pueden
   publicar mascotas en adopción; la base de datos rechaza también las publicaciones de fundaciones
   rechazadas.
+- **Moderación de aliados (HU-066):** los endpoints `GET /api/admin/moderacion/servicios`,
+  `GET /api/admin/moderacion/productos` y `GET /api/admin/moderacion/fotos` son exclusivos de
+  `EQUIPO_VETO` y aceptan el filtro opcional `?estado=PUBLICADO|MARCADO|OCULTO`. Para decidir se usa
+  `PATCH /api/admin/moderacion/servicios/:id`, `PATCH /api/admin/moderacion/productos/:id` o
+  `PATCH /api/admin/moderacion/fotos/:id`, con cuerpo `{ estado, motivo? }`. `PUBLICADO` aprueba o
+  vuelve a publicar; `MARCADO` y `OCULTO` requieren motivo. Cada cambio modifica la publicación,
+  registra al administrador, el objetivo, la acción y el motivo en `accion_admin` dentro de la
+  misma transacción. `GET /api/admin/moderacion/medios-adopcion` y
+  `PATCH /api/admin/moderacion/medios-adopcion/:id` cubren además las fotos y videos de adopción;
+  el listado incluye `tipo` (`FOTO` o `VIDEO`), URL y publicación asociada. Los medios de adopción
+  tienen moderación individual, y el catálogo público solo devuelve los que están `PUBLICADO`.
+  `/fotos` corresponde a fotos de productos; `/medios-adopcion` corresponde a fotos y videos de
+  publicaciones de adopción.
 - **Publicación de mascotas en adopción (HU-080):** una fundación autenticada y `ACTIVO` publica con
   `POST /api/adopciones` enviando `nombre`, `especieId`, `edadMeses`, `sexo`, `tamano` y `ubicacion`;
   `descripcion` es opcional. La API valida todos los campos, crea la publicación en estado inicial

@@ -42,6 +42,7 @@ DECLARE
     sede1 uuid; sede2 uuid; vet1 uuid; vet2 uuid; srv uuid; masc uuid; masc_gato uuid;
     masc_limite uuid;
     cita1 uuid; cita2 uuid; cons uuid; prod uuid; ped uuid; ped2 uuid; mad uuid;
+    media_foto_oculta uuid; media_foto_visible uuid; media_video uuid;
     dia smallint;
 BEGIN
     -- ---------- Usuarios ----------
@@ -354,6 +355,24 @@ BEGIN
     INSERT INTO mascota_adopcion (fundacion_id, nombre, especie_id, edad_meses, sexo, tamano, ubicacion, foto_url)
         VALUES (a_fund, 'Rocky', perro, 12, 'MACHO', 'MEDIANO', 'Suba', 'https://cdn.veto.co/rocky.jpg') RETURNING id INTO mad;
     PERFORM pg_temp.debe_pasar('el catálogo muestra la mascota disponible', (SELECT count(*) FROM v_catalogo_adopcion WHERE id = mad) = 1);
+    INSERT INTO mascota_adopcion_media (mascota_adopcion_id, tipo, url, posicion)
+        VALUES (mad, 'FOTO', 'https://cdn.veto.co/rocky-oculta.jpg', 1) RETURNING id INTO media_foto_oculta;
+    INSERT INTO mascota_adopcion_media (mascota_adopcion_id, tipo, url, posicion)
+        VALUES (mad, 'FOTO', 'https://cdn.veto.co/rocky-visible.jpg', 2) RETURNING id INTO media_foto_visible;
+    INSERT INTO mascota_adopcion_media (mascota_adopcion_id, tipo, url, posicion)
+        VALUES (mad, 'VIDEO', 'https://cdn.veto.co/rocky-video.mp4', 11) RETURNING id INTO media_video;
+    PERFORM pg_temp.debe_pasar('el catálogo muestra fotos y video publicados',
+        (SELECT fotos = ARRAY['https://cdn.veto.co/rocky-oculta.jpg','https://cdn.veto.co/rocky-visible.jpg']
+                AND video_url = 'https://cdn.veto.co/rocky-video.mp4'
+           FROM v_catalogo_adopcion WHERE id = mad));
+    UPDATE mascota_adopcion_media SET moderacion = 'OCULTO' WHERE id = media_foto_oculta;
+    PERFORM pg_temp.debe_pasar('ocultar una foto no oculta otras fotos ni el video',
+        (SELECT fotos = ARRAY['https://cdn.veto.co/rocky-visible.jpg']
+                AND video_url = 'https://cdn.veto.co/rocky-video.mp4'
+           FROM v_catalogo_adopcion WHERE id = mad));
+    UPDATE mascota_adopcion_media SET moderacion = 'MARCADO' WHERE id = media_video;
+    PERFORM pg_temp.debe_pasar('un video marcado no se expone en el catálogo',
+        (SELECT video_url IS NULL FROM v_catalogo_adopcion WHERE id = mad));
     PERFORM pg_temp.debe_pasar('el catálogo NO expone a la fundación',
         NOT EXISTS (SELECT 1 FROM information_schema.columns
                     WHERE table_schema = 'veto' AND table_name = 'v_catalogo_adopcion'

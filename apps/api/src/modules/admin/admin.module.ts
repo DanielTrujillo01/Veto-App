@@ -1,8 +1,13 @@
 import { Module } from '@nestjs/common';
 import { AliadosModule } from '../aliados/aliados.module';
 import { IdentidadModule } from '../identidad/identidad.module';
+import { ComercioModule } from '../comercio/comercio.module';
+import { ServiciosModule } from '../servicios/servicios.module';
+import { AdopcionModule } from '../adopcion/adopcion.module';
 import { AdminFundacionesController } from './fundaciones.controller';
 import { AdminFundacionesService } from './fundaciones.service';
+import { AdminModeracionController } from './moderacion.controller';
+import { AdminModeracionService } from './moderacion.service';
 
 /**
  * Módulo admin: Moderación y estado de cuentas del Equipo Veto.
@@ -14,8 +19,8 @@ import { AdminFundacionesService } from './fundaciones.service';
  * lo pide a través de un servicio exportado por este módulo, nunca con SQL directo.
  */
 @Module({
-  imports: [IdentidadModule, AliadosModule],
-  controllers: [AdminFundacionesController],
-  providers: [AdminFundacionesService],
+  imports: [IdentidadModule, AliadosModule, ComercioModule, ServiciosModule, AdopcionModule],
+  controllers: [AdminFundacionesController, AdminModeracionController],
+  providers: [AdminFundacionesService, AdminModeracionService],
 })
 export class AdminModule {}
