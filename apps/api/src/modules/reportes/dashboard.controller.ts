@@ -15,7 +15,14 @@ const fechaSchema = z
   }, 'La fecha no es válida');
 
 const FiltrosDashboardSchema = z
-  .object({ desde: fechaSchema.optional(), hasta: fechaSchema.optional() })
+  .object({
+    desde: fechaSchema.optional(),
+    hasta: fechaSchema.optional(),
+    servicioId: z.string().uuid().optional(),
+    aliadoId: z.string().uuid().optional(),
+    especieId: z.coerce.number().int().min(1).max(32767).optional(),
+    estado: z.enum(['PENDIENTE', 'AGENDADA', 'FINALIZADA', 'NO_ASISTIO', 'CANCELADA']).optional(),
+  })
   .superRefine(({ desde, hasta }, contexto) => {
     if ((desde && !hasta) || (!desde && hasta)) {
       contexto.addIssue({
@@ -47,10 +54,19 @@ export class DashboardController {
     description:
       'Consulta datos actuales en cada petición. Si no se indican fechas usa los últimos 30 días ' +
       'calendario, inclusive, en America/Bogota. Cada métrica declara SIN_DATOS cuando el periodo ' +
-      'no contiene registros fuente.',
+      'no contiene registros fuente. Acepta filtros combinables por servicioId, aliadoId, especieId ' +
+      'y estado; se aplican a todos los indicadores basados en citas.',
   })
   @ApiQuery({ name: 'desde', required: false, type: String, example: '2026-01-01' })
   @ApiQuery({ name: 'hasta', required: false, type: String, example: '2026-01-30' })
+  @ApiQuery({ name: 'servicioId', required: false, type: String, format: 'uuid' })
+  @ApiQuery({ name: 'aliadoId', required: false, type: String, format: 'uuid' })
+  @ApiQuery({ name: 'especieId', required: false, type: Number, example: 1 })
+  @ApiQuery({
+    name: 'estado',
+    required: false,
+    enum: ['PENDIENTE', 'AGENDADA', 'FINALIZADA', 'NO_ASISTIO', 'CANCELADA'],
+  })
   consultar(@Query() query: unknown) {
     const filtros = validar(FiltrosDashboardSchema, query);
     return this.dashboard.consultar(filtros);

@@ -1,7 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.service';
 
-type FiltrosDashboard = { desde?: string; hasta?: string };
+type FiltrosDashboard = {
+  desde?: string;
+  hasta?: string;
+  servicioId?: string;
+  aliadoId?: string;
+  especieId?: number;
+  estado?: 'PENDIENTE' | 'AGENDADA' | 'FINALIZADA' | 'NO_ASISTIO' | 'CANCELADA';
+};
 
 type ItemServicio = { id: string; nombre: string; solicitudes: number };
 type ItemFecha = { fecha: string; solicitudes: number };
@@ -37,7 +44,9 @@ export class DashboardService {
     const resultado = await this.database.query<DashboardRow>(
       `WITH parametros AS (
          SELECT COALESCE($1::date, (now() AT TIME ZONE 'America/Bogota')::date - 29) AS desde,
-                COALESCE($2::date, (now() AT TIME ZONE 'America/Bogota')::date) AS hasta
+                COALESCE($2::date, (now() AT TIME ZONE 'America/Bogota')::date) AS hasta,
+                $3::uuid AS servicio_id, $4::uuid AS aliado_id,
+                $5::smallint AS especie_id, $6::estado_cita AS estado
        ), sesiones_actuales AS (
          SELECT s.usuario_id, u.rol
            FROM sesion s
@@ -54,9 +63,15 @@ export class DashboardService {
          SELECT c.inicio, c.estado, s.id AS servicio_id, s.nombre AS servicio
            FROM cita c
            JOIN servicio s ON s.id = c.servicio_id
+           JOIN aliado a ON a.id = c.aliado_id
+           JOIN mascota m ON m.id = c.mascota_id
            CROSS JOIN parametros p
           WHERE c.inicio >= (p.desde::timestamp AT TIME ZONE 'America/Bogota')
             AND c.inicio < ((p.hasta + 1)::timestamp AT TIME ZONE 'America/Bogota')
+            AND (p.servicio_id IS NULL OR c.servicio_id = p.servicio_id)
+            AND (p.aliado_id IS NULL OR c.aliado_id = p.aliado_id)
+            AND (p.especie_id IS NULL OR m.especie_id = p.especie_id)
+            AND (p.estado IS NULL OR c.estado = p.estado)
        ), totales AS (
          SELECT count(*) AS total_citas,
                 count(*) FILTER (WHERE estado = 'FINALIZADA') AS citas_finalizadas,
@@ -118,7 +133,14 @@ export class DashboardService {
          CROSS JOIN servicios
          CROSS JOIN fechas
          CROSS JOIN horas`,
-      [filtros.desde ?? null, filtros.hasta ?? null],
+      [
+        filtros.desde ?? null,
+        filtros.hasta ?? null,
+        filtros.servicioId ?? null,
+        filtros.aliadoId ?? null,
+        filtros.especieId ?? null,
+        filtros.estado ?? null,
+      ],
     );
 
     const fila = resultado.rows[0];
@@ -134,6 +156,12 @@ export class DashboardService {
         hasta: fila.hasta,
         zonaHoraria: 'America/Bogota',
         limites: 'inclusivos',
+      },
+      filtros: {
+        servicioId: filtros.servicioId ?? null,
+        aliadoId: filtros.aliadoId ?? null,
+        especieId: filtros.especieId ?? null,
+        estado: filtros.estado ?? null,
       },
       consultadoEn: fila.consultado_en,
       frecuenciaActualizacionSegundos: 60,

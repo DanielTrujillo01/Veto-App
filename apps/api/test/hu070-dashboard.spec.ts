@@ -108,9 +108,73 @@ describe('HU-070 · dashboard operativo', () => {
     const consulta = escenario.consultas.find((entrada) =>
       entrada.sql.includes('WITH parametros AS'),
     );
-    expect(consulta?.valores).toEqual(['2026-01-01', '2026-01-31']);
+    expect(consulta?.valores).toEqual(['2026-01-01', '2026-01-31', null, null, null, null]);
     expect(consulta?.sql).toContain("AT TIME ZONE 'America/Bogota'");
     expect(consulta?.sql).toContain("estado IN ('FINALIZADA', 'NO_ASISTIO', 'CANCELADA')");
+    await app.close();
+  });
+
+  it('combina servicio, aliado, especie y estado en todos los agregados de citas', async () => {
+    const escenario = baseDeDatos(FILA_CON_DATOS);
+    const app = await crearApp([ReportesModule], escenario.db);
+    const filtros = {
+      desde: '2026-01-01',
+      hasta: '2026-01-31',
+      servicioId: '11111111-1111-4111-8111-111111111111',
+      aliadoId: '22222222-2222-4222-8222-222222222222',
+      especieId: '2',
+      estado: 'PENDIENTE',
+    };
+
+    const respuesta = await request(app.getHttpServer())
+      .get(RUTA)
+      .query(filtros)
+      .set('Cookie', COOKIE)
+      .expect(200);
+
+    expect(respuesta.body.filtros).toEqual({
+      servicioId: filtros.servicioId,
+      aliadoId: filtros.aliadoId,
+      especieId: 2,
+      estado: 'PENDIENTE',
+    });
+    const consulta = escenario.consultas.find((entrada) =>
+      entrada.sql.includes('WITH parametros AS'),
+    );
+    expect(consulta?.valores).toEqual([
+      filtros.desde,
+      filtros.hasta,
+      filtros.servicioId,
+      filtros.aliadoId,
+      2,
+      filtros.estado,
+    ]);
+    expect(consulta?.sql).toContain('c.servicio_id = p.servicio_id');
+    expect(consulta?.sql).toContain('c.aliado_id = p.aliado_id');
+    expect(consulta?.sql).toContain('m.especie_id = p.especie_id');
+    expect(consulta?.sql).toContain('c.estado = p.estado');
+    await app.close();
+  });
+
+  it('restablece todos los filtros opcionales al omitirlos', async () => {
+    const escenario = baseDeDatos(FILA_CON_DATOS);
+    const app = await crearApp([ReportesModule], escenario.db);
+
+    const respuesta = await request(app.getHttpServer())
+      .get(RUTA)
+      .set('Cookie', COOKIE)
+      .expect(200);
+
+    expect(respuesta.body.filtros).toEqual({
+      servicioId: null,
+      aliadoId: null,
+      especieId: null,
+      estado: null,
+    });
+    const consulta = escenario.consultas.find((entrada) =>
+      entrada.sql.includes('WITH parametros AS'),
+    );
+    expect(consulta?.valores).toEqual([null, null, null, null, null, null]);
     await app.close();
   });
 
@@ -175,6 +239,29 @@ describe('HU-070 · dashboard operativo', () => {
       .query({ desde: '2026-02-31', hasta: '2026-03-01' })
       .set('Cookie', COOKIE)
       .expect(400);
+    await request(app.getHttpServer())
+      .get(RUTA)
+      .query({ desde: '2026-03-02', hasta: '2026-03-01' })
+      .set('Cookie', COOKIE)
+      .expect(400);
+
+    expect(escenario.consultas.some((entrada) => entrada.sql.includes('WITH parametros AS'))).toBe(
+      false,
+    );
+    await app.close();
+  });
+
+  it.each([
+    { servicioId: 'no-es-uuid' },
+    { aliadoId: 'no-es-uuid' },
+    { especieId: '0' },
+    { especieId: '1.5' },
+    { estado: 'EN_REVISION' },
+  ])('rechaza filtros inválidos: %o', async (filtros) => {
+    const escenario = baseDeDatos(FILA_CON_DATOS);
+    const app = await crearApp([ReportesModule], escenario.db);
+
+    await request(app.getHttpServer()).get(RUTA).query(filtros).set('Cookie', COOKIE).expect(400);
 
     expect(escenario.consultas.some((entrada) => entrada.sql.includes('WITH parametros AS'))).toBe(
       false,
