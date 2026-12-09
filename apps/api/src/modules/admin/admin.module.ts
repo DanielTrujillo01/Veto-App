@@ -6,6 +6,8 @@ import { ServiciosModule } from '../servicios/servicios.module';
 import { AdopcionModule } from '../adopcion/adopcion.module';
 import { AdminFundacionesController } from './fundaciones.controller';
 import { AdminFundacionesService } from './fundaciones.service';
+import { AdminCuentasController } from './cuentas.controller';
+import { AdminCuentasService } from './cuentas.service';
 import { AdminModeracionController } from './moderacion.controller';
 import { AdminModeracionService } from './moderacion.service';
 
@@ -20,7 +22,7 @@ import { AdminModeracionService } from './moderacion.service';
  */
 @Module({
   imports: [IdentidadModule, AliadosModule, ComercioModule, ServiciosModule, AdopcionModule],
-  controllers: [AdminFundacionesController, AdminModeracionController],
-  providers: [AdminFundacionesService, AdminModeracionService],
+  controllers: [AdminFundacionesController, AdminModeracionController, AdminCuentasController],
+  providers: [AdminFundacionesService, AdminModeracionService, AdminCuentasService],
 })
 export class AdminModule {}

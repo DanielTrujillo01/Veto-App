@@ -124,6 +124,8 @@ reinicios o instancias.
   tienen moderación individual, y el catálogo público solo devuelve los que están `PUBLICADO`.
   `/fotos` corresponde a fotos de productos; `/medios-adopcion` corresponde a fotos y videos de
   publicaciones de adopción.
+- **Gestión de cuentas (HU-067, incluye la suspensión de aliados):** `GET /api/admin/cuentas`
+  lista las cuentas y, cuando existe, el aliado asociado; acepta `?estado=ACTIVA|SUSPENDIDA|ELIMINADA`. `PATCH /api/admin/cuentas/:usuarioId/estado` recibe `{ estado: "SUSPENDIDA" | "ACTIVA", motivo? }`; suspender exige motivo y reactivar lo admite opcionalmente. Solo `EQUIPO_VETO` puede consultar o cambiar estados; no se puede alterar la propia cuenta ni reactivar o suspender una cuenta eliminada. La cuenta y la extensión de aliado se muestran juntas porque no existen cuentas independientes de aliados: al suspender una cuenta `ALIADO`, un aliado que estaba `ACTIVO` pasa a `SUSPENDIDO` y deja de estar disponible para nuevas operaciones. Al reactivar la cuenta, el aliado solo vuelve a `ACTIVO` si esa suspensión lo cambió; estados `PENDIENTE`, `RECHAZADO` o suspensiones previas independientes se conservan. Cada transición escribe responsable, fecha y motivo en `accion_admin` dentro de la misma transacción; la sesión de una cuenta suspendida deja de ser válida en la siguiente petición porque identidad solo resuelve cuentas `ACTIVA`.
 - **Publicación de mascotas en adopción (HU-080):** una fundación autenticada y `ACTIVO` publica con
   `POST /api/adopciones` enviando `nombre`, `especieId`, `edadMeses`, `sexo`, `tamano` y `ubicacion`;
   `descripcion` es opcional. La API valida todos los campos, crea la publicación en estado inicial
