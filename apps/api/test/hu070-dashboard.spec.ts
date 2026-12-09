@@ -11,7 +11,11 @@ const EQUIPO_VETO: UsuarioPrueba = {
 };
 const RUTA = '/api/admin/reportes/dashboard';
 
-function baseDeDatos(fila: Record<string, unknown>, usuario: UsuarioPrueba = EQUIPO_VETO) {
+function baseDeDatos(
+  fila: Record<string, unknown>,
+  usuario: UsuarioPrueba = EQUIPO_VETO,
+  fallarDashboard = false,
+) {
   const consultas: { sql: string; valores: unknown[] }[] = [];
   const db = {
     query: jest.fn(async (sql: string, valores: unknown[] = []) => {
@@ -19,7 +23,10 @@ function baseDeDatos(fila: Record<string, unknown>, usuario: UsuarioPrueba = EQU
       if (sql.includes('WHERE s.token_hash = $1')) {
         return { rows: usuario ? [usuario] : [], rowCount: usuario ? 1 : 0 };
       }
-      if (sql.includes('WITH parametros AS')) return { rows: [fila], rowCount: 1 };
+      if (sql.includes('WITH parametros AS')) {
+        if (fallarDashboard) throw new Error('Fallo al consultar dashboard');
+        return { rows: [fila], rowCount: 1 };
+      }
       return { rows: [], rowCount: 0 };
     }),
     withUser: jest.fn(),
@@ -63,7 +70,47 @@ const FILA_CON_DATOS = {
   ],
 };
 
-describe('HU-070 · dashboard operativo', () => {
+const RUTA_PDF = `${RUTA}/pdf`;
+
+describe('HU-070 / HU-075 · dashboard y exportación PDF', () => {
+  it('descarga un PDF binario con filtros, periodo y nombre de archivo', async () => {
+    const escenario = baseDeDatos(FILA_CON_DATOS);
+    const app = await crearApp([ReportesModule], escenario.db);
+
+    const respuesta = await request(app.getHttpServer())
+      .get(RUTA_PDF)
+      .query({ desde: '2026-01-01', hasta: '2026-01-31', estado: 'FINALIZADA' })
+      .set('Cookie', COOKIE)
+      .buffer(true)
+      .parse((res, callback) => {
+        const partes: Buffer[] = [];
+        res.on('data', (parte: Buffer | Uint8Array) => partes.push(Buffer.from(parte)));
+        res.on('end', () => callback(null, Buffer.concat(partes)));
+      })
+      .expect(200);
+
+    expect(respuesta.headers['content-type']).toContain('application/pdf');
+    expect(respuesta.headers['content-disposition']).toBe(
+      'attachment; filename="reporte-dashboard.pdf"',
+    );
+    expect(respuesta.headers['cache-control']).toBe('no-store');
+    expect(Buffer.isBuffer(respuesta.body)).toBe(true);
+    expect(respuesta.body.subarray(0, 5).toString('ascii')).toBe('%PDF-');
+    expect(
+      escenario.consultas.find((entrada) => entrada.sql.includes('WITH parametros AS'))?.valores,
+    ).toEqual(['2026-01-01', '2026-01-31', null, null, null, 'FINALIZADA']);
+    await app.close();
+  });
+
+  it('responde con error HTTP si falla la consulta para generar el PDF', async () => {
+    const escenario = baseDeDatos(FILA_CON_DATOS, EQUIPO_VETO, true);
+    const app = await crearApp([ReportesModule], escenario.db);
+
+    await request(app.getHttpServer()).get(RUTA_PDF).set('Cookie', COOKIE).expect(500);
+
+    await app.close();
+  });
+
   it('devuelve los indicadores y calcula los datos en el periodo solicitado', async () => {
     const escenario = baseDeDatos(FILA_CON_DATOS);
     const app = await crearApp([ReportesModule], escenario.db);

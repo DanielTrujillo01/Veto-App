@@ -1,10 +1,12 @@
-import { Controller, Get, Header, Query, UseGuards } from '@nestjs/common';
-import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Header, Query, Res, UseGuards } from '@nestjs/common';
+import { ApiOperation, ApiProduces, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { z } from 'zod';
 import { validar } from '../../common/validacion';
 import { AuthGuard } from '../identidad/auth.guard';
 import { Roles, RolesGuard } from '../identidad/roles.guard';
 import { DashboardService } from './dashboard.service';
+import { DashboardPdfService } from './dashboard-pdf.service';
 
 const fechaSchema = z
   .string()
@@ -45,7 +47,10 @@ const FiltrosDashboardSchema = z
 @UseGuards(AuthGuard, RolesGuard)
 @Roles('EQUIPO_VETO')
 export class DashboardController {
-  constructor(private readonly dashboard: DashboardService) {}
+  constructor(
+    private readonly dashboard: DashboardService,
+    private readonly dashboardPdf: DashboardPdfService,
+  ) {}
 
   @Get('dashboard')
   @Header('Cache-Control', 'no-store')
@@ -71,5 +76,32 @@ export class DashboardController {
   consultar(@Query() query: unknown) {
     const filtros = validar(FiltrosDashboardSchema, query);
     return this.dashboard.consultar(filtros);
+  }
+
+  @Get('dashboard/pdf')
+  @ApiOperation({
+    summary: 'Descargar el reporte del dashboard en PDF (HU-075)',
+    description:
+      'Genera el PDF con los indicadores y gráficos del dashboard aplicando los mismos filtros y permisos.',
+  })
+  @ApiProduces('application/pdf')
+  @ApiResponse({ status: 200, description: 'Archivo PDF generado' })
+  @ApiQuery({ name: 'desde', required: false, type: String, example: '2026-01-01' })
+  @ApiQuery({ name: 'hasta', required: false, type: String, example: '2026-01-30' })
+  @ApiQuery({ name: 'servicioId', required: false, type: String, format: 'uuid' })
+  @ApiQuery({ name: 'aliadoId', required: false, type: String, format: 'uuid' })
+  @ApiQuery({ name: 'especieId', required: false, type: Number, example: 1 })
+  @ApiQuery({
+    name: 'estado',
+    required: false,
+    enum: ['PENDIENTE', 'AGENDADA', 'FINALIZADA', 'NO_ASISTIO', 'CANCELADA'],
+  })
+  async descargarPdf(@Query() query: unknown, @Res() response: Response): Promise<void> {
+    const filtros = validar(FiltrosDashboardSchema, query);
+    const pdf = await this.dashboardPdf.generar(filtros);
+    response.setHeader('Cache-Control', 'no-store');
+    response.setHeader('Content-Type', 'application/pdf');
+    response.setHeader('Content-Disposition', 'attachment; filename="reporte-dashboard.pdf"');
+    response.send(pdf);
   }
 }
