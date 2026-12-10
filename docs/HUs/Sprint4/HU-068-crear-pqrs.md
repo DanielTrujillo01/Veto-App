@@ -54,12 +54,12 @@ devuelve identificador de caso porque el seguimiento ocurre en el hilo de correo
 
 ### 4. Errores HTTP esperados
 
-| Código | Situación |
-| ------ | --------- |
-| `400` | Asunto/descripción vacíos o mayores a 500 caracteres. |
-| `401` | Falta una sesión válida. |
-| `503` | SMTP no acepta el mensaje; la interfaz debe permitir reintentar y no afirmar envío exitoso. |
-| `500` | Error interno; no se informa envío exitoso si no se obtuvo aceptación de SMTP. |
+| Código | Situación                                                                                   |
+| ------ | ------------------------------------------------------------------------------------------- |
+| `400`  | Asunto/descripción vacíos o mayores a 500 caracteres.                                       |
+| `401`  | Falta una sesión válida.                                                                    |
+| `503`  | SMTP no acepta el mensaje; la interfaz debe permitir reintentar y no afirmar envío exitoso. |
+| `500`  | Error interno; no se informa envío exitoso si no se obtuvo aceptación de SMTP.              |
 
 ### 5. Definition of Done (DoD)
 
@@ -77,6 +77,7 @@ devuelve identificador de caso porque el seguimiento ocurre en el hilo de correo
 - **Existente:** API NestJS usa sesión por cookie, `AuthGuard`, `RolesGuard`, `RequestAutenticada`, `validar()`/Zod y errores estándar; escrituras a nombre de un usuario usan `DatabaseService.withUser`. El `CorreoService` existente usa `nodemailer` y la configuración `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` y `MAIL_FROM`; ya se reutiliza para correos de cuentas, citas y solicitudes de adopción.
 - **No encontrado:** página/canal PQRS, buzón configurado o integración entrante. La migración `db/migrations/0001_baseline.sql` y posteriores no implementan una bandeja PQRS.
 - **Reutilizable:** `CorreoService`/SMTP permite envío saliente; requiere configurar el buzón de Equipo Veto y establecer el `Reply-To` del usuario. SMTP no recibe ni archiva respuestas entrantes en Veto.
+- **Implementación backend:** el destinatario se configura mediante `PQRS_DESTINO`; Docker local lo dirige a `equipo@veto.local` en Mailpit. No se persiste un caso ni el contenido en la base de datos.
 - **Propuesto:** página informativa y endpoint de envío autenticado, sin migración ni tabla de casos. Las respuestas y el hilo se conservan en el proveedor de correo compartido.
 - **Antecedente no normativo:** `docs/archivo/modelo-v1-completo/veto_schema.sql` asociaba PQRS a E13/E17 y proponía categorías `PETICION`, `QUEJA`, `RECLAMO`, `SUGERENCIA`, asunto, descripción, referencias opcionales, estado `RECIBIDA` y radicado numérico. Sus tablas no están en el esquema activo y sus valores no deben asumirse aprobados.
 - **Dependencia:** HU-069 configura y opera la bandeja compartida donde se responde y conserva el hilo. No se comparte modelo de casos en la aplicación.
