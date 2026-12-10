@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import type { EstadoModeracion } from '@veto/shared';
+import { DatabaseService, type Consultor } from '../../database/database.service';
 import type { PoolClient } from 'pg';
-import { DatabaseService } from '../../database/database.service';
 
 type ResenaRow = {
   id: string;
@@ -103,6 +104,48 @@ export class ResenasService {
           ORDER BY nombre`,
       )
       .then((resultado) => resultado.rows);
+  }
+
+  /** HU-063: cola administrativa, sin exponer identidad personal del tutor. */
+  async listarParaModeracion(client: Consultor, estado?: EstadoModeracion) {
+    const resultado = await client.query<{
+      id: string;
+      aliado_nombre: string;
+      calificacion: number;
+      comentario: string | null;
+      moderacion: EstadoModeracion;
+      creada_en: Date | string;
+    }>(
+      `SELECT r.id, a.nombre AS aliado_nombre, r.calificacion, r.comentario,
+              r.moderacion, r.creada_en
+         FROM resena r
+         JOIN aliado a ON a.id = r.aliado_id
+        WHERE ($1::estado_moderacion IS NULL OR r.moderacion = $1)
+        ORDER BY r.creada_en DESC, r.id DESC`,
+      [estado ?? null],
+    );
+    return resultado.rows.map((resena) => ({
+      id: resena.id,
+      aliadoNombre: resena.aliado_nombre,
+      calificacion: Number(resena.calificacion),
+      comentario: resena.comentario,
+      moderacion: resena.moderacion,
+      creadaEn: new Date(resena.creada_en).toISOString(),
+    }));
+  }
+
+  /** HU-063: actualiza el estado de la reseña dentro de la transacción administrativa. */
+  async cambiarModeracion(client: Consultor, id: string, estado: EstadoModeracion) {
+    const resultado = await client.query<{ id: string; moderacion: EstadoModeracion }>(
+      `UPDATE resena
+          SET moderacion = $2, actualizada_en = now()
+        WHERE id = $1
+        RETURNING id, moderacion`,
+      [id, estado],
+    );
+    const resena = resultado.rows[0];
+    if (!resena) throw new NotFoundException('No se encontró la reseña');
+    return { id: resena.id, moderacion: resena.moderacion };
   }
 
   async consultarPropia(usuarioId: string, citaId: string) {

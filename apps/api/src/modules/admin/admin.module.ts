@@ -4,6 +4,7 @@ import { IdentidadModule } from '../identidad/identidad.module';
 import { ComercioModule } from '../comercio/comercio.module';
 import { ServiciosModule } from '../servicios/servicios.module';
 import { AdopcionModule } from '../adopcion/adopcion.module';
+import { ResenasModule } from '../resenas/resenas.module';
 import { AdminFundacionesController } from './fundaciones.controller';
 import { AdminFundacionesService } from './fundaciones.service';
 import { AdminCuentasController } from './cuentas.controller';
@@ -21,7 +22,14 @@ import { AdminModeracionService } from './moderacion.service';
  * lo pide a través de un servicio exportado por este módulo, nunca con SQL directo.
  */
 @Module({
-  imports: [IdentidadModule, AliadosModule, ComercioModule, ServiciosModule, AdopcionModule],
+  imports: [
+    IdentidadModule,
+    AliadosModule,
+    ComercioModule,
+    ServiciosModule,
+    AdopcionModule,
+    ResenasModule,
+  ],
   controllers: [AdminFundacionesController, AdminModeracionController, AdminCuentasController],
   providers: [AdminFundacionesService, AdminModeracionService, AdminCuentasService],
 })

@@ -4,6 +4,7 @@ import { DatabaseService, type Consultor } from '../../database/database.service
 import { ProductosGestionService } from '../comercio/productos-gestion.service';
 import { ServiciosService } from '../servicios/servicios.service';
 import { AdopcionService } from '../adopcion/adopcion.service';
+import { ResenasService } from '../resenas/resenas.service';
 
 type DatosModeracion = { estado: EstadoModeracion; motivo?: string };
 
@@ -14,7 +15,22 @@ export class AdminModeracionService {
     private readonly servicios: ServiciosService,
     private readonly productos: ProductosGestionService,
     private readonly adopcion: AdopcionService,
+    private readonly resenas: ResenasService,
   ) {}
+
+  async listarResenas(adminId: string, estado?: EstadoModeracion) {
+    const resenas = await this.database.withUser(adminId, (client) =>
+      this.resenas.listarParaModeracion(client, estado),
+    );
+    return { resenas };
+  }
+
+  async moderarResena(adminId: string, id: string, datos: DatosModeracion) {
+    const resena = await this.cambiarEstado(adminId, 'resena', id, datos, (client) =>
+      this.resenas.cambiarModeracion(client, id, datos.estado),
+    );
+    return { resena };
+  }
 
   async listarServicios(adminId: string, estado?: EstadoModeracion) {
     const servicios = await this.database.withUser(adminId, (client) =>
@@ -74,7 +90,7 @@ export class AdminModeracionService {
 
   private cambiarEstado<T>(
     adminId: string,
-    objetivoTipo: 'servicio' | 'producto' | 'producto_foto' | 'mascota_adopcion_media',
+    objetivoTipo: 'servicio' | 'producto' | 'producto_foto' | 'mascota_adopcion_media' | 'resena',
     objetivoId: string,
     datos: DatosModeracion,
     actualizar: (client: Consultor) => Promise<T>,

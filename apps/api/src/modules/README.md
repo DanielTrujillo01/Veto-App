@@ -137,6 +137,13 @@ reinicios o instancias.
   tienen moderación individual, y el catálogo público solo devuelve los que están `PUBLICADO`.
   `/fotos` corresponde a fotos de productos; `/medios-adopcion` corresponde a fotos y videos de
   publicaciones de adopción.
+- **Moderación de reseñas (HU-063):** `GET /api/admin/moderacion/resenas` es exclusivo de
+  `EQUIPO_VETO` y acepta `?estado=PUBLICADO|MARCADO|OCULTO`; devuelve id, nombre del aliado,
+  calificación, comentario, estado y fecha en orden descendente, sin datos personales del tutor ni
+  paginación. `PATCH /api/admin/moderacion/resenas/:id` recibe `{ estado, motivo? }`. Se permite
+  cualquier transición entre estados; `MARCADO` y `OCULTO` exigen motivo no vacío de hasta 500
+  caracteres. El cambio actualiza la reseña y agrega responsable, fecha, acción y motivo a
+  `accion_admin` dentro de la misma transacción. Si falla la auditoría, el estado se revierte.
 - **Gestión de cuentas (HU-067, incluye la suspensión de aliados):** `GET /api/admin/cuentas`
   lista las cuentas y, cuando existe, el aliado asociado; acepta `?estado=ACTIVA|SUSPENDIDA|ELIMINADA`. `PATCH /api/admin/cuentas/:usuarioId/estado` recibe `{ estado: "SUSPENDIDA" | "ACTIVA", motivo? }`; suspender exige motivo y reactivar lo admite opcionalmente. Solo `EQUIPO_VETO` puede consultar o cambiar estados; no se puede alterar la propia cuenta ni reactivar o suspender una cuenta eliminada. La cuenta y la extensión de aliado se muestran juntas porque no existen cuentas independientes de aliados: al suspender una cuenta `ALIADO`, un aliado que estaba `ACTIVO` pasa a `SUSPENDIDO` y deja de estar disponible para nuevas operaciones. Al reactivar la cuenta, el aliado solo vuelve a `ACTIVO` si esa suspensión lo cambió; estados `PENDIENTE`, `RECHAZADO` o suspensiones previas independientes se conservan. Cada transición escribe responsable, fecha y motivo en `accion_admin` dentro de la misma transacción; la sesión de una cuenta suspendida deja de ser válida en la siguiente petición porque identidad solo resuelve cuentas `ACTIVA`.
 - **Dashboard operativo (HU-070):** `GET /api/admin/reportes/dashboard` es exclusivo de

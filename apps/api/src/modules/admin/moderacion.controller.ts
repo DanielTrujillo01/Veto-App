@@ -9,7 +9,19 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBadRequestResponse,
+  ApiBody,
+  ApiForbiddenResponse,
+  ApiInternalServerErrorResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiQuery,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { z } from 'zod';
 import { validar } from '../../common/validacion';
 import { ESTADOS_MODERACION } from '@veto/shared';
@@ -110,5 +122,111 @@ export class AdminModeracionController {
       id,
       validar(ModerarSchema, body),
     );
+  }
+
+  @Get('resenas')
+  @ApiOperation({
+    summary: 'Listar reseñas para revisión (HU-063)',
+    description:
+      'Filtro opcional por estado. Incluye id, aliado, calificación, comentario, estado y fecha; omite datos personales del tutor.',
+  })
+  @ApiQuery({
+    name: 'estado',
+    required: false,
+    enum: [...ESTADOS_MODERACION],
+    description: 'Filtra por el estado actual de moderación.',
+  })
+  @ApiOkResponse({
+    description: 'Reseñas ordenadas de más recientes a más antiguas.',
+    schema: {
+      type: 'object',
+      required: ['resenas'],
+      properties: {
+        resenas: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: [
+              'id',
+              'aliadoNombre',
+              'calificacion',
+              'comentario',
+              'moderacion',
+              'creadaEn',
+            ],
+            properties: {
+              id: { type: 'string', format: 'uuid' },
+              aliadoNombre: { type: 'string' },
+              calificacion: { type: 'integer', minimum: 1, maximum: 5 },
+              comentario: { type: 'string', nullable: true },
+              moderacion: { type: 'string', enum: [...ESTADOS_MODERACION] },
+              creadaEn: { type: 'string', format: 'date-time' },
+            },
+          },
+        },
+      },
+    },
+  })
+  @ApiBadRequestResponse({ description: 'El filtro de moderación no es válido.' })
+  @ApiUnauthorizedResponse({ description: 'Sesión ausente o inválida.' })
+  @ApiForbiddenResponse({ description: 'El usuario no tiene rol EQUIPO_VETO.' })
+  @ApiInternalServerErrorResponse({ description: 'Error interno al listar las reseñas.' })
+  resenas(@Req() request: RequestAutenticada, @Query() query: unknown) {
+    const filtro = validar(FiltroSchema, query);
+    return this.moderacion.listarResenas(request.usuario.id, filtro.estado);
+  }
+
+  @Patch('resenas/:id')
+  @ApiOperation({
+    summary: 'Cambiar la moderación de una reseña (HU-063)',
+    description:
+      'Permite cambiar entre PUBLICADO, MARCADO y OCULTO. Cada decisión queda auditada; MARCADO y OCULTO requieren motivo.',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiOkResponse({
+    description: 'Estado de moderación actualizado y decisión auditada.',
+    schema: {
+      type: 'object',
+      required: ['resena'],
+      properties: {
+        resena: {
+          type: 'object',
+          required: ['id', 'moderacion'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+            moderacion: { type: 'string', enum: [...ESTADOS_MODERACION] },
+          },
+        },
+      },
+    },
+  })
+  @ApiBadRequestResponse({ description: 'UUID, estado o motivo inválido.' })
+  @ApiUnauthorizedResponse({ description: 'Sesión ausente o inválida.' })
+  @ApiForbiddenResponse({ description: 'El usuario no tiene rol EQUIPO_VETO.' })
+  @ApiNotFoundResponse({ description: 'La reseña no existe.' })
+  @ApiInternalServerErrorResponse({
+    description: 'La decisión y su auditoría se revierten ante un error.',
+  })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['estado'],
+      properties: {
+        estado: { type: 'string', enum: [...ESTADOS_MODERACION] },
+        motivo: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 500,
+          description: 'Obligatorio para MARCADO u OCULTO; opcional para PUBLICADO.',
+        },
+      },
+    },
+  })
+  moderarResena(
+    @Req() request: RequestAutenticada,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: unknown,
+  ) {
+    return this.moderacion.moderarResena(request.usuario.id, id, validar(ModerarSchema, body));
   }
 }

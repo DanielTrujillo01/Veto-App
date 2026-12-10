@@ -16,21 +16,21 @@
 
 **Prioridad:** No especificada; asignar según priorización del producto.
 
-**Estado de preparación:** Estado inicial, acciones y motivo de hasta 500 caracteres definidos; falta precisar transiciones y detalle de auditoría.
+**Estado de preparación:** Reglas acordadas: cualquier transición entre estados es reversible; la bandeja muestra solo los datos mínimos acordados, se filtra por estado y no pagina; las decisiones se conservan en el historial inmutable `accion_admin`.
 
 **Estado inicial en Taiga:** No verificable desde el repositorio; usar la columna equivalente a pendiente/backlog del tablero.
 
 **Sprint / responsable:** Sin asignar.
 
-**Estimación total sugerida:** `?` SP; UX/Diseño/Frontend 0, Backend `?`, hasta completar flujo y modelo con HU-061.
+**Estimación total sugerida:** `?` SP; UX/Diseño/Frontend 0, Backend `?`.
 
 ## Tareas
 
-**Tarea 1: Incorporar operaciones administrativas de moderación de reseñas**
+**Tarea 1: Incorporar operaciones administrativas de moderación de reseñas** — Completada
 
 **Descripción:**
 
-Extender el módulo `admin/moderacion` con el listado filtrable y la operación de cambio de moderación para reseñas. Crear reseñas con estado inicial `PUBLICADO`; permitir publicar, marcar para revisión y ocultar. Marcar y ocultar exigen motivo no vacío, máximo 500 caracteres. Guardar motivo y reutilizar auditoría existente; registrar actor/fecha/acción en la misma transacción que cambia el estado.
+Extender el módulo `admin/moderacion` con el listado filtrable y la operación de cambio de moderación para reseñas. Las reseñas nuevas de HU-061 inician en `PUBLICADO`; Equipo Veto puede publicar, marcar para revisión y ocultar, con transiciones reversibles. Marcar y ocultar exigen motivo no vacío, máximo 500 caracteres. Reutilizar la auditoría existente y guardar actor/fecha/acción en la misma transacción que cambia el estado.
 
 **Alcance:**
 
@@ -42,20 +42,20 @@ Solo operaciones Backend de HU-063. No duplicar `accion_admin`, no cambiar moder
 
 **Resultado esperado:**
 
-Rutas propuestas `GET /api/admin/moderacion/resenas` y `PATCH /api/admin/moderacion/resenas/:id` documentadas y protegidas para `EQUIPO_VETO`.
+Rutas `GET /api/admin/moderacion/resenas` y `PATCH /api/admin/moderacion/resenas/:id` documentadas y protegidas para `EQUIPO_VETO`.
 
 **Criterios de verificación:**
 
 - Tutor/aliado y sesión ausente no pueden moderar.
 - Publicar, marcar y ocultar guardan el estado y conservan actor/fecha; marcar u ocultar sin motivo o con más de 500 caracteres se rechaza; si falla la auditoría, se revierte también el cambio.
-- Transiciones inválidas no modifican datos.
+- Cualquier cambio entre `PUBLICADO`, `MARCADO` y `OCULTO` se permite; entradas inválidas no modifican datos.
 - Se reutiliza el mecanismo de auditoría existente.
 
-**Dependencias:** HU-061 debe proveer la persistencia; definir transiciones permitidas y el detalle de auditoría que debe conservarse además de actor/fecha/motivo. HU-066 sirve como patrón técnico, no como aprobación automática de reglas.
+**Dependencias:** HU-061 provee la persistencia. Las transiciones reversibles y el historial inmutable en `accion_admin` quedaron confirmados para esta implementación. HU-066 sirvió como patrón técnico.
 
 **Estimación desglosada por tarea:** `?` SP; Backend `?`, UX/Diseño/Frontend 0.
 
-**Tarea 2: Probar permisos, auditoría, transiciones y efecto de publicación**
+**Tarea 2: Probar permisos, auditoría, transiciones y efecto de publicación** — Completada
 
 **Descripción:**
 
@@ -86,8 +86,8 @@ Evidencia de que decisiones administrativas están protegidas, son trazables y n
 
 ## Dependencias y bloqueos
 
-HU-061 debe definir y persistir el recurso reseña. Las vistas de HU-062/HU-064 muestran solo `PUBLICADO`; HU-062 cuenta solo reseñas publicadas y HU-064 mantiene el total recibido, con promedio solo de publicadas. Confirmar en Taiga el epic E16/E17 sugerido por documentación archivada.
+HU-061 define y persiste el recurso reseña. Las vistas de HU-062/HU-064 muestran solo `PUBLICADO`; HU-062 cuenta solo reseñas publicadas y HU-064 mantiene el total recibido, con promedio solo de publicadas. La asociación del epic E16/E17 sigue pendiente de confirmación en Taiga y no bloquea la implementación técnica.
 
 ## Estimación
 
-Escala de referencia: `0, 0.5, 1, 2, 3, 5, 8, 13, 20, 40, 100, ?` SP. Tareas en `?` hasta aprobar modelo, acciones y reglas de transición. Sin responsables asignados.
+Escala de referencia: `0, 0.5, 1, 2, 3, 5, 8, 13, 20, 40, 100, ?` SP. Estimación y responsables no especificados.

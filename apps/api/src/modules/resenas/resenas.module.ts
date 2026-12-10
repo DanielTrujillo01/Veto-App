@@ -17,5 +17,6 @@ import { ResenasService } from './resenas.service';
     MisResenasController,
   ],
   providers: [ResenasService],
+  exports: [ResenasService],
 })
 export class ResenasModule {}
