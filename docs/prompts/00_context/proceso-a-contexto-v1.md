@@ -1,7 +1,7 @@
 # Proceso A · Contexto actual del proyecto Veto
 
-**Versión:** 1.0
-**Fecha de revisión:** 2026-11-16
+**Versión:** 1.1
+**Fecha de revisión:** 2026-12-10
 **Alcance:** documentación de contexto obtenida del código, las migraciones y la documentación
 existente del repositorio. No introduce ni modifica comportamiento del producto.
 
@@ -62,24 +62,32 @@ PostgreSQL lo realiza la API.
 
 ## 3. Módulos y cobertura HTTP
 
-En esta revisión se contrastaron las declaraciones de rutas de los controladores con
-[`../api-backend.md`](./api-backend.md): hay **89 rutas de aplicación**, además de
-`GET /api/health` (90 en total).
+El inventario estático actualizado contó **157 declaraciones de rutas** en
+`apps/api/src/modules/` y `GET /api/health` fuera de esos módulos. El número describe los
+decoradores HTTP encontrados en el código, no disponibilidad en un despliegue. Los contratos y
+estados de implementación por dominio se documentan en [`../api-backend.md`](./api-backend.md).
 
-| Área                                                         | Rutas actuales | Observación de alcance                                                                |
-| ------------------------------------------------------------ | -------------: | ------------------------------------------------------------------------------------- |
-| Identidad, sesión, recuperación de contraseña, TOTP y Google |             22 | Incluye las rutas de registro de tutor y operaciones de cuenta.                       |
-| Aliados, fundaciones, clínicas, veterinarios y sedes         |             21 | Incluye revisión de fundaciones, perfil y configuración del aliado.                   |
-| Servicios, precios, horarios, disponibilidad y bloqueos      |             18 | Incluye consulta de disponibilidad y gestión de agenda.                               |
-| Mascotas                                                     |              5 | Catálogo de especies y operaciones del tutor.                                         |
-| Consultas clínicas                                           |              2 | Lectura de consultas del veterinario autenticado.                                     |
-| Reservas y ciclo de vida de citas                            |             10 | Selección temporal, resumen, confirmación, detalle, cierre, historial e inasistencia. |
-| Adopciones                                                   |              6 | Catálogo, detalle y gestión de publicaciones con medios.                              |
-| Comercio                                                     |              1 | Catálogo público de productos con orden opcional.                                     |
-| Administración de fundaciones                                |              4 | Acciones de Equipo Veto.                                                              |
-| Salud                                                        |              1 | `GET /api/health`.                                                                    |
+| Área                                                               | Declaraciones HTTP | Observación de alcance                                                                                     |
+| ------------------------------------------------------------------ | -----------------: | ---------------------------------------------------------------------------------------------------------- |
+| Identidad, sesión, recuperación de contraseña, 2FA y Google        |                 25 | Incluye registro, sesión, operaciones de cuenta y OAuth.                                                   |
+| Aliados, fundaciones, clínicas, veterinarios y sedes                |                 22 | Incluye perfiles y operaciones propias del aliado.                                                         |
+| Servicios, precios, horarios, disponibilidad y bloqueos             |                 19 | Gestión y consulta de agenda.                                                                              |
+| Mascotas                                                            |                  5 | Catálogo y operaciones del tutor.                                                                          |
+| Consultas clínicas                                                   |                 22 | Consultas, historia clínica, planes y datos clínicos.                                                      |
+| Reservas y ciclo de vida de citas                                   |                 15 | Selección, confirmación, consulta, agenda y cierre de cita.                                               |
+| Adopciones                                                          |                 14 | Publicaciones, solicitudes, decisiones y medios.                                                           |
+| Comercio                                                            |                 16 | Catálogo, gestión de productos y pedidos.                                                                  |
+| Administración                                                      |                 14 | Moderación de contenidos, cuentas y fundaciones.                                                          |
+| Reportes                                                            |                  3 | Dashboard, exportación PDF e indicadores, solo para Equipo Veto.                                           |
+| Notificaciones                                                      |                  1 | Consulta de notificaciones propias.                                                                        |
+| Búsqueda                                                            |                  1 | Búsqueda general.                                                                                          |
+| Salud                                                               |                  1 | `GET /api/health`.                                                                                         |
 
-Los módulos `reservas` y `gestion-citas` exponen rutas para selección de horario, confirmación, detalle, finalización e inasistencia. `adopcion` publica el catálogo y permite a las fundaciones administrar publicaciones; `comercio` expone el catálogo público de productos. No se encontraron rutas HTTP para operar pedidos, gestionar solicitudes de adopción, consultar reportes ni leer notificaciones.
+`reservas`, `gestion-citas` y `citas` tienen rutas de selección, confirmación, agenda, detalle,
+finalización e inasistencia. `adopcion` incluye el flujo de solicitudes además de publicaciones;
+`comercio` expone productos y operaciones de pedidos; `reportes` cuenta con rutas administrativas.
+En contraste, no se encontraron rutas/modelos activos para reseñas (HU-061–064), PQRS (HU-068–069),
+el dashboard de ventas propio del aliado (HU-072) ni reportes de citas propios del aliado (HU-073).
 
 ## 4. Modelo de datos vigente
 
@@ -142,7 +150,7 @@ posteriores y los totales anteriores reflejan el estado acumulado del repositori
    anotaciones para correcciones.
 7. **Trazabilidad:** los cambios de estado deben quedar asociados al actor mediante la transacción
    con `withUser()`.
-8. **Adopción y comercio:** las fundaciones activas pueden publicar y administrar mascotas en adopción con transiciones de estado definidas; el catálogo público solo muestra publicaciones disponibles. El catálogo de productos es público y permite ordenar resultados. La operación de pedidos aún no tiene rutas HTTP.
+8. **Adopción y comercio:** las fundaciones activas pueden publicar y administrar mascotas en adopción con transiciones de estado definidas; el catálogo público solo muestra publicaciones disponibles. El catálogo de productos es público; las rutas de pedidos para tutores y tiendas sí están implementadas. Las rutas administrativas de reportes no son endpoints de ventas para aliados.
 
 Las reglas de negocio documentadas por el modelo incluyen decisiones de alcance y supuestos del
 backlog; deben distinguirse de las reglas que ya tienen una ruta de API que las exponga.
@@ -185,6 +193,21 @@ La prioridad histórica no equivale al estado del código: por ejemplo, el model
 `HU-004`, `HU-023` y `HU-079` entre las excluidas, mientras que el repositorio actual contiene
 implementación y pruebas relacionadas con ellas. La clasificación debe confirmarse contra el
 backlog oficial antes de usarla para planificar entregas.
+
+#### Estado técnico de HU-061–064, HU-068–069 y HU-072–073
+
+- **HU-061–064, reseñas:** no hay tabla/vista ni rutas activas. `solicitud_adopcion.calificacion`
+  pertenece a la evaluación de adopción y no es una reseña de cita. El esquema
+  `docs/archivo/modelo-v1-completo/veto_schema.sql` es histórico, no una migración ni contrato
+  vigente. El módulo activo de moderación cubre servicios, productos y medios, no reseñas.
+- **HU-068–069, PQRS:** no hay módulo, tabla ni rutas activas. El mismo esquema archivado contiene
+  una propuesta de PQRS, pero no confirma campos, identidad, estados ni seguimiento aprobados.
+- **HU-072–073, reportes de aliado:** existen las vistas `v_ventas_productos` y `v_citas_reporte`,
+  así como reportes operativos exclusivos de `EQUIPO_VETO`; no existe un dashboard de ventas ni un
+  reporte de citas con autorización por aliado autenticado. No hay entidad activa de pagos que
+  demuestre ingresos efectivamente recibidos.
+- Los documentos de análisis de estas HUs en `docs/HUs/` contienen contratos y rutas **propuestos**;
+  no acreditan implementación, aprobación de producto, priorización, épica ni estimación.
 
 [`../HU.md`](../HUs/HU.md) contiene una plantilla/instrucción para analizar una HU individual; no es el
 índice maestro ni el conjunto de historias individuales.
@@ -240,8 +263,8 @@ mantenerse fuera de la documentación y del control de versiones.
 - Esta revisión fue estática: se contrastaron controladores, migraciones, paquetes y documentación.
   Los conteos de rutas y objetos de base se obtuvieron de los archivos versionados, no de un
   despliegue en ejecución.
-- `docs/modelo-de-datos.md` se enfoca en las historias esenciales del modelo base; su conteo no
-  incluye las tablas agregadas por todas las migraciones posteriores.
+- `docs/modelo-de-datos.md` se enfoca en las historias esenciales del modelo base; no debe
+  sustituir la revisión de todas las migraciones ni tomarse como catálogo de HUs implementadas.
 - No se halló un backlog fuente con títulos/estados de todas las HUs. Los nombres de archivos de
   pruebas y las referencias en documentación no bastan para declarar una HU completa.
 - Cuando cambien controladores, migraciones, módulos, paquetes o convenciones, actualizar esta

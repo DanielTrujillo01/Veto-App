@@ -313,3 +313,84 @@ Los listados de tutor y tienda no aceptan paginación ni filtros y ordenan por f
 | `GET /api/busqueda?nombre={texto}` | Tutor autenticado | Busca parcialmente por nombre en clínicas, aliados veterinarios independientes, tiendas, perfiles veterinarios activos, productos publicados y servicios disponibles. Ignora mayúsculas, acentos y espacios redundantes. Devuelve `{ resultadosPorCategoria: [{ categoria, resultados: [{ id, nombre }] }] }`, con máximo 10 resultados por categoría. Sin coincidencias devuelve `{ resultadosPorCategoria: [] }`. Adopción queda excluida. |
 
 La búsqueda usa SQL parametrizado, normaliza la consulta y los nombres en lectura, y no modifica los datos almacenados. El endpoint exacto de HU-024 permanece sin cambios. La extensión PostgreSQL `unaccent` se habilita mediante la migración `0015_hu025_busqueda_unaccent.sql`.
+
+### Reportes administrativos activos
+
+Las rutas de reportes encontradas están protegidas para `EQUIPO_VETO`; no constituyen API de
+reportes para aliados.
+
+| Método y ruta | Acceso | Comportamiento vigente |
+| --- | --- | --- |
+| `GET /api/admin/reportes/dashboard` | `EQUIPO_VETO` | Dashboard operativo sobre citas y sesiones. `desde`/`hasta` opcionales deben venir juntos; filtros opcionales `servicioId`, `aliadoId`, `especieId` y `estado`. Fechas inclusivas en `America/Bogota`; sin fechas usa los últimos 30 días calendario. Incluye indicadores, series y `Cache-Control: no-store`. |
+| `GET /api/admin/reportes/dashboard/pdf` | `EQUIPO_VETO` | PDF del mismo dashboard y filtros; no es reporte de ventas del aliado. |
+| `GET /api/admin/reportes/indicadores-piloto` | `EQUIPO_VETO` | Indicadores del piloto. El controlador actual declara `GET` y recibe `desde`/`hasta` en el body; no cambiar el método sin una modificación de contrato explícita. Satisfacción se devuelve no disponible porque no existe fuente activa de reseñas. |
+
+Los errores de permisos y filtros siguen los códigos y formatos comunes descritos al inicio de este
+documento. La implementación actual de `DashboardService` agrega información de citas para el
+Equipo Veto; no debe exponerse directamente a un aliado.
+
+### Estado de reseñas y calificaciones (HU-061–064)
+
+**No implementado:** no se encontraron tablas, vistas, controladores ni endpoints activos de
+reseñas/calificaciones de aliados. Las rutas siguientes son únicamente propuestas de los análisis
+Taiga de `docs/HUs/`; no forman parte del contrato actual:
+
+| Historia | Ruta propuesta | Dependencia/decisión pendiente |
+| --- | --- | --- |
+| HU-061 | `POST /api/citas/:citaId/resenas`; `PATCH /api/citas/:citaId/resenas/me` | Escala 1–5, cita `FINALIZADA`, una reseña por cita; duplicado de creación se rechaza y el tutor puede editar todos los campos editables. Reseña nueva en `PUBLICADO`; longitud máxima del comentario pendiente. |
+| HU-062 | `GET /api/aliados/:aliadoId/resenas` | Aplica a todos los tipos comparables; lista y conteo usan solo `PUBLICADO`, muestra nombre del tutor. Promedio opcional sujeto a aprobación y, si se incluye, usa solo `PUBLICADO`; faltan formato del nombre y contrato/paginación. |
+| HU-063 | `GET/PATCH /api/admin/moderacion/resenas[/:id]` | Estado inicial `PUBLICADO`; Equipo Veto puede publicar, marcar u ocultar. Marcar/ocultar requieren motivo no vacío de hasta 500 caracteres; actor/fecha trazables. Transiciones y detalle de auditoría pendientes. |
+| HU-064 | `GET /api/aliados/me/resenas` | Lista solo `PUBLICADO`, comentario completo, nombre del tutor y conteo de todas las reseñas recibidas. Promedio sin aprobación, calculado solo con `PUBLICADO`; faltan formato del nombre y paginación. |
+
+Hay patrones reutilizables, no funcionalidad de reseñas: `AuthGuard`, `RolesGuard`,
+`DatabaseService.withUser`, `GET /api/aliados/me`, lectura de cita y moderación administrativa
+actual. `estado_moderacion` y `accion_admin` existen, pero no hay una entidad reseña a la cual
+aplicarlos. La calificación de `solicitud_adopcion` es una evaluación de adopción, no debe
+reutilizarse como calificación del aliado. El modelo E16 del esquema archivado no está activo ni
+confirma las reglas de HU-061–064.
+
+### Estado de PQRS (HU-068–069)
+
+**No implementado:** no se encontraron rutas, módulo ni tablas activos de PQRS. `AuthGuard`,
+`RolesGuard`, validación Zod, `DatabaseService.withUser` y `historial_estado` son mecanismos
+generales reutilizables, no una solución PQRS.
+
+`POST /api/pqrs` es una ruta propuesta, no un contrato existente. HU-068 define página/formulario
+autenticado, asunto y descripción obligatorios (máximo 500 caracteres cada uno), correo inicial al
+buzón compartido de Equipo Veto y ninguna persistencia de casos, radicados o mensajes en Veto.
+HU-069 define la atención y las respuestas desde el buzón compartido; el usuario puede responder
+directamente al correo y el proveedor conserva el hilo. Veto no importa mensajes entrantes ni ofrece
+estados/consulta de avance. Dirección, proveedor, permisos del buzón y si soporte comparte el canal
+siguen pendientes. `CorreoService`/SMTP permite salida; las tablas `pqrs`/`pqrs_seguimiento` del
+esquema archivado no están en migraciones activas.
+
+### Reportes propios del aliado (HU-072–073)
+
+No existe actualmente un endpoint de dashboard de ventas ni de reporte agregado de citas limitado
+al aliado autenticado. Rutas sugeridas en los análisis, aún no aprobadas:
+
+| Historia | Ruta propuesta | Fuente existente / límite |
+| --- | --- | --- |
+| HU-072 | `GET /api/aliados/me/reportes/ventas` | Ruta no implementada; estas métricas son propuestas y requieren validación del cliente. Tienda: unidades y valor bruto por líneas de pedidos `ENTREGADO`; veterinario: solicitudes por citas `AGENDADA`/`FINALIZADA`/`NO_ASISTIO` y valor solo `FINALIZADA`; clínica: ambos con importes separados y combinados. Rankings top cinco por unidades de producto y solicitudes de servicio. Fechas por transición de entrega/finalización y `cita.inicio` para demanda. Períodos histórico/día/semana/mes/rango en `America/Bogota`, semana lunes–domingo y rango inclusivo. Valores no representan pagos recibidos. |
+| HU-073 | `GET /api/aliados/me/reportes/citas` | `v_citas_reporte` y `cita`; citas únicamente, total y conteo por los cuatro estados activos (`AGENDADA`, `FINALIZADA`, `CANCELADA`, `NO_ASISTIO`). Períodos: historial, día, semana, mes y rango en `America/Bogota`; atribución por `cita.inicio`, semana lunes–domingo y rango inclusivo. Ventas corresponden a HU-072; al registrar la HU, usar el alcance actualizado y no recuperar criterios amplios supersedidos. |
+
+`v_ventas_productos` informa estados y subtotales de pedidos; la propuesta HU-072 usa `ENTREGADO`
+para valor bruto de productos y la transición en `historial_estado` para fecharlo. `cita.precio` es
+precio guardado, no un registro de pago; la propuesta usa `FINALIZADA` y su transición en el historial
+como servicio realizado, no como prueba de cobro. La demanda de servicio se fecha por `cita.inicio`.
+No hay tablas activas de pago/factura. El dashboard administrativo existente está restringido a
+`EQUIPO_VETO`; sus permisos y métricas no se pueden trasladar por analogía a aliados.
+
+### Moderación administrativa existente (HU-066)
+
+`GET /api/admin/moderacion/{servicios,productos,fotos,medios-adopcion}` y los `PATCH` respectivos
+están implementados para `EQUIPO_VETO`. Aceptan estados `PUBLICADO`, `MARCADO` y `OCULTO`; las
+acciones se auditan en `accion_admin`. Es un patrón posible para HU-063, pero no implementa ni
+aprueba automáticamente el flujo de moderación de reseñas.
+
+### Aclaración sobre alcance y actualización
+
+Las secciones de rutas activas describen controladores actuales. Las rutas de HUs 061–064, 068–069
+y 072–073 se mantienen separadas como propuestas bloqueadas; no deben copiarse a la lista de
+endpoints implementados hasta que se aprueben e implementen. Esta actualización es una inspección
+estática del código y las migraciones revisadas el 2026-12-10.
