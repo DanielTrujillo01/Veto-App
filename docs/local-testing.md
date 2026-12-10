@@ -35,6 +35,8 @@ Todas las cuentas de demostración usan la contraseña VetoLocal2026!
 
 Los datos incluyen perfiles y aliados activos, una fundación pendiente para revisión, mascotas demo, clínicas y veterinario independiente con sedes, servicios, horarios semanales, productos, mascotas disponibles para adopción, citas de distintos estados y reseñas publicadas para explorar HU-061/HU-062.
 
+El seed también añade 15 citas finalizadas sin reseña a `tutor@veto.local` para probar creación y edición (HU-061), más 15 tutores de muestra (`hu062.tutor.01@veto.local` a `hu062.tutor.15@veto.local`, con la misma contraseña) con reseñas para la clínica y el veterinario independiente. Cada aliado tiene 11 reseñas `PUBLICADO`, 2 `MARCADO` y 2 `OCULTO`, para verificar que HU-062 filtre la lista y sus agregados. Estos registros se insertan de forma idempotente y no reemplazan datos existentes.
+
 La recuperación de contraseña, HU-051 y HU-095 se pueden probar con Mailpit; no envían correos reales ni requieren credenciales SMTP. Docker configura la API para conectarse al servicio `mailpit` en el puerto `1025`. Esta configuración local es igual en Windows y Linux y no depende del antivirus ni de la salida SMTP a Internet. El inicio con Google requiere credenciales OAuth externas y queda desactivado en este entorno.
 
 ## Base de datos

@@ -188,7 +188,7 @@ UPDATE cita
  WHERE id = '00000000-0000-4000-8000-000000000802'
    AND estado = 'AGENDADA';
 
--- Dos experiencias públicas precargadas para que el directorio muestre reseñas desde el primer uso.
+-- Experiencias iniciales para que el directorio muestre reseñas desde el primer uso.
 INSERT INTO cita (id, tutor_id, mascota_id, aliado_id, servicio_id, veterinario_id, inicio, fin, precio, motivo)
 VALUES
   ('00000000-0000-4000-8000-000000000803', '00000000-0000-4000-8000-000000000009',
@@ -218,6 +218,126 @@ VALUES
   ('00000000-0000-4000-8000-000000000804', '00000000-0000-4000-8000-000000000010',
    '00000000-0000-4000-8000-000000000102', 4,
    'Consulta clara y amable. Menta estuvo tranquila durante toda la visita.')
+ON CONFLICT (cita_id) DO NOTHING;
+
+-- HU-061: quince citas finalizadas sin reseña para ejercitar crear/editar con el tutor principal.
+SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000001', true);
+INSERT INTO cita (id, tutor_id, mascota_id, aliado_id, servicio_id, veterinario_id, inicio, fin, precio, motivo)
+SELECT md5('hu061-cita-pendiente-resena-' || n::text)::uuid,
+       '00000000-0000-4000-8000-000000000001'::uuid,
+       '00000000-0000-4000-8000-000000000501'::uuid,
+       '00000000-0000-4000-8000-000000000101'::uuid,
+       '00000000-0000-4000-8000-000000000401'::uuid,
+       '00000000-0000-4000-8000-000000000201'::uuid,
+       date_trunc('day', now()) + (8 + n) * interval '1 day' + interval '10 hours',
+       date_trunc('day', now()) + (8 + n) * interval '1 day' + interval '10 hours 45 minutes',
+       65000,
+       'Cita local finalizada sin reseña para probar HU-061 #' || lpad(n::text, 2, '0')
+  FROM generate_series(1, 15) AS n
+ON CONFLICT (id) DO NOTHING;
+
+SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000002', true);
+UPDATE cita
+   SET estado = 'FINALIZADA'
+ WHERE id IN (
+   SELECT md5('hu061-cita-pendiente-resena-' || n::text)::uuid
+     FROM generate_series(1, 15) AS n
+ )
+   AND estado = 'AGENDADA';
+
+-- HU-062: quince cuentas/tutores de muestra, cada uno con experiencias para clínica y veterinario.
+INSERT INTO usuario (id, nombre, celular, correo, password_hash, rol, estado)
+SELECT md5('hu062-tutor-' || n::text)::uuid,
+       'Tutor Demo HU-062 ' || lpad(n::text, 2, '0'),
+       (3210000000 + n)::text,
+       'hu062.tutor.' || lpad(n::text, 2, '0') || '@veto.local',
+       'scrypt$dmV0by1sb2NhbC1kZW1vLXNhbHQ$DHkzIrtn20LBT_jF5hNB63opQ3ORfZfsicDkrOpruAPfPeoXGInD9ibaPBAl5UUpXPQMR7zas1qJ63tfGZgdeA',
+       'TUTOR',
+       'ACTIVA'
+  FROM generate_series(1, 15) AS n
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO mascota (id, tutor_id, nombre, especie_id, sexo, raza, edad_meses, color, peso_kg)
+SELECT md5('hu062-mascota-' || n::text)::uuid,
+       md5('hu062-tutor-' || n::text)::uuid,
+       'Mascota Demo HU-062 ' || lpad(n::text, 2, '0'),
+       e.id,
+       CASE WHEN n % 2 = 0 THEN 'HEMBRA'::sexo_animal ELSE 'MACHO'::sexo_animal END,
+       CASE WHEN n % 2 = 0 THEN 'Criolla' ELSE 'Mestizo' END,
+       (12 + n)::smallint,
+       'Color demo',
+       (5 + n)::numeric
+  FROM generate_series(1, 15) AS n
+  JOIN especie e ON e.nombre = 'Perro'
+ON CONFLICT (id) DO NOTHING;
+
+SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000009', true);
+INSERT INTO cita (id, tutor_id, mascota_id, aliado_id, servicio_id, veterinario_id, inicio, fin, precio, motivo)
+SELECT md5('hu062-cita-' || n::text || '-' || aliado.id::text)::uuid,
+       md5('hu062-tutor-' || n::text)::uuid,
+       md5('hu062-mascota-' || n::text)::uuid,
+       aliado.id,
+       servicio.id,
+       veterinario.id,
+       date_trunc('day', now()) + (20 + n) * interval '1 day' + interval '11 hours',
+       date_trunc('day', now()) + (20 + n) * interval '1 day' + interval '11 hours 45 minutes',
+       servicio.precio_base,
+       'Cita local para reseña HU-062 #' || lpad(n::text, 2, '0')
+  FROM generate_series(1, 15) AS n
+  JOIN aliado ON aliado.id IN (
+    '00000000-0000-4000-8000-000000000101',
+    '00000000-0000-4000-8000-000000000102'
+  )
+  JOIN servicio ON servicio.aliado_id = aliado.id
+  JOIN veterinario ON veterinario.aliado_id = aliado.id
+ WHERE servicio.id IN (
+   '00000000-0000-4000-8000-000000000401',
+   '00000000-0000-4000-8000-000000000402'
+ )
+   AND veterinario.id IN (
+     '00000000-0000-4000-8000-000000000201',
+     '00000000-0000-4000-8000-000000000202'
+   )
+ON CONFLICT (id) DO NOTHING;
+
+SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000002', true);
+UPDATE cita
+   SET estado = 'FINALIZADA'
+ WHERE aliado_id = '00000000-0000-4000-8000-000000000101'
+   AND id IN (
+     SELECT md5('hu062-cita-' || n::text || '-00000000-0000-4000-8000-000000000101')::uuid
+       FROM generate_series(1, 15) AS n
+   )
+   AND estado = 'AGENDADA';
+
+SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000004', true);
+UPDATE cita
+   SET estado = 'FINALIZADA'
+ WHERE aliado_id = '00000000-0000-4000-8000-000000000102'
+   AND id IN (
+     SELECT md5('hu062-cita-' || n::text || '-00000000-0000-4000-8000-000000000102')::uuid
+       FROM generate_series(1, 15) AS n
+   )
+   AND estado = 'AGENDADA';
+
+INSERT INTO resena (cita_id, tutor_id, aliado_id, calificacion, comentario, moderacion, creada_en, actualizada_en)
+SELECT cita.id,
+       md5('hu062-tutor-' || n::text)::uuid,
+       cita.aliado_id,
+       ((n - 1) % 5 + 1)::smallint,
+       'Experiencia de demostración HU-062 #' || lpad(n::text, 2, '0'),
+       CASE
+         WHEN n <= 11 THEN 'PUBLICADO'::estado_moderacion
+         WHEN n <= 13 THEN 'MARCADO'::estado_moderacion
+         ELSE 'OCULTO'::estado_moderacion
+       END,
+       now() - (16 - n) * interval '1 day',
+       now() - (16 - n) * interval '1 day'
+  FROM generate_series(1, 15) AS n
+  JOIN cita ON cita.id IN (
+    md5('hu062-cita-' || n::text || '-00000000-0000-4000-8000-000000000101')::uuid,
+    md5('hu062-cita-' || n::text || '-00000000-0000-4000-8000-000000000102')::uuid
+  )
 ON CONFLICT (cita_id) DO NOTHING;
 
 INSERT INTO notificacion (id, usuario_id, tipo, mensaje, referencia_id, evento_clave)
