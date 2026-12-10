@@ -20,7 +20,7 @@
 
 - El nombre del tutor es visible como parte del requisito aprobado; la forma exacta del nombre (por ejemplo, nombre de perfil o nombre completo) debe precisarse antes de cerrar el contrato.
 - La consulta aplica a todos los tipos de aliado que pueden compararse, no solo a clínicas.
-- El promedio no se incluye salvo aprobación expresa; si se aprueba, se calcula solo con las reseñas `PUBLICADO`. Orden, paginación y demás campos requieren definición antes de cerrar el contrato.
+- Se incluye promedio para facilitar la comparación visual tipo Maps; se calcula a una cifra decimal y solo considera reseñas `PUBLICADO`. La lista se ordena de la más reciente a la más antigua y no se pagina en esta primera versión.
 
 ### 3. Endpoints propuestos
 
@@ -28,7 +28,7 @@
 
 `GET /api/aliados/:aliadoId/resenas`
 
-Estado: Nuevo endpoint propuesto. `GET /api/aliados/:aliadoId` ya consulta datos del aliado para tutores, pero no incluye reseñas ni resumen; se propone no cambiar su contrato hasta decidir si la comparación debe recibir el resumen allí o por separado.
+Estado: Endpoints implementados por separado. `GET /api/aliados/:aliadoId` mantiene su contrato; el directorio usa `GET /api/resenas/aliados` para listar aliados activos y `GET /api/aliados/:aliadoId/resenas` para consultar sus reseñas y resumen.
 
 Acceso: Sesión obligatoria, rol `TUTOR`, acorde con el actor de la HU y el acceso vigente al perfil de aliado.
 
@@ -57,7 +57,7 @@ Ejemplo de forma, no contrato aprobado:
 }
 ```
 
-El conteo y el promedio (si se aprueba incluirlo) usan solo reseñas publicadas, por lo que la lista y el resumen son coherentes y no revelan valoraciones ocultas. Si no se aprueba el promedio, se omite; si no hay reseñas publicadas, el conteo es cero y no se calcula un promedio.
+El conteo, el promedio y la lista usan solo las reseñas publicadas, por lo que el resumen es coherente y no revela valoraciones ocultas. Si no hay reseñas publicadas, el conteo es cero, el promedio es `null` y la lista queda vacía. El directorio entrega aliados activos de todos los tipos; sus identificadores se usan internamente y no se solicitan al usuario.
 
 **Errores esperados:** `400` UUID o parámetros inválidos; `401` sesión ausente; `403` rol distinto de tutor; `404` aliado inexistente o no visible; `500` error interno.
 
@@ -73,7 +73,7 @@ El conteo y el promedio (si se aprueba incluirlo) usan solo reseñas publicadas,
 
 ### 5. Definition of Done (DoD)
 
-- [ ] El contrato muestra el nombre del tutor, limita los campos de la lista al conjunto aprobado y define el conteo de reseñas publicadas, orden y paginación; cualquier promedio requiere aprobación expresa.
+- [ ] El contrato muestra el nombre del tutor, el comentario completo, el conteo y el promedio de reseñas publicadas, con orden cronológico descendente.
 - [ ] La lista y los cálculos del resumen solo consideran reseñas `PUBLICADO`.
 - [ ] El caso sin reseñas devuelve lista vacía y cantidad cero.
 - [ ] Moderar u ocultar una reseña cambia su visibilidad en lecturas posteriores.
@@ -88,12 +88,12 @@ El conteo y el promedio (si se aprueba incluirlo) usan solo reseñas publicadas,
 - **Antecedente no normativo:** el esquema archivado `docs/archivo/modelo-v1-completo/veto_schema.sql` usa E16 para HU-061–064 y propone una vista que agrega solo `PUBLICADO`; no está migrado en el modelo activo ni es una decisión vigente.
 - Reutilizar guardas y validación actuales; las reglas de puntuación y moderación deben proceder de HU-061/HU-063, no del esquema archivado.
 
-**Definiciones aún pendientes:**
+**Definiciones:**
 
-- ¿La comparación recibirá resumen en su respuesta actual o consultará un endpoint separado?
-- Precisar el formato de nombre visible, campos de reseña, paginación, orden estable, límites y comportamiento de aliado no visible.
-- Definir si el resumen se incluye en el perfil actual o se consulta por endpoint separado.
-- El promedio sigue siendo opcional y requiere aprobación; si se incluye, usa únicamente reseñas `PUBLICADO`, igual que la lista y el conteo.
+- El perfil actual mantiene su respuesta; las reseñas se consultan por endpoint separado.
+- Se muestra el nombre de perfil del tutor y el comentario completo. La lista usa orden cronológico descendente y no tiene paginación en esta primera versión.
+- El aliado debe estar activo; un aliado inexistente o inactivo responde 404.
+- El promedio se aprobó para la experiencia de comparación y usa únicamente reseñas `PUBLICADO`.
 
 ### 7. Alcance
 

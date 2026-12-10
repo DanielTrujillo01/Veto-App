@@ -16,7 +16,7 @@
 
 **Prioridad:** No especificada en las fuentes; asignar según priorización del producto.
 
-**Estado de preparación:** Reglas de unicidad y estado inicial definidas; falta precisar longitud del comentario y contrato de edición.
+**Estado de preparación:** Reglas de unicidad y estado inicial definidas; el comentario admite hasta 500 caracteres. No se definió una ventana temporal de edición.
 
 **Estado inicial en Taiga:** No verificable desde el repositorio; usar la columna equivalente a pendiente/backlog del tablero.
 
@@ -26,7 +26,7 @@
 
 ## Tareas
 
-**Estado de planificación:** las tareas implementan escala 1–5, una reseña por cita, estado inicial `PUBLICADO` y edición de todos los campos editables por su tutor. Falta precisar longitud del comentario.
+**Estado de planificación:** las tareas implementan escala 1–5, una reseña por cita, estado inicial `PUBLICADO`, edición de todos los campos editables por su tutor y comentario opcional de hasta 500 caracteres.
 
 **Tarea 1: Persistir reseñas con integridad respecto de cita, tutor y aliado**
 

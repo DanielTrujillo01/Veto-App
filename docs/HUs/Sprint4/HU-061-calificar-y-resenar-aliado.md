@@ -18,7 +18,7 @@
 #### Validación y unicidad
 
 - La puntuación es un entero entre 1 y 5, inclusive.
-- El tutor puede añadir un comentario; el comentario es opcional y debe validarse antes de persistir. Su longitud máxima y reglas de contenido están pendientes de definición.
+- El tutor puede añadir un comentario opcional de hasta 500 caracteres; el servidor lo recorta y valida antes de persistir. Un comentario vacío se guarda como `null`.
 - Se permite una sola reseña por cita. Si ya existe, un nuevo intento de creación se rechaza como duplicado; el tutor propietario puede editar la reseña existente, sin crear otra.
 - En la cita finalizada que no tiene reseña se ofrece crearla. Cuando ya existe una, no se ofrece crear otra: se presenta la opción de editar la reseña existente. Mientras no se haya podido comprobar el estado, no se ofrece crear una reseña.
 - La reseña almacenada queda vinculada de forma íntegra a la cita y al aliado correspondiente a esa cita.
@@ -50,7 +50,7 @@ Parámetros: `citaId` (UUID).
 
 Cuerpo propuesto: `{ "calificacion": 5, "comentario": "..." }`; `comentario` es opcional.
 
-Validaciones: UUID válido; autor de la cita igual al usuario de sesión; estado `FINALIZADA`; calificación entera entre 1 y 5; longitud/contenido del comentario según el límite que se defina; restricción única por `cita_id`. El aliado se obtiene de la cita, no del cuerpo.
+Validaciones: UUID válido; autor de la cita igual al usuario de sesión; estado `FINALIZADA`; calificación entera entre 1 y 5; comentario opcional de hasta 500 caracteres; restricción única por `cita_id`. El aliado se obtiene de la cita, no del cuerpo.
 
 **Respuesta exitosa:**
 
@@ -120,11 +120,9 @@ Errores esperados: `400` UUID/cuerpo inválido; `401` sesión ausente; `403` rol
 - No reutilizar `solicitud_adopcion.calificacion`: es la calificación que asigna una fundación a una solicitud de adopción, no una reseña de cita.
 - Dependencias funcionales: ciclo de vida de citas HU-031/HU-032; definición compartida de moderación con HU-063; lectura pública/propia de HU-062/HU-064.
 
-**Definiciones aún pendientes:**
+**Definición pendiente:**
 
-- Definir longitud máxima y reglas de contenido del comentario.
-- No se ha definido un plazo de edición.
-- En persistencia, decidir cómo asegurar que la cita, tutor y aliado relacionados no puedan desalinearse; el esquema activo no tiene una clave compuesta cita/tutor/aliado existente para reutilizar sin cambios.
+- No se ha definido una ventana temporal de edición.
 
 ### 7. Alcance
 
@@ -141,4 +139,4 @@ Errores esperados: `400` UUID/cuerpo inválido; `401` sesión ausente; `403` rol
 - Consulta pública, moderación y consulta del aliado, que corresponden a HU-062, HU-063 y HU-064.
 - Cambios al ciclo de vida de la cita o a las calificaciones de adopción.
 
-**Estimación total de la HU:** `?` SP. Escala de referencia del proyecto: Fibonacci modificada `0, 0.5, 1, 2, 3, 5, 8, 13, 20, 40, 100, ?`. La estimación requiere refinar el límite del comentario y el contrato de edición. UX/Diseño/Frontend/Backend por estimar.
+**Estimación total de la HU:** `?` SP. Escala de referencia del proyecto: Fibonacci modificada `0, 0.5, 1, 2, 3, 5, 8, 13, 20, 40, 100, ?`. La estimación requiere refinar el contrato de edición. UX/Diseño/Frontend/Backend por estimar.

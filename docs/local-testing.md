@@ -22,7 +22,9 @@ Todas las cuentas de demostración usan la contraseña VetoLocal2026!
 
 | Rol                       | Correo                         |
 | ------------------------- | ------------------------------ |
-| Tutor                     | tutor@veto.local               |
+| Tutor principal           | tutor@veto.local               |
+| Tutor de muestra          | lucia@veto.local               |
+| Tutor de muestra          | mateo@veto.local               |
 | Administrador de clínica  | clinica@veto.local             |
 | Veterinario de clínica    | veterinario@veto.local         |
 | Veterinario independiente | vet.independiente@veto.local   |
@@ -31,7 +33,7 @@ Todas las cuentas de demostración usan la contraseña VetoLocal2026!
 | Fundación pendiente       | fundacion.pendiente@veto.local |
 | Equipo Veto               | equipo@veto.local              |
 
-Los datos incluyen perfiles y aliados activos, una fundación pendiente para revisión, dos mascotas del tutor, clínicas y veterinario independiente con sedes, servicios, horarios semanales, productos, mascotas disponibles para adopción, una cita futura y una notificación.
+Los datos incluyen perfiles y aliados activos, una fundación pendiente para revisión, mascotas demo, clínicas y veterinario independiente con sedes, servicios, horarios semanales, productos, mascotas disponibles para adopción, citas de distintos estados y reseñas publicadas para explorar HU-061/HU-062.
 
 La recuperación de contraseña, HU-051 y HU-095 se pueden probar con Mailpit; no envían correos reales ni requieren credenciales SMTP. Docker configura la API para conectarse al servicio `mailpit` en el puerto `1025`. Esta configuración local es igual en Windows y Linux y no depende del antivirus ni de la salida SMTP a Internet. El inicio con Google requiere credenciales OAuth externas y queda desactivado en este entorno.
 

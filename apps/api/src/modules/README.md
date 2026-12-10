@@ -10,6 +10,7 @@ modelo de datos (`docs/modelo-de-datos.md`).
 | `mascotas`       | Mascotas del tutor y su historial                                                       | mascota, mascota_foto, especie                                                                                  | HU-008–011                               |
 | `servicios`      | Servicios, precios, horarios y búsqueda/descubrimiento                                  | servicio, servicio_regla_precio, horario, bloqueo_agenda, tipo_servicio                                         | HU-016, 018–022, 024–028                 |
 | `citas`          | Agendamiento y ciclo de vida de la cita                                                 | cita, historial_estado, seleccion_horario                                                                       | HU-029–034                               |
+| `resenas`        | Creación/edición propia y consulta pública de reseñas publicadas                         | resena                                                                                                         | HU-061, 062                              |
 | `gestion-citas`  | El aliado cierra la cita (finalizada o no asistió) con recomendaciones y aviso al tutor | — (escribe en `citas` y `notificaciones` vía sus servicios)                                                     | HU-032, 033                              |
 | `reservas`       | Flujo con que el tutor reserva una cita (fecha y hora, mascota y motivo, confirmar)     | — (escribe en `citas` vía `CitasService`)                                                                       | HU-029, 030, 031                         |
 | `recordatorios`  | Worker interno de recordatorios para citas confirmadas                                  | — (consulta `cita`, crea avisos vía `NotificacionesService`)                                                    | HU-053                                   |
@@ -21,6 +22,19 @@ modelo de datos (`docs/modelo-de-datos.md`).
 | `notificaciones` | Notificaciones internas y consulta privada de las propias                               | notificacion                                                                                                    | HU-048, 052, 054 (crea las de HU-032)    |
 
 ## Reglas
+
+## Reseñas de aliados (HU-061, HU-062)
+
+El tutor consulta sus citas en `GET /api/citas/mis-citas` y selecciona una cita finalizada desde
+la interfaz; la aplicación usa el identificador internamente. `GET /api/resenas/me` lista las
+reseñas del tutor para la sección «Mis reseñas». `GET /api/citas/:citaId/resenas/me`,
+`POST /api/citas/:citaId/resenas` y `PATCH /api/citas/:citaId/resenas/me` verifican propiedad,
+estado y unicidad. Para explorar experiencias, `GET /api/aliados/resenas` lista aliados activos y
+`GET /api/aliados/:aliadoId/resenas` entrega únicamente reseñas `PUBLICADO`, nombre de perfil,
+conteo y promedio a una cifra decimal calculados sobre ese mismo conjunto. Las reseñas se ordenan
+de más reciente a más antigua; `GET /api/resenas/aliados` da el directorio para el tutor e incluye
+todos los tipos de aliado. Una lista vacía
+devuelve conteo cero, promedio `null` y `resenas: []`.
 
 1. **Un módulo, sus tablas.** Solo el módulo dueño escribe en sus tablas. Si otro módulo necesita
    algo, llama a un servicio que el dueño exporte; no hace SQL sobre tablas ajenas.
@@ -135,7 +149,7 @@ reinicios o instancias.
 - **Gráficos del dashboard (HU-077):** la respuesta del mismo `GET /api/admin/reportes/dashboard`
   incluye `graficos` junto con los indicadores y totales, en una sola lectura y snapshot. No hay una ruta adicional. Requiere sesión de `EQUIPO_VETO` y respeta los filtros y validaciones de HU-074. Contiene cuatro conjuntos de barras: `serviciosMasSolicitados` (hasta 10, con `referenciaId`, `categoria` y `valor`), `citasPorFecha` (una barra por fecha local con citas), `citasPorHora` (24 barras, de `00:00` a `23:00`) y `citasPorEstado` (un valor por estado del enum). Todos los valores son conteos de citas del mismo subconjunto filtrado; `periodo`, `filtros`, `consultadoEn` y `totalCitas` permiten rotular y contrastar el gráfico. Con cero resultados devuelve `estado "SIN_DATOS"`, `totalCitas: null` y las cuatro listas vacías para no presentar barras vacías como resultados. Responde `Cache-Control: no-store`; los errores de autorización, validación o consulta son respuestas HTTP normales, no series con valores inventados.
 - **Indicadores del piloto (HU-071):** `GET /api/admin/reportes/indicadores-piloto` recibe el body
-  JSON `{ "desde": "AAAA-MM-DD", "hasta": "AAAA-MM-DD" }`. Es exclusivo de `EQUIPO_VETO`; las dos fechas son obligatorias, inclusivas y se interpretan en `America/Bogota`. El endpoint entrega cinco indicadores y el periodo aplicado: `aliadosActivos` cuenta aliados actualmente `ACTIVO` con cuenta `ACTIVA`, creados dentro del periodo; `citasAgendadas` y `citasFinalizadas` cuentan citas cuyo inicio cae dentro del periodo y cuyo estado actual coincide; `tutoresRecurrentes` cuenta tutores con cuenta activa que tienen al menos dos citas `FINALIZADA` dentro del mismo periodo. Los datos se agregan en una única consulta sobre `aliado`, `usuario` y `cita`, contrastables con esos registros y `v_citas_reporte`; los cambios históricos de estado de aliado no se reconstruyen, por lo que la condición `ACTIVO` es la vigente al consultar. Fechas inválidas o invertidas responden 400. `satisfaccion` se devuelve explícitamente con `disponible: false` y `valor: null`: las migraciones activas no contienen reseñas ni encuestas. No se usa el esquema archivado ni calificaciones de solicitudes de adopción como sustituto; se requiere una fuente operativa antes de reportar ese valor.
+  JSON `{ "desde": "AAAA-MM-DD", "hasta": "AAAA-MM-DD" }`. Es exclusivo de `EQUIPO_VETO`; las dos fechas son obligatorias, inclusivas y se interpretan en `America/Bogota`. El endpoint entrega cinco indicadores y el periodo aplicado: `aliadosActivos` cuenta aliados actualmente `ACTIVO` con cuenta `ACTIVA`, creados dentro del periodo; `citasAgendadas` y `citasFinalizadas` cuentan citas cuyo inicio cae dentro del periodo y cuyo estado actual coincide; `tutoresRecurrentes` cuenta tutores con cuenta activa que tienen al menos dos citas `FINALIZADA` dentro del mismo periodo. Los datos se agregan en una única consulta sobre `aliado`, `usuario` y `cita`, contrastables con esos registros y `v_citas_reporte`; los cambios históricos de estado de aliado no se reconstruyen, por lo que la condición `ACTIVO` es la vigente al consultar. Fechas inválidas o invertidas responden 400. `satisfaccion` se devuelve explícitamente con `disponible: false` y `valor: null` porque ese indicador no forma parte del contrato vigente de HU-071; las reseñas operativas se consultan por los endpoints de HU-061/HU-062.
 - **Publicación de mascotas en adopción (HU-080):** una fundación autenticada y `ACTIVO` publica con
   `POST /api/adopciones` enviando `nombre`, `especieId`, `edadMeses`, `sexo`, `tamano` y `ubicacion`;
   `descripcion` es opcional. La API valida todos los campos, crea la publicación en estado inicial

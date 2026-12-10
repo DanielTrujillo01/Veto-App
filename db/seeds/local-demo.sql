@@ -11,7 +11,18 @@ VALUES
   ('00000000-0000-4000-8000-000000000005', 'Tienda Demo', '3000000005', 'tienda@veto.local', 'scrypt$dmV0by1sb2NhbC1kZW1vLXNhbHQ$DHkzIrtn20LBT_jF5hNB63opQ3ORfZfsicDkrOpruAPfPeoXGInD9ibaPBAl5UUpXPQMR7zas1qJ63tfGZgdeA', 'ALIADO', 'ACTIVA'),
   ('00000000-0000-4000-8000-000000000006', 'Fundación Demo', '3000000006', 'fundacion@veto.local', 'scrypt$dmV0by1sb2NhbC1kZW1vLXNhbHQ$DHkzIrtn20LBT_jF5hNB63opQ3ORfZfsicDkrOpruAPfPeoXGInD9ibaPBAl5UUpXPQMR7zas1qJ63tfGZgdeA', 'ALIADO', 'ACTIVA'),
   ('00000000-0000-4000-8000-000000000007', 'Equipo Veto Demo', '3000000007', 'equipo@veto.local', 'scrypt$dmV0by1sb2NhbC1kZW1vLXNhbHQ$DHkzIrtn20LBT_jF5hNB63opQ3ORfZfsicDkrOpruAPfPeoXGInD9ibaPBAl5UUpXPQMR7zas1qJ63tfGZgdeA', 'EQUIPO_VETO', 'ACTIVA'),
-  ('00000000-0000-4000-8000-000000000008', 'Fundación Pendiente Demo', '3000000008', 'fundacion.pendiente@veto.local', 'scrypt$dmV0by1sb2NhbC1kZW1vLXNhbHQ$DHkzIrtn20LBT_jF5hNB63opQ3ORfZfsicDkrOpruAPfPeoXGInD9ibaPBAl5UUpXPQMR7zas1qJ63tfGZgdeA', 'ALIADO', 'ACTIVA')
+  ('00000000-0000-4000-8000-000000000008', 'Fundación Pendiente Demo', '3000000008', 'fundacion.pendiente@veto.local', 'scrypt$dmV0by1sb2NhbC1kZW1vLXNhbHQ$DHkzIrtn20LBT_jF5hNB63opQ3ORfZfsicDkrOpruAPfPeoXGInD9ibaPBAl5UUpXPQMR7zas1qJ63tfGZgdeA', 'ALIADO', 'ACTIVA'),
+  ('00000000-0000-4000-8000-000000000009', 'Lucía Gómez', '3000000009', 'lucia@veto.local', 'scrypt$dmV0by1sb2NhbC1kZW1vLXNhbHQ$DHkzIrtn20LBT_jF5hNB63opQ3ORfZfsicDkrOpruAPfPeoXGInD9ibaPBAl5UUpXPQMR7zas1qJ63tfGZgdeA', 'TUTOR', 'ACTIVA'),
+  ('00000000-0000-4000-8000-000000000010', 'Mateo Ruiz', '3000000010', 'mateo@veto.local', 'scrypt$dmV0by1sb2NhbC1kZW1vLXNhbHQ$DHkzIrtn20LBT_jF5hNB63opQ3ORfZfsicDkrOpruAPfPeoXGInD9ibaPBAl5UUpXPQMR7zas1qJ63tfGZgdeA', 'TUTOR', 'ACTIVA')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO mascota (id, tutor_id, nombre, especie_id, sexo, raza, edad_meses, color, peso_kg)
+SELECT x.id, x.tutor_id, x.nombre, e.id, x.sexo, x.raza, x.edad_meses, x.color, x.peso
+  FROM (VALUES
+    ('00000000-0000-4000-8000-000000000503'::uuid, '00000000-0000-4000-8000-000000000009'::uuid, 'Toby', 'Perro', 'MACHO'::sexo_animal, 'Beagle', 48::smallint, 'Tricolor', 13.0::numeric),
+    ('00000000-0000-4000-8000-000000000504'::uuid, '00000000-0000-4000-8000-000000000010'::uuid, 'Menta', 'Gato', 'HEMBRA'::sexo_animal, 'Criolla', 24::smallint, 'Gris', 4.0::numeric)
+  ) AS x(id, tutor_id, nombre, especie, sexo, raza, edad_meses, color, peso)
+  JOIN especie e ON e.nombre = x.especie
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO aliado (id, usuario_id, tipo, nombre, descripcion, contacto, estado, ciudad, ubicacion, anio_fundacion)
@@ -153,6 +164,61 @@ VALUES
    65000,
    'Cita de demostración para probar agenda y detalle')
 ON CONFLICT (id) DO NOTHING;
+
+-- HU-061: cita finalizada para probar creación y edición de una reseña con tutor@veto.local.
+-- Se crea primero en el estado normal de reserva y el aliado demo la finaliza por el flujo
+-- autorizado de la base; el UUID es estable y el seed se puede volver a ejecutar.
+INSERT INTO cita (id, tutor_id, mascota_id, aliado_id, servicio_id, veterinario_id, inicio, fin, precio, motivo)
+VALUES
+  ('00000000-0000-4000-8000-000000000802',
+   '00000000-0000-4000-8000-000000000001',
+   '00000000-0000-4000-8000-000000000501',
+   '00000000-0000-4000-8000-000000000101',
+   '00000000-0000-4000-8000-000000000401',
+   '00000000-0000-4000-8000-000000000201',
+   date_trunc('day', now()) + interval '4 days 10 hours',
+   date_trunc('day', now()) + interval '4 days 10 hours 45 minutes',
+   65000,
+   'Cita finalizada de demostración para HU-061')
+ON CONFLICT (id) DO NOTHING;
+
+SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000002', true);
+UPDATE cita
+   SET estado = 'FINALIZADA'
+ WHERE id = '00000000-0000-4000-8000-000000000802'
+   AND estado = 'AGENDADA';
+
+-- Dos experiencias públicas precargadas para que el directorio muestre reseñas desde el primer uso.
+INSERT INTO cita (id, tutor_id, mascota_id, aliado_id, servicio_id, veterinario_id, inicio, fin, precio, motivo)
+VALUES
+  ('00000000-0000-4000-8000-000000000803', '00000000-0000-4000-8000-000000000009',
+   '00000000-0000-4000-8000-000000000503', '00000000-0000-4000-8000-000000000101',
+   '00000000-0000-4000-8000-000000000401', '00000000-0000-4000-8000-000000000201',
+   date_trunc('day', now()) + interval '5 days 11 hours',
+   date_trunc('day', now()) + interval '5 days 11 hours 45 minutes', 65000, 'Atención demo para reseña pública'),
+  ('00000000-0000-4000-8000-000000000804', '00000000-0000-4000-8000-000000000010',
+   '00000000-0000-4000-8000-000000000504', '00000000-0000-4000-8000-000000000102',
+   '00000000-0000-4000-8000-000000000402', '00000000-0000-4000-8000-000000000202',
+   date_trunc('day', now()) + interval '6 days 11 hours',
+   date_trunc('day', now()) + interval '6 days 11 hours 45 minutes', 55000, 'Atención demo para reseña pública')
+ON CONFLICT (id) DO NOTHING;
+
+SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000002', true);
+UPDATE cita SET estado = 'FINALIZADA'
+ WHERE id = '00000000-0000-4000-8000-000000000803' AND estado = 'AGENDADA';
+SELECT set_config('app.usuario_id', '00000000-0000-4000-8000-000000000004', true);
+UPDATE cita SET estado = 'FINALIZADA'
+ WHERE id = '00000000-0000-4000-8000-000000000804' AND estado = 'AGENDADA';
+
+INSERT INTO resena (cita_id, tutor_id, aliado_id, calificacion, comentario)
+VALUES
+  ('00000000-0000-4000-8000-000000000803', '00000000-0000-4000-8000-000000000009',
+   '00000000-0000-4000-8000-000000000101', 5,
+   'Muy buena atención, explicaron todo con paciencia y cuidaron mucho a Toby.'),
+  ('00000000-0000-4000-8000-000000000804', '00000000-0000-4000-8000-000000000010',
+   '00000000-0000-4000-8000-000000000102', 4,
+   'Consulta clara y amable. Menta estuvo tranquila durante toda la visita.')
+ON CONFLICT (cita_id) DO NOTHING;
 
 INSERT INTO notificacion (id, usuario_id, tipo, mensaje, referencia_id, evento_clave)
 VALUES

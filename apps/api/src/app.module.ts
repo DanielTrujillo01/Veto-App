@@ -17,6 +17,7 @@ import { AdminModule } from './modules/admin/admin.module';
 import { ReportesModule } from './modules/reportes/reportes.module';
 import { NotificacionesModule } from './modules/notificaciones/notificaciones.module';
 import { RecordatoriosModule } from './modules/recordatorios/recordatorios.module';
+import { ResenasModule } from './modules/resenas/resenas.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { RecordatoriosModule } from './modules/recordatorios/recordatorios.modul
     ReportesModule,
     NotificacionesModule,
     RecordatoriosModule,
+    ResenasModule,
   ],
 })
 export class AppModule {}

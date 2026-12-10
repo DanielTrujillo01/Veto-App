@@ -331,23 +331,22 @@ Equipo Veto; no debe exponerse directamente a un aliado.
 
 ### Estado de reseñas y calificaciones (HU-061–064)
 
-**No implementado:** no se encontraron tablas, vistas, controladores ni endpoints activos de
-reseñas/calificaciones de aliados. Las rutas siguientes son únicamente propuestas de los análisis
-Taiga de `docs/HUs/`; no forman parte del contrato actual:
+**Implementación parcial:** HU-061 ya tiene persistencia y endpoints activos. HU-062–064 todavía no
+tienen vistas ni operaciones activas. Las rutas de estas últimas son propuestas y no forman parte
+del contrato actual:
 
-| Historia | Ruta propuesta | Dependencia/decisión pendiente |
+| Historia | Ruta / estado | Dependencia o decisión pendiente |
 | --- | --- | --- |
-| HU-061 | `POST /api/citas/:citaId/resenas`; `PATCH /api/citas/:citaId/resenas/me` | Escala 1–5, cita `FINALIZADA`, una reseña por cita; duplicado de creación se rechaza y el tutor puede editar todos los campos editables. Reseña nueva en `PUBLICADO`; longitud máxima del comentario pendiente. |
+| HU-061 | `GET /api/citas/:citaId/resenas/me`; `POST /api/citas/:citaId/resenas`; `PATCH /api/citas/:citaId/resenas/me` | Implementados para `TUTOR`. Escala 1–5, cita propia `FINALIZADA`, una reseña por cita; duplicado de creación se rechaza y el tutor puede editarla. Comentario opcional hasta 500 caracteres; inicia en `PUBLICADO`. |
 | HU-062 | `GET /api/aliados/:aliadoId/resenas` | Aplica a todos los tipos comparables; lista y conteo usan solo `PUBLICADO`, muestra nombre del tutor. Promedio opcional sujeto a aprobación y, si se incluye, usa solo `PUBLICADO`; faltan formato del nombre y contrato/paginación. |
 | HU-063 | `GET/PATCH /api/admin/moderacion/resenas[/:id]` | Estado inicial `PUBLICADO`; Equipo Veto puede publicar, marcar u ocultar. Marcar/ocultar requieren motivo no vacío de hasta 500 caracteres; actor/fecha trazables. Transiciones y detalle de auditoría pendientes. |
 | HU-064 | `GET /api/aliados/me/resenas` | Lista solo `PUBLICADO`, comentario completo, nombre del tutor y conteo de todas las reseñas recibidas. Promedio sin aprobación, calculado solo con `PUBLICADO`; faltan formato del nombre y paginación. |
 
-Hay patrones reutilizables, no funcionalidad de reseñas: `AuthGuard`, `RolesGuard`,
-`DatabaseService.withUser`, `GET /api/aliados/me`, lectura de cita y moderación administrativa
-actual. `estado_moderacion` y `accion_admin` existen, pero no hay una entidad reseña a la cual
-aplicarlos. La calificación de `solicitud_adopcion` es una evaluación de adopción, no debe
-reutilizarse como calificación del aliado. El modelo E16 del esquema archivado no está activo ni
-confirma las reglas de HU-061–064.
+HU-061 reutiliza `AuthGuard`, `RolesGuard` y `DatabaseService.withUser`; su nueva tabla `resena`
+relaciona cita, tutor y aliado, y usa `estado_moderacion`. HU-062–064 pueden consumir ese modelo
+cuando se implementen. La calificación de `solicitud_adopcion` es una evaluación de adopción, no
+debe reutilizarse como calificación del aliado. El modelo E16 del esquema archivado sigue siendo
+un antecedente, no la fuente del modelo activo.
 
 ### Estado de PQRS (HU-068–069)
 

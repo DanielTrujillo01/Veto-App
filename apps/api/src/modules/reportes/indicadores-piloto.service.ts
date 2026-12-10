@@ -68,7 +68,7 @@ export class IndicadoresPilotoService {
         satisfaccion: {
           disponible: false,
           valor: null,
-          razon: 'El modelo activo no registra reseñas ni encuestas de satisfacción.',
+          razon: 'El indicador de satisfacción no forma parte del contrato vigente de HU-071.',
         },
       },
     };
