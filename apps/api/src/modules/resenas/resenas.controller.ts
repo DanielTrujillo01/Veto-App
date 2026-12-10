@@ -28,6 +28,7 @@ import { validar } from '../../common/validacion';
 import { AuthGuard, type RequestAutenticada } from '../identidad/auth.guard';
 import { Roles, RolesGuard } from '../identidad/roles.guard';
 import { ResenasService } from './resenas.service';
+import { AliadosService } from '../aliados/aliados.service';
 
 const cuerpoResena = z
   .object({
@@ -202,5 +203,66 @@ export class MisResenasController {
   @ApiForbiddenResponse({ description: 'El usuario no tiene rol TUTOR.' })
   listar(@Req() request: RequestAutenticada) {
     return this.resenas.listarPropias(request.usuario.id);
+  }
+}
+
+@ApiTags('reseñas')
+@Controller('aliados/me/resenas')
+@UseGuards(AuthGuard, RolesGuard)
+@Roles('ALIADO')
+export class ResenasAliadoController {
+  constructor(
+    private readonly resenas: ResenasService,
+    private readonly aliados: AliadosService,
+  ) {}
+
+  @Get()
+  @ApiOperation({
+    summary: 'Consultar las calificaciones recibidas por el aliado autenticado (HU-064)',
+    description:
+      'Resuelve el aliado desde la sesión. Devuelve reseñas PUBLICADO ordenadas de más reciente a más antigua, ' +
+      'el promedio de las publicadas y el conteo de todas las reseñas recibidas, sin paginación.',
+  })
+  @ApiOkResponse({
+    description: 'Resumen de reseñas; promedio null y lista vacía si no hay reseñas publicadas.',
+    schema: {
+      type: 'object',
+      required: ['resumen', 'resenas'],
+      properties: {
+        resumen: {
+          type: 'object',
+          required: ['cantidadResenas', 'promedioPublicado'],
+          properties: {
+            cantidadResenas: {
+              type: 'integer',
+              minimum: 0,
+              description: 'Incluye todos los estados.',
+            },
+            promedioPublicado: { type: 'number', nullable: true, example: 4.5 },
+          },
+        },
+        resenas: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['tutorNombre', 'calificacion', 'comentario', 'creadaEn'],
+            properties: {
+              tutorNombre: { type: 'string', example: 'Ana García' },
+              calificacion: { type: 'integer', minimum: 1, maximum: 5 },
+              comentario: { type: 'string', nullable: true },
+              creadaEn: { type: 'string', format: 'date-time' },
+            },
+          },
+        },
+      },
+    },
+  })
+  @ApiUnauthorizedResponse({ description: 'Sesión ausente o inválida.' })
+  @ApiForbiddenResponse({ description: 'El usuario no tiene rol ALIADO.' })
+  @ApiNotFoundResponse({ description: 'La cuenta no tiene un aliado asociado.' })
+  @ApiInternalServerErrorResponse({ description: 'Error interno al consultar las reseñas.' })
+  async consultar(@Req() request: RequestAutenticada) {
+    const aliado = await this.aliados.obtenerDeUsuario(request.usuario.id);
+    return this.resenas.consultarRecibidas(aliado.id);
   }
 }

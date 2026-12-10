@@ -16,13 +16,13 @@
 
 **Prioridad:** No especificada; asignar según priorización del producto.
 
-**Estado de preparación:** Propiedad y regla de publicación definidas; falta precisar campos, formato del nombre y paginación.
+**Estado de preparación:** Implementada; contrato alineado con HU-062, sin paginación.
 
 **Estado inicial en Taiga:** No verificable desde el repositorio; usar la columna equivalente a pendiente/backlog del tablero.
 
 **Sprint / responsable:** Sin asignar.
 
-**Estimación total sugerida:** `?` SP; UX/Diseño/Frontend 0, Backend `?`, pendiente del contrato compartido de reseñas.
+**Estimación total sugerida:** `?` SP; UX/Diseño/Frontend 0, Backend `?`.
 
 ## Tareas
 
@@ -51,7 +51,7 @@ Endpoint nuevo protegido por `ALIADO`, con respuesta de resumen y reseñas del a
 - El conteo incluye todas las reseñas, incluidas `MARCADO`/`OCULTO`, aunque la lista solo incluye `PUBLICADO`.
 - Cada reseña publicada incluye el nombre del tutor y el comentario completo.
 - El promedio se devuelve sin aprobación adicional y usa solo reseñas `PUBLICADO`; si no hay reseñas publicadas, devuelve `null`.
-- Orden y paginación corresponden al contrato aprobado.
+- Orden descendente por fecha/ID y sin paginación, alineado con HU-062.
 - Cero reseñas devuelve la forma vacía acordada.
 
 **Dependencias:** HU-061 (persistencia) y HU-063 (moderación); acordar el resumen con HU-062 para evitar duplicar reglas.

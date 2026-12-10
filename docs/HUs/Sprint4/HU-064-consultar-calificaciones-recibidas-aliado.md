@@ -63,22 +63,22 @@ El nombre exacto de las propiedades, formato del nombre visible del tutor y pagi
 
 ### 4. Errores HTTP esperados
 
-| Código | Situación |
-| ------ | --------- |
-| `400` | Parámetros de consulta inválidos según contrato aprobado. |
-| `401` | Falta una sesión válida. |
-| `403` | El usuario autenticado no tiene rol `ALIADO`. |
-| `404` | La cuenta no tiene aliado asociado. |
-| `500` | Error interno de consulta. |
+| Código | Situación                                                 |
+| ------ | --------------------------------------------------------- |
+| `400`  | Parámetros de consulta inválidos según contrato aprobado. |
+| `401`  | Falta una sesión válida.                                  |
+| `403`  | El usuario autenticado no tiene rol `ALIADO`.             |
+| `404`  | La cuenta no tiene aliado asociado.                       |
+| `500`  | Error interno de consulta.                                |
 
 ### 5. Definition of Done (DoD)
 
-- [ ] La operación obtiene el aliado desde la identidad autenticada y no admite acceso cruzado por IDs.
-- [ ] La lista incluye reseñas `PUBLICADO` con comentario completo y nombre del tutor; el conteo considera todas las reseñas recibidas, incluidas `MARCADO`/`OCULTO`.
-- [ ] Se devuelve el promedio sin aprobación adicional; se calcula únicamente con reseñas `PUBLICADO`, y es `null` cuando no hay reseñas publicadas.
-- [ ] El caso sin reseñas devuelve lista vacía y conteo cero; no presenta promedio ni calificación inventados.
-- [ ] Una decisión de moderación altera el conjunto consultado en solicitudes posteriores.
-- [ ] Pruebas cubren rol, aislamiento, moderación, ausencia de registros y respuesta de error; OpenAPI documenta el contrato.
+- [x] La operación obtiene el aliado desde la identidad autenticada y no admite acceso cruzado por IDs.
+- [x] La lista incluye reseñas `PUBLICADO` con comentario completo y nombre del tutor; el conteo considera todas las reseñas recibidas, incluidas `MARCADO`/`OCULTO`.
+- [x] Se devuelve el promedio sin aprobación adicional; se calcula únicamente con reseñas `PUBLICADO`, y es `null` cuando no hay reseñas publicadas.
+- [x] El caso sin reseñas devuelve lista vacía y conteo cero; no presenta promedio ni calificación inventados.
+- [x] Una decisión de moderación altera el conjunto consultado en solicitudes posteriores.
+- [x] Pruebas cubren rol, aislamiento, moderación, ausencia de registros y error de consulta; OpenAPI documenta el contrato.
 
 ### 6. Consideraciones técnicas
 
@@ -89,12 +89,13 @@ El nombre exacto de las propiedades, formato del nombre visible del tutor y pagi
 - **Antecedente no normativo:** la tabla/vista de reseñas del esquema archivado incluía E16 y agregación de reseñas publicadas; no está aplicada ni es fuente de verdad.
 - No hay que modificar el perfil de aliado existente salvo que se decida expresamente otro contrato.
 
-**Definiciones aún pendientes:**
+**Decisiones de contrato aplicadas para esta implementación:**
 
-- Definir si se devuelven comentarios completos o solo una selección de campos y precisar el formato del nombre visible del tutor.
-- Coordinar con HU-062 que la lista y el promedio consideren solo `PUBLICADO`, mientras el conteo de HU-064 contempla todas las reseñas; definir paginación y orden.
-- Confirmar si todos los tipos de aliado pueden consultar reseñas y qué debe ocurrir si la cuenta está suspendida o no tiene entidad aliada.
-- El estado publicable es `PUBLICADO`, con efecto de moderación coordinado con HU-063.
+- Se reutiliza el contrato de HU-062: `tutorNombre` es el nombre de perfil, comentario completo, orden descendente por fecha/ID y sin paginación.
+- La respuesta usa `resumen.cantidadResenas` (todos los estados), `resumen.promedioPublicado` (solo `PUBLICADO`) y `resenas` (solo `PUBLICADO`); el promedio se redondea a una cifra decimal.
+- El endpoint permite cualquier tipo de aliado con entidad asociada, independientemente del estado del aliado; no aplica filtro de estado en esta consulta privada.
+- Si la cuenta no tiene aliado asociado, se reutiliza el `404` de `AliadosService.obtenerDeUsuario()`.
+- El estado publicable es `PUBLICADO`; cambios de HU-063 se reflejan en la siguiente lectura.
 
 ### 7. Alcance
 

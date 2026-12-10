@@ -258,6 +258,60 @@ export class ResenasService {
     });
   }
 
+  /** HU-064: el total incluye todos los estados; solo PUBLICADO se muestra y promedia. */
+  async consultarRecibidas(aliadoId: string) {
+    return this.db.withUser(null, async (client) => {
+      const resultado = await client.query<{
+        cantidad_total: number | string;
+        promedio_publicado: number | string | null;
+        resena_id: string | null;
+        tutor_nombre: string | null;
+        calificacion: number | null;
+        comentario: string | null;
+        creada_en: Date | string | null;
+      }>(
+        `WITH resumen AS (
+           SELECT count(*)::integer AS cantidad_total,
+                  round(avg(calificacion) FILTER (WHERE moderacion = 'PUBLICADO')::numeric, 1) AS promedio_publicado
+             FROM resena
+            WHERE aliado_id = $1
+         ), publicadas AS (
+           SELECT r.id, r.calificacion, r.comentario, r.creada_en, u.nombre AS tutor_nombre
+             FROM resena r
+             JOIN usuario u ON u.id = r.tutor_id
+            WHERE r.aliado_id = $1 AND r.moderacion = 'PUBLICADO'
+         )
+         SELECT resumen.cantidad_total, resumen.promedio_publicado,
+                publicadas.id AS resena_id, publicadas.tutor_nombre, publicadas.calificacion,
+                publicadas.comentario, publicadas.creada_en
+           FROM resumen
+           LEFT JOIN publicadas ON true
+          ORDER BY publicadas.creada_en DESC NULLS LAST, publicadas.id DESC`,
+        [aliadoId],
+      );
+      const primeraFila = resultado.rows[0];
+      return {
+        resumen: {
+          cantidadResenas: Number(primeraFila?.cantidad_total ?? 0),
+          promedioPublicado:
+            primeraFila?.promedio_publicado == null ? null : Number(primeraFila.promedio_publicado),
+        },
+        resenas: resultado.rows.flatMap((resena) =>
+          resena.resena_id == null
+            ? []
+            : [
+                {
+                  tutorNombre: resena.tutor_nombre,
+                  calificacion: Number(resena.calificacion),
+                  comentario: resena.comentario,
+                  creadaEn: resena.creada_en,
+                },
+              ],
+        ),
+      };
+    });
+  }
+
   private async bloquearCitaPropia(client: PoolClient, usuarioId: string, citaId: string) {
     const resultado = await client.query<{ estado: string; aliado_id: string }>(
       `SELECT estado, aliado_id FROM cita WHERE id = $1 AND tutor_id = $2 FOR UPDATE`,
