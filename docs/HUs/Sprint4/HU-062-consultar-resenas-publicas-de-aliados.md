@@ -28,7 +28,7 @@
 
 `GET /api/aliados/:aliadoId/resenas`
 
-Estado: Endpoints implementados por separado. `GET /api/aliados/:aliadoId` mantiene su contrato; el directorio usa `GET /api/resenas/aliados` para listar aliados activos y `GET /api/aliados/:aliadoId/resenas` para consultar sus reseñas y resumen.
+Estado: Endpoint implementado por separado. `GET /api/aliados/:aliadoId` mantiene su contrato; el directorio usa `GET /api/resenas/aliados` y `GET /api/aliados/:aliadoId/resenas` consulta las reseñas y el resumen.
 
 Acceso: Sesión obligatoria, rol `TUTOR`, acorde con el actor de la HU y el acceso vigente al perfil de aliado.
 
@@ -57,27 +57,27 @@ Ejemplo de forma, no contrato aprobado:
 }
 ```
 
-El conteo, el promedio y la lista usan solo las reseñas publicadas, por lo que el resumen es coherente y no revela valoraciones ocultas. Si no hay reseñas publicadas, el conteo es cero, el promedio es `null` y la lista queda vacía. El directorio entrega aliados activos de todos los tipos; sus identificadores se usan internamente y no se solicitan al usuario.
+El conteo, el promedio y la lista usan solo las reseñas publicadas, por lo que el resumen es coherente y no revela valoraciones ocultas. Si no hay reseñas publicadas, el conteo es cero, el promedio es `null` y la lista queda vacía. El directorio entrega aliados con perfil público. Según el acceso vigente de `GET /api/aliados/:aliadoId`, las fundaciones no tienen perfil público comparable y sus reseñas no se exponen aquí. Los identificadores del directorio se usan internamente y no se solicitan al usuario.
 
 **Errores esperados:** `400` UUID o parámetros inválidos; `401` sesión ausente; `403` rol distinto de tutor; `404` aliado inexistente o no visible; `500` error interno.
 
 ### 4. Errores HTTP esperados
 
-| Código | Situación |
-| ------ | --------- |
-| `400` | UUID o parámetros de paginación inválidos según contrato aprobado. |
-| `401` | Falta una sesión válida. |
-| `403` | El usuario autenticado no tiene rol `TUTOR`. |
-| `404` | Aliado inexistente o no visible conforme a reglas de publicación. |
-| `500` | Error interno de consulta. |
+| Código | Situación                                                          |
+| ------ | ------------------------------------------------------------------ |
+| `400`  | UUID o parámetros de paginación inválidos según contrato aprobado. |
+| `401`  | Falta una sesión válida.                                           |
+| `403`  | El usuario autenticado no tiene rol `TUTOR`.                       |
+| `404`  | Aliado inexistente o no visible conforme a reglas de publicación.  |
+| `500`  | Error interno de consulta.                                         |
 
 ### 5. Definition of Done (DoD)
 
-- [ ] El contrato muestra el nombre del tutor, el comentario completo, el conteo y el promedio de reseñas publicadas, con orden cronológico descendente.
-- [ ] La lista y los cálculos del resumen solo consideran reseñas `PUBLICADO`.
-- [ ] El caso sin reseñas devuelve lista vacía y cantidad cero.
-- [ ] Moderar u ocultar una reseña cambia su visibilidad en lecturas posteriores.
-- [ ] Pruebas cubren aislamiento entre aliados, estados moderados, datos vacíos, privacidad y errores; OpenAPI documenta el contrato.
+- [x] El contrato muestra el nombre del tutor, el comentario completo, el conteo y el promedio de reseñas publicadas, con orden cronológico descendente.
+- [x] La lista y los cálculos del resumen solo consideran reseñas `PUBLICADO`.
+- [x] El caso sin reseñas devuelve lista vacía y cantidad cero.
+- [x] Moderar u ocultar una reseña cambia su visibilidad en lecturas posteriores.
+- [x] Pruebas cubren aislamiento entre aliados, estados moderados, datos vacíos, privacidad y errores; OpenAPI documenta el contrato.
 
 ### 6. Consideraciones técnicas
 
@@ -92,7 +92,7 @@ El conteo, el promedio y la lista usan solo las reseñas publicadas, por lo que 
 
 - El perfil actual mantiene su respuesta; las reseñas se consultan por endpoint separado.
 - Se muestra el nombre de perfil del tutor y el comentario completo. La lista usa orden cronológico descendente y no tiene paginación en esta primera versión.
-- El aliado debe estar activo; un aliado inexistente o inactivo responde 404.
+- El aliado debe estar activo y tener perfil público conforme a `GET /api/aliados/:aliadoId`; una fundación, un aliado inexistente o inactivo responde 404.
 - El promedio se aprobó para la experiencia de comparación y usa únicamente reseñas `PUBLICADO`.
 
 ### 7. Alcance

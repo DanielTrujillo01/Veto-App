@@ -99,7 +99,7 @@ export class ResenasService {
       .query<{ id: string; nombre: string; descripcion: string | null; tipo: string }>(
         `SELECT id, nombre, descripcion, tipo
            FROM aliado
-          WHERE estado = 'ACTIVO'
+          WHERE estado = 'ACTIVO' AND tipo <> 'FUNDACION'
           ORDER BY nombre`,
       )
       .then((resultado) => resultado.rows);
@@ -155,44 +155,62 @@ export class ResenasService {
     });
   }
 
-  /** HU-062: reseñas publicables de cualquier aliado activo para comparar experiencias. */
+  /** HU-062: reseñas públicas y resumen de un aliado con perfil visible para tutores. */
   async consultarPublicas(aliadoId: string) {
     return this.db.withUser(null, async (client) => {
-      const aliado = await client.query<{ id: string }>(
-        `SELECT id FROM aliado WHERE id = $1 AND estado = 'ACTIVO'`,
+      // Un único statement mantiene lista, conteo y promedio en el mismo snapshot de PostgreSQL.
+      // La visibilidad replica GET /aliados/:aliadoId: solo aliados activos con perfil público.
+      const resultado = await client.query<{
+        aliado_id: string;
+        cantidad: number | string;
+        promedio: number | string | null;
+        resena_id: string | null;
+        tutor_nombre: string | null;
+        calificacion: number | null;
+        comentario: string | null;
+        creada_en: Date | string | null;
+      }>(
+        `WITH aliado_visible AS (
+           SELECT id FROM aliado
+            WHERE id = $1 AND estado = 'ACTIVO' AND tipo <> 'FUNDACION'
+         ), resenas_publicables AS (
+           SELECT r.id, r.calificacion, r.comentario, r.creada_en, u.nombre AS tutor_nombre
+             FROM resena r
+             JOIN aliado_visible a ON a.id = r.aliado_id
+             JOIN usuario u ON u.id = r.tutor_id
+            WHERE r.moderacion = 'PUBLICADO'
+         ), resumen AS (
+           SELECT count(*)::integer AS cantidad,
+                  round(avg(calificacion)::numeric, 1) AS promedio
+             FROM resenas_publicables
+         )
+         SELECT a.id AS aliado_id, resumen.cantidad, resumen.promedio,
+                r.id AS resena_id, r.tutor_nombre, r.calificacion, r.comentario, r.creada_en
+           FROM aliado_visible a
+           CROSS JOIN resumen
+           LEFT JOIN resenas_publicables r ON true
+          ORDER BY r.creada_en DESC NULLS LAST, r.id DESC`,
         [aliadoId],
       );
-      if (!aliado.rows[0]) throw new NotFoundException('No se encontró el aliado');
+      const primeraFila = resultado.rows[0];
+      if (!primeraFila) throw new NotFoundException('El aliado no existe o no está disponible');
 
-      const [resumen, lista] = await Promise.all([
-        client.query<{ cantidad: string; promedio: string | null }>(
-          `SELECT count(*)::text AS cantidad, round(avg(calificacion)::numeric, 1)::text AS promedio
-             FROM resena WHERE aliado_id = $1 AND moderacion = 'PUBLICADO'`,
-          [aliadoId],
-        ),
-        client.query<{
-          tutor_nombre: string;
-          calificacion: number;
-          comentario: string | null;
-          creada_en: Date | string;
-        }>(
-          `SELECT u.nombre AS tutor_nombre, r.calificacion, r.comentario, r.creada_en
-             FROM resena r
-             JOIN usuario u ON u.id = r.tutor_id
-            WHERE r.aliado_id = $1 AND r.moderacion = 'PUBLICADO'
-            ORDER BY r.creada_en DESC, r.id DESC`,
-          [aliadoId],
-        ),
-      ]);
       return {
-        cantidadResenas: Number(resumen.rows[0]?.cantidad ?? 0),
-        promedio: resumen.rows[0]?.promedio === null ? null : Number(resumen.rows[0]?.promedio),
-        resenas: lista.rows.map((resena) => ({
-          tutorNombre: resena.tutor_nombre,
-          calificacion: Number(resena.calificacion),
-          comentario: resena.comentario,
-          creadaEn: resena.creada_en,
-        })),
+        aliadoId: primeraFila.aliado_id,
+        cantidadResenas: Number(primeraFila.cantidad),
+        promedio: primeraFila.promedio === null ? null : Number(primeraFila.promedio),
+        resenas: resultado.rows.flatMap((resena) =>
+          resena.resena_id === null
+            ? []
+            : [
+                {
+                  tutorNombre: resena.tutor_nombre,
+                  calificacion: Number(resena.calificacion),
+                  comentario: resena.comentario,
+                  creadaEn: resena.creada_en,
+                },
+              ],
+        ),
       };
     });
   }

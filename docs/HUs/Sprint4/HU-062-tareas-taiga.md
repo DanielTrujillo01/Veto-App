@@ -16,7 +16,7 @@
 
 **Prioridad:** No especificada; asignar según priorización del producto.
 
-**Estado de preparación:** Aplica a todos los tipos comparables; resumen limitado a reseñas publicadas. Falta precisar formato del nombre y contrato de lista.
+**Estado de preparación:** Contrato acordado e implementado. Se muestra el nombre de perfil, comentario completo y promedio de reseñas publicadas; lista cronológica descendente sin paginación. La visibilidad del aliado sigue el perfil público vigente.
 
 **Estado inicial en Taiga:** No verificable desde el repositorio; usar la columna equivalente a pendiente/backlog del tablero.
 
@@ -26,7 +26,7 @@
 
 ## Tareas
 
-**Tarea 1: Exponer la lectura pública de reseñas y resumen por aliado**
+**Tarea 1: Exponer la lectura pública de reseñas y resumen por aliado** — Completada
 
 **Descripción:**
 
@@ -56,7 +56,7 @@ Endpoint que devuelve solo reseñas publicables del aliado pedido y un agregado 
 
 **Estimación desglosada por tarea:** `?` SP; Backend `?`, UX/Diseño/Frontend 0.
 
-**Tarea 2: Verificar aislamiento, moderación, agregados y respuesta vacía**
+**Tarea 2: Verificar aislamiento, moderación, agregados y respuesta vacía** — Completada
 
 **Descripción:**
 

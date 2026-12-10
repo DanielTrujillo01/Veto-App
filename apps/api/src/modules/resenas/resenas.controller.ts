@@ -15,7 +15,9 @@ import {
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiInternalServerErrorResponse,
   ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -127,11 +129,45 @@ export class ResenasPublicasController {
   constructor(private readonly resenas: ResenasService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Consultar reseñas publicadas de un aliado (HU-062)' })
+  @ApiOperation({
+    summary: 'Consultar reseñas publicadas de un aliado (HU-062)',
+    description:
+      'Devuelve las reseñas PUBLICADO de un aliado con perfil visible para tutores. ' +
+      'El conteo y el promedio a una cifra decimal se calculan sobre la misma lista. ' +
+      'Se ordenan de más reciente a más antigua y no hay paginación.',
+  })
   @ApiParam({ name: 'aliadoId', format: 'uuid' })
+  @ApiOkResponse({
+    description:
+      'Resumen y lista de reseñas publicadas; sin reseñas devuelve cantidad 0 y promedio null.',
+    schema: {
+      type: 'object',
+      required: ['aliadoId', 'cantidadResenas', 'promedio', 'resenas'],
+      properties: {
+        aliadoId: { type: 'string', format: 'uuid' },
+        cantidadResenas: { type: 'integer', minimum: 0 },
+        promedio: { type: 'number', nullable: true, example: 4.5 },
+        resenas: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['tutorNombre', 'calificacion', 'comentario', 'creadaEn'],
+            properties: {
+              tutorNombre: { type: 'string', example: 'Ana García' },
+              calificacion: { type: 'integer', minimum: 1, maximum: 5 },
+              comentario: { type: 'string', nullable: true },
+              creadaEn: { type: 'string', format: 'date-time' },
+            },
+          },
+        },
+      },
+    },
+  })
+  @ApiBadRequestResponse({ description: 'El identificador del aliado no es un UUID válido.' })
   @ApiUnauthorizedResponse({ description: 'Sesión ausente o inválida.' })
   @ApiForbiddenResponse({ description: 'El usuario no tiene rol TUTOR.' })
-  @ApiNotFoundResponse({ description: 'El aliado no existe o no está activo.' })
+  @ApiNotFoundResponse({ description: 'El aliado no existe o no tiene perfil público disponible.' })
+  @ApiInternalServerErrorResponse({ description: 'Error interno al consultar las reseñas.' })
   consultar(@Param('aliadoId', ParseUUIDPipe) aliadoId: string) {
     return this.resenas.consultarPublicas(aliadoId);
   }

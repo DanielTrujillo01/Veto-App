@@ -10,7 +10,7 @@ modelo de datos (`docs/modelo-de-datos.md`).
 | `mascotas`       | Mascotas del tutor y su historial                                                       | mascota, mascota_foto, especie                                                                                  | HU-008–011                               |
 | `servicios`      | Servicios, precios, horarios y búsqueda/descubrimiento                                  | servicio, servicio_regla_precio, horario, bloqueo_agenda, tipo_servicio                                         | HU-016, 018–022, 024–028                 |
 | `citas`          | Agendamiento y ciclo de vida de la cita                                                 | cita, historial_estado, seleccion_horario                                                                       | HU-029–034                               |
-| `resenas`        | Creación/edición propia y consulta pública de reseñas publicadas                         | resena                                                                                                         | HU-061, 062                              |
+| `resenas`        | Creación/edición propia y consulta pública de reseñas publicadas                        | resena                                                                                                          | HU-061, 062                              |
 | `gestion-citas`  | El aliado cierra la cita (finalizada o no asistió) con recomendaciones y aviso al tutor | — (escribe en `citas` y `notificaciones` vía sus servicios)                                                     | HU-032, 033                              |
 | `reservas`       | Flujo con que el tutor reserva una cita (fecha y hora, mascota y motivo, confirmar)     | — (escribe en `citas` vía `CitasService`)                                                                       | HU-029, 030, 031                         |
 | `recordatorios`  | Worker interno de recordatorios para citas confirmadas                                  | — (consulta `cita`, crea avisos vía `NotificacionesService`)                                                    | HU-053                                   |
@@ -29,11 +29,10 @@ El tutor consulta sus citas en `GET /api/citas/mis-citas` y selecciona una cita 
 la interfaz; la aplicación usa el identificador internamente. `GET /api/resenas/me` lista las
 reseñas del tutor para la sección «Mis reseñas». `GET /api/citas/:citaId/resenas/me`,
 `POST /api/citas/:citaId/resenas` y `PATCH /api/citas/:citaId/resenas/me` verifican propiedad,
-estado y unicidad. Para explorar experiencias, `GET /api/aliados/resenas` lista aliados activos y
-`GET /api/aliados/:aliadoId/resenas` entrega únicamente reseñas `PUBLICADO`, nombre de perfil,
-conteo y promedio a una cifra decimal calculados sobre ese mismo conjunto. Las reseñas se ordenan
-de más reciente a más antigua; `GET /api/resenas/aliados` da el directorio para el tutor e incluye
-todos los tipos de aliado. Una lista vacía
+estado y unicidad. Para explorar experiencias, `GET /api/resenas/aliados` lista aliados activos
+con perfil público y `GET /api/aliados/:aliadoId/resenas` entrega únicamente reseñas `PUBLICADO`,
+nombre de perfil, conteo y promedio a una cifra decimal calculados sobre ese mismo conjunto. Las
+reseñas se ordenan de más reciente a más antigua. Una lista vacía
 devuelve conteo cero, promedio `null` y `resenas: []`.
 
 1. **Un módulo, sus tablas.** Solo el módulo dueño escribe en sus tablas. Si otro módulo necesita
