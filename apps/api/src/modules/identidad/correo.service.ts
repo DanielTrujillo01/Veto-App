@@ -121,8 +121,14 @@ export class CorreoService {
         ].join('\n'),
       });
     } catch (error) {
-      // No registrar error, asunto, descripción ni datos personales del mensaje.
-      this.logger.error('Falló el correo HU-068 (SMTP no aceptó el mensaje)');
+      const codigo =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String(error.code)
+          : error instanceof Error
+            ? error.name
+            : 'sin código';
+      // No registrar asunto, descripción ni datos personales del mensaje.
+      this.logger.error(`Falló el correo HU-068 (SMTP no aceptó el mensaje; ${codigo})`);
       throw new ServiceUnavailableException(
         'No fue posible enviar tu mensaje al correo de Equipo Veto. Intenta de nuevo.',
       );
