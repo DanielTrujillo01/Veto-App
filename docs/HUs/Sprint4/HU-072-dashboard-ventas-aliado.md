@@ -61,13 +61,13 @@ el bloque de productos; para un veterinario independiente, solo el de servicios.
 
 ### 4. Errores HTTP esperados
 
-| Código | Situación |
-| ------ | --------- |
-| `400` | Período/filtros malformados cuando el contrato esté aprobado. |
-| `401` | Falta una sesión válida. |
-| `403` | El usuario no tiene rol `ALIADO`. |
-| `404` | La cuenta no tiene entidad aliada asociada. |
-| `500` | Error interno de cálculo/lectura; no devolver métricas exitosas ficticias. |
+| Código | Situación                                                                  |
+| ------ | -------------------------------------------------------------------------- |
+| `400`  | Período/filtros malformados cuando el contrato esté aprobado.              |
+| `401`  | Falta una sesión válida.                                                   |
+| `403`  | El usuario no tiene rol `ALIADO`.                                          |
+| `404`  | La cuenta no tiene entidad aliada asociada.                                |
+| `500`  | Error interno de cálculo/lectura; no devolver métricas exitosas ficticias. |
 
 ### 5. Definition of Done (DoD)
 

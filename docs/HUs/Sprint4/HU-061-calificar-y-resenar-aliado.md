@@ -89,14 +89,14 @@ Errores esperados: `400` UUID/cuerpo inválido; `401` sesión ausente; `403` rol
 
 ### 4. Errores HTTP esperados
 
-| Código | Situación |
-| ------ | --------- |
-| `400` | UUID, puntuación, texto o cuerpo fuera del contrato aprobado. |
-| `401` | Falta una sesión válida. |
-| `403` | La cuenta autenticada no tiene rol `TUTOR`. |
-| `404` | La cita no existe o no pertenece al tutor; evitar revelar citas ajenas. |
-| `409` | Cita no finalizada o ya existe una reseña al intentar crearla. La edición solo actualiza la reseña existente. |
-| `500` | Error interno de persistencia o de la API. |
+| Código | Situación                                                                                                     |
+| ------ | ------------------------------------------------------------------------------------------------------------- |
+| `400`  | UUID, puntuación, texto o cuerpo fuera del contrato aprobado.                                                 |
+| `401`  | Falta una sesión válida.                                                                                      |
+| `403`  | La cuenta autenticada no tiene rol `TUTOR`.                                                                   |
+| `404`  | La cita no existe o no pertenece al tutor; evitar revelar citas ajenas.                                       |
+| `409`  | Cita no finalizada o ya existe una reseña al intentar crearla. La edición solo actualiza la reseña existente. |
+| `500`  | Error interno de persistencia o de la API.                                                                    |
 
 ### 5. Definition of Done (DoD)
 

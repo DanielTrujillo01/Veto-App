@@ -81,11 +81,15 @@ export default function MisResenasPage() {
         ) : error ? (
           <AlertBox tone="error" title="No se pudieron cargar tus reseñas">
             {error}{' '}
-            <VetoButton onClick={() => void cargar()} variant="secondary">Reintentar</VetoButton>
+            <VetoButton onClick={() => void cargar()} variant="secondary">
+              Reintentar
+            </VetoButton>
           </AlertBox>
         ) : resenas.length === 0 ? (
           <div className="empty-state empty-state--compact">
-            <span className="empty-state__illustration" aria-hidden="true">♡</span>
+            <span className="empty-state__illustration" aria-hidden="true">
+              ♡
+            </span>
             <h3>Aún no has publicado reseñas</h3>
             <p>Después de una cita finalizada, podrás dejar tu opinión desde Mis citas.</p>
             <Link className="veto-button veto-button--secondary" href="/citas">

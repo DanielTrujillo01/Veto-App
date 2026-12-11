@@ -26,12 +26,12 @@ La integración depende de que el buzón compartido reciba respuestas dirigidas 
 
 ### 4. Errores y contingencias
 
-| Situación | Comportamiento esperado |
-| --------- | ----------------------- |
-| El buzón no está configurado o SMTP no acepta el correo inicial | HU-068 muestra error; no confirma el envío. El equipo no tendrá el mensaje en su buzón. |
-| Un correo del equipo rebota o no se entrega | La entrega y el rebote se gestionan desde el proveedor de correo; Veto no mantiene estado de entrega. |
-| El usuario responde desde su correo | El mensaje llega al buzón compartido por `Reply-To` y se conserva en el hilo; la aplicación no lo importa. |
-| El equipo responde desde una cuenta personal | Se rompe el uso consistente del hilo compartido; el procedimiento debe exigir responder desde el buzón del equipo. |
+| Situación                                                       | Comportamiento esperado                                                                                            |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| El buzón no está configurado o SMTP no acepta el correo inicial | HU-068 muestra error; no confirma el envío. El equipo no tendrá el mensaje en su buzón.                            |
+| Un correo del equipo rebota o no se entrega                     | La entrega y el rebote se gestionan desde el proveedor de correo; Veto no mantiene estado de entrega.              |
+| El usuario responde desde su correo                             | El mensaje llega al buzón compartido por `Reply-To` y se conserva en el hilo; la aplicación no lo importa.         |
+| El equipo responde desde una cuenta personal                    | Se rompe el uso consistente del hilo compartido; el procedimiento debe exigir responder desde el buzón del equipo. |
 
 ### 5. Definition of Done (DoD)
 

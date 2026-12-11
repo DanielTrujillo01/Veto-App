@@ -22,9 +22,7 @@ export function ResenaCitaAction({ citaId }: { citaId: string }) {
     setCargando(true);
     setError('');
     try {
-      const resultado = await api<EstadoResena>(
-        `/citas/${encodeURIComponent(citaId)}/resenas/me`,
-      );
+      const resultado = await api<EstadoResena>(`/citas/${encodeURIComponent(citaId)}/resenas/me`);
       setEstado(resultado);
       setCalificacion(resultado.resena?.calificacion ?? 5);
       setComentario(resultado.resena?.comentario ?? '');
@@ -65,12 +63,21 @@ export function ResenaCitaAction({ citaId }: { citaId: string }) {
     }
   }
 
-  if (cargando && !estado) return <span className={styles.status} aria-live="polite">Comprobando reseña…</span>;
+  if (cargando && !estado)
+    return (
+      <span className={styles.status} aria-live="polite">
+        Comprobando reseña…
+      </span>
+    );
   if (error && !estado) {
     return (
       <div className={styles.action}>
-        <span className={styles.error} role="alert">No se pudo comprobar si ya reseñaste.</span>
-        <button className={styles.retry} onClick={() => void consultar()} type="button">Reintentar</button>
+        <span className={styles.error} role="alert">
+          No se pudo comprobar si ya reseñaste.
+        </span>
+        <button className={styles.retry} onClick={() => void consultar()} type="button">
+          Reintentar
+        </button>
       </div>
     );
   }
@@ -78,7 +85,11 @@ export function ResenaCitaAction({ citaId }: { citaId: string }) {
 
   return (
     <div className={styles.action}>
-      {mensaje && <span className={styles.success} role="status">{mensaje}</span>}
+      {mensaje && (
+        <span className={styles.success} role="status">
+          {mensaje}
+        </span>
+      )}
       {!editando ? (
         <VetoButton
           disabled={cargando}
@@ -121,7 +132,11 @@ export function ResenaCitaAction({ citaId }: { citaId: string }) {
             />
             <small>{comentario.length}/500</small>
           </label>
-          {error && <AlertBox title="No pudimos guardar la reseña" tone="error">{error}</AlertBox>}
+          {error && (
+            <AlertBox title="No pudimos guardar la reseña" tone="error">
+              {error}
+            </AlertBox>
+          )}
           <div className={styles.buttons}>
             <VetoButton disabled={comentario.length > 500} loading={cargando} type="submit">
               {estado.resena ? 'Guardar cambios' : 'Publicar reseña'}

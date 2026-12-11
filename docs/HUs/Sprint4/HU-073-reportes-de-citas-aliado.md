@@ -62,13 +62,13 @@ Los nombres exactos de las propiedades aún deben alinearse con el contrato comp
 
 ### 4. Errores HTTP esperados
 
-| Código | Situación |
-| ------ | --------- |
-| `400` | Fecha/formato inválido, incompleto o rango invertido. |
-| `401` | Falta una sesión válida. |
-| `403` | El usuario no tiene rol `ALIADO`. |
-| `404` | No existe aliado asociado a la cuenta autenticada. |
-| `500` | Error interno de consulta; no devolver un reporte exitoso con valores cero por defecto. |
+| Código | Situación                                                                               |
+| ------ | --------------------------------------------------------------------------------------- |
+| `400`  | Fecha/formato inválido, incompleto o rango invertido.                                   |
+| `401`  | Falta una sesión válida.                                                                |
+| `403`  | El usuario no tiene rol `ALIADO`.                                                       |
+| `404`  | No existe aliado asociado a la cuenta autenticada.                                      |
+| `500`  | Error interno de consulta; no devolver un reporte exitoso con valores cero por defecto. |
 
 ### 5. Definition of Done (DoD)
 

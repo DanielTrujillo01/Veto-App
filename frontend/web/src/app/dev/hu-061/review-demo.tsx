@@ -45,7 +45,11 @@ function Estrellas({
             {estrella <= valor ? '★' : '☆'}
           </button>
         ) : (
-          <span aria-hidden="true" className={estrella <= valor ? styles.starActive : ''} key={estrella}>
+          <span
+            aria-hidden="true"
+            className={estrella <= valor ? styles.starActive : ''}
+            key={estrella}
+          >
             {estrella <= valor ? '★' : '☆'}
           </span>
         ),
@@ -74,10 +78,13 @@ export function Hu061ReviewDemo() {
   const cargarResenasPublicas = useCallback(async (lista: Aliado[]) => {
     setErrorPublicas('');
     const resultados = await Promise.allSettled(
-      lista.map(async (aliado) => [
-        aliado.id,
-        await api<ResumenAliado>(`/aliados/${encodeURIComponent(aliado.id)}/resenas`),
-      ] as const),
+      lista.map(
+        async (aliado) =>
+          [
+            aliado.id,
+            await api<ResumenAliado>(`/aliados/${encodeURIComponent(aliado.id)}/resenas`),
+          ] as const,
+      ),
     );
     const mapa: Record<string, ResumenAliado> = {};
     resultados.forEach((resultado) => {
@@ -119,9 +126,7 @@ export function Hu061ReviewDemo() {
     if (!citaId) return;
     setCargandoEstado(true);
     try {
-      const resultado = await api<EstadoResena>(
-        `/citas/${encodeURIComponent(citaId)}/resenas/me`,
-      );
+      const resultado = await api<EstadoResena>(`/citas/${encodeURIComponent(citaId)}/resenas/me`);
       setEstado(resultado);
       setCalificacion(resultado.resena?.calificacion ?? 5);
       setComentario(resultado.resena?.comentario ?? '');
@@ -166,7 +171,9 @@ export function Hu061ReviewDemo() {
       {error && (
         <AlertBox title="No se pudo completar la operación" tone="error">
           {error}{' '}
-          <VetoButton onClick={() => void cargar()} variant="secondary">Reintentar</VetoButton>
+          <VetoButton onClick={() => void cargar()} variant="secondary">
+            Reintentar
+          </VetoButton>
         </AlertBox>
       )}
 
@@ -227,7 +234,11 @@ export function Hu061ReviewDemo() {
               />
               <small className={styles.counter}>{comentario.length}/500</small>
             </label>
-            {mensaje && <AlertBox title="Listo" tone="success">{mensaje}</AlertBox>}
+            {mensaje && (
+              <AlertBox title="Listo" tone="success">
+                {mensaje}
+              </AlertBox>
+            )}
             <VetoButton disabled={comentario.length > 500} loading={guardando} type="submit">
               {estado.resena ? 'Guardar cambios' : 'Publicar reseña'}
             </VetoButton>
@@ -246,7 +257,11 @@ export function Hu061ReviewDemo() {
             Actualizar
           </VetoButton>
         </div>
-        {errorPublicas && <AlertBox title="Reseñas incompletas" tone="error">{errorPublicas}</AlertBox>}
+        {errorPublicas && (
+          <AlertBox title="Reseñas incompletas" tone="error">
+            {errorPublicas}
+          </AlertBox>
+        )}
         {cargando ? (
           <p aria-live="polite">Cargando aliados…</p>
         ) : aliados.length === 0 ? (

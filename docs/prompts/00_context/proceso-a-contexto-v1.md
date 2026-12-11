@@ -67,21 +67,21 @@ El inventario estático actualizado contó **157 declaraciones de rutas** en
 decoradores HTTP encontrados en el código, no disponibilidad en un despliegue. Los contratos y
 estados de implementación por dominio se documentan en [`../api-backend.md`](./api-backend.md).
 
-| Área                                                               | Declaraciones HTTP | Observación de alcance                                                                                     |
-| ------------------------------------------------------------------ | -----------------: | ---------------------------------------------------------------------------------------------------------- |
-| Identidad, sesión, recuperación de contraseña, 2FA y Google        |                 25 | Incluye registro, sesión, operaciones de cuenta y OAuth.                                                   |
-| Aliados, fundaciones, clínicas, veterinarios y sedes                |                 22 | Incluye perfiles y operaciones propias del aliado.                                                         |
-| Servicios, precios, horarios, disponibilidad y bloqueos             |                 19 | Gestión y consulta de agenda.                                                                              |
-| Mascotas                                                            |                  5 | Catálogo y operaciones del tutor.                                                                          |
-| Consultas clínicas                                                   |                 22 | Consultas, historia clínica, planes y datos clínicos.                                                      |
-| Reservas y ciclo de vida de citas                                   |                 15 | Selección, confirmación, consulta, agenda y cierre de cita.                                               |
-| Adopciones                                                          |                 14 | Publicaciones, solicitudes, decisiones y medios.                                                           |
-| Comercio                                                            |                 16 | Catálogo, gestión de productos y pedidos.                                                                  |
-| Administración                                                      |                 14 | Moderación de contenidos, cuentas y fundaciones.                                                          |
-| Reportes                                                            |                  3 | Dashboard, exportación PDF e indicadores, solo para Equipo Veto.                                           |
-| Notificaciones                                                      |                  1 | Consulta de notificaciones propias.                                                                        |
-| Búsqueda                                                            |                  1 | Búsqueda general.                                                                                          |
-| Salud                                                               |                  1 | `GET /api/health`.                                                                                         |
+| Área                                                        | Declaraciones HTTP | Observación de alcance                                           |
+| ----------------------------------------------------------- | -----------------: | ---------------------------------------------------------------- |
+| Identidad, sesión, recuperación de contraseña, 2FA y Google |                 25 | Incluye registro, sesión, operaciones de cuenta y OAuth.         |
+| Aliados, fundaciones, clínicas, veterinarios y sedes        |                 22 | Incluye perfiles y operaciones propias del aliado.               |
+| Servicios, precios, horarios, disponibilidad y bloqueos     |                 19 | Gestión y consulta de agenda.                                    |
+| Mascotas                                                    |                  5 | Catálogo y operaciones del tutor.                                |
+| Consultas clínicas                                          |                 22 | Consultas, historia clínica, planes y datos clínicos.            |
+| Reservas y ciclo de vida de citas                           |                 15 | Selección, confirmación, consulta, agenda y cierre de cita.      |
+| Adopciones                                                  |                 14 | Publicaciones, solicitudes, decisiones y medios.                 |
+| Comercio                                                    |                 16 | Catálogo, gestión de productos y pedidos.                        |
+| Administración                                              |                 14 | Moderación de contenidos, cuentas y fundaciones.                 |
+| Reportes                                                    |                  3 | Dashboard, exportación PDF e indicadores, solo para Equipo Veto. |
+| Notificaciones                                              |                  1 | Consulta de notificaciones propias.                              |
+| Búsqueda                                                    |                  1 | Búsqueda general.                                                |
+| Salud                                                       |                  1 | `GET /api/health`.                                               |
 
 `reservas`, `gestion-citas` y `citas` tienen rutas de selección, confirmación, agenda, detalle,
 finalización e inasistencia. `adopcion` incluye el flujo de solicitudes además de publicaciones;

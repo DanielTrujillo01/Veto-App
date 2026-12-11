@@ -1,4 +1,6 @@
 -- HU-061: una reseña por cita finalizada y la identidad ligada a la cita de origen.
+SET search_path TO veto, public;
+
 CREATE UNIQUE INDEX cita_id_tutor_aliado_unique
     ON cita (id, tutor_id, aliado_id);
 
