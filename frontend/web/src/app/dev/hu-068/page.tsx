@@ -1,5 +1,5 @@
-import Hu068PqrsDemo from './pqrs-demo';
+import { redirect } from 'next/navigation';
 
 export default function Hu068DemoPage() {
-  return <Hu068PqrsDemo />;
+  redirect('/ayuda/pqrs');
 }

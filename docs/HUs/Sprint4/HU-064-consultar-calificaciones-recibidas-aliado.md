@@ -99,16 +99,17 @@ El nombre exacto de las propiedades, formato del nombre visible del tutor y pagi
 
 ### 7. Alcance
 
-**Incluido – Backend:**
+**Incluido – Backend y Frontend:**
 
 - Resolver el aliado autenticado y consultar sus reseñas publicables.
 - Calcular el promedio de reseñas publicadas y el conteo total recibido, validar acceso y asegurar consistencia con moderación.
 - Errores, pruebas y OpenAPI.
+- Vista de calificaciones y reseñas recibidas, enlazada desde la navegación del panel del aliado.
 
 **Excluido:**
 
-- Vistas, dashboard visual y notificaciones.
+- Notificaciones.
 - Moderar reseñas o publicar contenido (HU-063).
 - Consultar reseñas públicas durante comparación (HU-062).
 
-**Estimación total de la HU:** `?` SP. Escala de referencia: `0, 0.5, 1, 2, 3, 5, 8, 13, 20, 40, 100, ?`. Indefinida hasta aprobar esquema y contrato compartido. UX 0; Diseño 0; Frontend 0; Backend `?`.
+**Estimación total de la HU:** `?` SP. Escala de referencia: `0, 0.5, 1, 2, 3, 5, 8, 13, 20, 40, 100, ?`. Indefinida hasta aprobar esquema y contrato compartido. La vista está integrada al panel del aliado; UX, Diseño y Frontend cubren esta experiencia.

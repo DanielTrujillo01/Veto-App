@@ -120,16 +120,16 @@ Respuesta confirmada:
 
 ### 7. Alcance
 
-**Incluido – Backend:**
+**Incluido – Backend y Frontend:**
 
 - Listado para revisión y cambio de moderación, con autenticación y permisos de Equipo Veto.
 - Validación de acciones, persistencia, auditoría transaccional, errores, pruebas y OpenAPI.
 - Regla común de visibilidad requerida por las consultas dependientes.
+- Bandeja de moderación en el panel de Equipo Veto, con filtros por estado y acciones de publicación, revisión y ocultamiento con motivo.
 
 **Excluido:**
 
 - Moderación de servicios, productos, fotografías o medios de adopción, ya atendida por HU-066.
-- Interfaces y experiencia de moderación.
 - Crear reseñas o consultar vistas de tutor/aliado (HU-061, HU-062 y HU-064).
 
-**Estimación total de la HU:** `?` SP. Escala: `0, 0.5, 1, 2, 3, 5, 8, 13, 20, 40, 100, ?`. Reglas de acciones, transiciones y auditoría acordadas; UX 0; Diseño 0; Frontend 0; Backend `?`.
+**Estimación total de la HU:** `?` SP. Escala: `0, 0.5, 1, 2, 3, 5, 8, 13, 20, 40, 100, ?`. Reglas de acciones, transiciones y auditoría acordadas; UX, Diseño y Frontend corresponden a la bandeja integrada al panel; Backend `?`.

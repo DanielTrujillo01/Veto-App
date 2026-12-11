@@ -25,6 +25,10 @@ const PERIODOS: { valor: Periodo; etiqueta: string }[] = [
 ];
 
 const numero = new Intl.NumberFormat('es-CO');
+const porcentaje = new Intl.NumberFormat('es-CO', {
+  style: 'percent',
+  maximumFractionDigits: 1,
+});
 
 function fechaActualBogota() {
   const partes = new Intl.DateTimeFormat('en-CA', {
@@ -118,13 +122,21 @@ export default function Hu073AppointmentsDemo() {
   }
 
   const sinSesion = error.startsWith('Inicia sesión');
+  const citasPorEstado = reporte
+    ? [
+        { label: 'Agendadas', value: reporte.agendadas, className: styles.scheduledBar },
+        { label: 'Finalizadas', value: reporte.finalizadas, className: styles.finishedBar },
+        { label: 'Canceladas', value: reporte.canceladas, className: styles.cancelledBar },
+        { label: 'Inasistencias', value: reporte.inasistencias, className: styles.absentBar },
+      ]
+    : [];
 
   return (
     <main className={styles.page}>
       <div className={styles.container}>
         <header className={styles.header}>
           <div>
-            <p className={styles.eyebrow}>VETO · PRUEBA DE DESARROLLO · HU-073</p>
+            <p className={styles.eyebrow}>VETO · REPORTES DEL ALIADO · HU-073</p>
             <h1>Reporte de citas</h1>
             <p>Revisa la actividad de citas de tu aliado en el período que elijas.</p>
           </div>
@@ -261,6 +273,35 @@ export default function Hu073AppointmentsDemo() {
                 </div>
               </section>
             )}
+
+            <section className={styles.chart} aria-labelledby="appointments-chart-title">
+              <div className={styles.chartHeader}>
+                <h2 id="appointments-chart-title">Citas por estado</h2>
+                <p>Distribución de las citas del período seleccionado.</p>
+              </div>
+              <ol className={styles.chartBars}>
+                {citasPorEstado.map((estado) => {
+                  const proporcion =
+                    reporte.totalCitas === 0 ? 0 : estado.value / reporte.totalCitas;
+                  return (
+                    <li className={styles.chartItem} key={estado.label}>
+                      <div className={styles.chartLabel}>
+                        <strong>{estado.label}</strong>
+                        <span>
+                          {numero.format(estado.value)} ({porcentaje.format(proporcion)})
+                        </span>
+                      </div>
+                      <div className={styles.barTrack} aria-hidden="true">
+                        <span
+                          className={estado.className}
+                          style={{ width: `${proporcion * 100}%` }}
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
 
             <section className={styles.metrics} aria-label="Total y citas por estado">
               <article className={`${styles.metric} ${styles.total}`}>

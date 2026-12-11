@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { PerfilUsuario } from '@veto/shared';
 import { AlertBox, VetoButton } from '@/components/ui/veto-components';
 import { ApiError, api } from '@/lib/api';
-import styles from './pqrs-demo.module.css';
+import styles from './pqrs.module.css';
 
 type FormularioPqrs = { asunto: string; descripcion: string };
 const LIMITE = 500;
@@ -82,7 +82,7 @@ export default function Hu068PqrsDemo() {
     <main className={styles.page}>
       <div className={styles.container}>
         <header className={styles.header}>
-          <p className={styles.eyebrow}>VETO · PRUEBA DE DESARROLLO · HU-068</p>
+          <p className={styles.eyebrow}>AYUDA · PQRS</p>
           <h1>¿Cómo podemos ayudarte?</h1>
           <p>
             Envíanos una petición, queja, reclamo o sugerencia. Equipo Veto te responderá por correo
@@ -115,7 +115,7 @@ export default function Hu068PqrsDemo() {
               <p>Inicia sesión para que podamos identificarte y responderte a tu correo.</p>
               <Link
                 className="veto-button veto-button--primary"
-                href="/ingresar?returnTo=%2Fdev%2Fhu-068"
+                href="/ingresar?returnTo=%2Fayuda%2Fpqrs"
               >
                 Ingresar
               </Link>
@@ -200,7 +200,7 @@ export default function Hu068PqrsDemo() {
                 </label>
 
                 <div className={styles.submitRow}>
-                  <p>Tu mensaje llegará al equipo de soporte y podrás responder desde tu correo.</p>
+                  <p>Tu mensaje llegará al Equipo Veto y podrás responder desde tu correo.</p>
                   <VetoButton
                     disabled={
                       enviando || !formulario.asunto.trim() || !formulario.descripcion.trim()

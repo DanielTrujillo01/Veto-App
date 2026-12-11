@@ -21,7 +21,9 @@ export class CitasAliadoService {
 
   async consultar(aliadoId: string, periodo: PeriodoCitas) {
     const resultado = await this.db.query<ConteosCitas>(
-      `SELECT count(*)::integer AS total_citas,
+      `SELECT count(*) FILTER (
+                WHERE estado IN ('AGENDADA', 'FINALIZADA', 'CANCELADA', 'NO_ASISTIO')
+              )::integer AS total_citas,
               count(*) FILTER (WHERE estado = 'AGENDADA')::integer AS agendadas,
               count(*) FILTER (WHERE estado = 'FINALIZADA')::integer AS finalizadas,
               count(*) FILTER (WHERE estado = 'CANCELADA')::integer AS canceladas,

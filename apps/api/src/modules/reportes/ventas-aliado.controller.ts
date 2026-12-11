@@ -167,7 +167,8 @@ export class VentasAliadoController {
     description:
       'Resuelve el aliado desde la sesión. Los productos se cuentan al entregarse; la demanda de servicios ' +
       'usa citas AGENDADA, FINALIZADA y NO_ASISTIO; el valor bruto de servicios usa citas FINALIZADA. ' +
-      'Las fechas acotadas se interpretan con el calendario America/Bogota y los importes no representan pagos recibidos.',
+      'Incluye una serie temporal con granularidad automática y comparación contra el período equivalente anterior ' +
+      'para períodos acotados. Las fechas se interpretan con el calendario America/Bogota y los importes no representan pagos recibidos.',
   })
   @ApiQuery({
     name: 'periodo',
@@ -213,13 +214,14 @@ export class VentasAliadoController {
     description: 'Bloques y métricas correspondientes al tipo del aliado autenticado.',
     schema: {
       type: 'object',
-      required: ['periodo', 'tipoAliado'],
+      required: ['periodo', 'tipoAliado', 'serieTemporal'],
       properties: {
         periodo: {
           type: 'object',
-          required: ['tipo'],
+          required: ['tipo', 'granularidad'],
           properties: {
             tipo: { type: 'string', enum: ['HISTORICO', 'DIA', 'SEMANA', 'MES', 'RANGO'] },
+            granularidad: { type: 'string', enum: ['HORA', 'DIA', 'SEMANA', 'MES'] },
             desde: {
               type: 'string',
               format: 'date',
@@ -247,6 +249,10 @@ export class VentasAliadoController {
                 },
               },
             },
+            unidadesVendidas: {
+              type: 'integer',
+              description: 'Unidades entregadas en el período, no limitado al top cinco.',
+            },
             valorBrutoEntregado: {
               type: 'number',
               description:
@@ -268,6 +274,10 @@ export class VentasAliadoController {
                 },
               },
             },
+            solicitudes: {
+              type: 'integer',
+              description: 'Citas solicitadas incluidas en el período.',
+            },
             valorBrutoFinalizado: {
               type: 'number',
               description:
@@ -278,6 +288,51 @@ export class VentasAliadoController {
         valorBrutoCombinado: {
           type: 'number',
           description: 'Solo para CLINICA: suma de los valores brutos de productos y servicios.',
+        },
+        serieTemporal: {
+          type: 'array',
+          description:
+            'Buckets horarios, diarios, semanales o mensuales con cero explícito en períodos vacíos.',
+          items: {
+            type: 'object',
+            required: ['periodo'],
+            properties: {
+              periodo: { type: 'string', description: 'Etiqueta local America/Bogota.' },
+              valorBrutoProductos: { type: 'number' },
+              valorBrutoServicios: { type: 'number' },
+              valorBrutoCombinado: { type: 'number', description: 'Solo para CLINICA.' },
+            },
+          },
+        },
+        comparacion: {
+          type: 'object',
+          description:
+            'Solo en períodos acotados: totales de actividad e importe bruto del intervalo equivalente anterior. HISTORICO no tiene comparación.',
+          properties: {
+            periodo: {
+              type: 'object',
+              required: ['desde', 'hasta'],
+              properties: {
+                desde: { type: 'string', format: 'date' },
+                hasta: { type: 'string', format: 'date' },
+              },
+            },
+            productos: {
+              type: 'object',
+              properties: {
+                unidadesVendidas: { type: 'integer' },
+                valorBrutoEntregado: { type: 'number' },
+              },
+            },
+            servicios: {
+              type: 'object',
+              properties: {
+                solicitudes: { type: 'integer' },
+                valorBrutoFinalizado: { type: 'number' },
+              },
+            },
+            valorBrutoCombinado: { type: 'number', description: 'Solo para CLINICA.' },
+          },
         },
       },
     },

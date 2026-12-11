@@ -13,10 +13,11 @@
 - El alcance confirmado para HU-073 es exclusivamente el reporte de citas. La solicitud de reducir esta HU a citas porque HU-072 cubre el reporte de ventas confirma que los criterios anteriores de ingresos, servicios, productos más vendidos y pacientes no son requisitos de HU-073.
 - El DoD amplio que acompañó la historia modificada queda supersedido por esa aclaración de alcance. Esta versión no se ha registrado en Taiga; al crearla, se debe usar el alcance de citas aquí definido.
 - Para un período elegido por el usuario, se devuelve el total de citas y el desglose por estado actual: agendadas (`AGENDADA`), finalizadas (`FINALIZADA`), canceladas (`CANCELADA`) y registradas como inasistencia (`NO_ASISTIO`).
-- El total debe ser igual a la suma de esos cuatro conteos. Los resultados se restringen al aliado asociado a la sesión; cada cita se clasifica por el estado vigente al momento de consultar.
+- La interfaz muestra el total y los cuatro conteos, además de un gráfico de barras horizontales cuya longitud representa la proporción de cada estado respecto al total del período. El gráfico usa los mismos conteos del endpoint.
+- El total debe ser igual a la suma de esos cuatro conteos. Solo se incluyen esos cuatro estados; las citas `PENDIENTE` aún no hacen parte del reporte. Los resultados se restringen al aliado asociado a la sesión; cada cita se clasifica por el estado vigente al momento de consultar.
 - Si el período no contiene citas, se devuelven cero en el total y en cada conteo de estado.
 - No incluir ingresos, productos/servicios más vendidos ni pacientes en HU-073. No presentar `cita.precio` como ingreso; las métricas de ventas corresponden a HU-072.
-- No se exige mostrar valores monetarios en el reporte de citas.
+- No se exige mostrar valores monetarios ni calcular una serie temporal en el reporte de citas.
 
 #### Fechas y errores
 
@@ -78,6 +79,7 @@ Los nombres exactos de las propiedades aún deben alinearse con el contrato comp
 - [ ] Se puede consultar todo el historial, un día, una semana, un mes específico o un rango personalizado, con fechas de calendario en `America/Bogota`.
 - [ ] La semana va de lunes a domingo; el rango personalizado incluye sus dos fechas límite; la cita se asigna al período usando `cita.inicio`.
 - [ ] Un período sin actividad devuelve cero para total y cada estado.
+- [ ] La interfaz presenta un gráfico accesible de barras horizontales para los cuatro estados, proporcional al total del período, incluidos conteos cero.
 - [ ] No se calculan ingresos ni se duplican métricas de productos/servicios de HU-072 en este reporte.
 - [ ] Pruebas cubren aislamiento, rangos, estados, período vacío y contraste con registros fuente; OpenAPI documenta contrato y errores.
 
@@ -105,10 +107,11 @@ Los nombres exactos de las propiedades aún deben alinearse con el contrato comp
 - Lectura agregada de citas por aliado autenticado y los períodos definidos.
 - Validación, aislamiento SQL, respuesta sin datos, errores, pruebas y OpenAPI.
 - Interfaz autenticada para elegir período y mostrar total/desglose, con estados de carga, vacío y error.
+- Gráfico de barras por estado para complementar el total y desglose.
 
 **Excluido:**
 
 - Ingresos, pedidos/productos vendidos, servicios más solicitados y pacientes, retirados de HU-073 por la aclaración de alcance; las métricas de ventas corresponden a HU-072.
-- Agenda detallada existente, gráficos no definidos y exportación PDF.
+- Series temporales y exportación PDF.
 
 **Estimación total de la HU:** `?` SP hasta refinar el contrato y el alcance. Escala: `0, 0.5, 1, 2, 3, 5, 8, 13, 20, 40, 100, ?`. UX 0; Diseño 0; Frontend `?`; Backend `?`.

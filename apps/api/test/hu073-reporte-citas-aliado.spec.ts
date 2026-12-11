@@ -85,11 +85,16 @@ describe('HU-073 · reporte de citas del aliado', () => {
     const consulta = escenario.consultas.find(({ sql }) => sql.includes('FROM v_citas_reporte'));
     expect(consulta?.valores).toEqual([ALIADO_ID, null, null]);
     expect(consulta?.sql).toContain('WHERE aliado_id = $1');
+    expect(consulta?.sql.replace(/\s+/g, ' ')).toContain(
+      "count(*) FILTER ( WHERE estado IN ('AGENDADA', 'FINALIZADA', 'CANCELADA', 'NO_ASISTIO')",
+    );
     expect(consulta?.sql).toContain("FILTER (WHERE estado = 'AGENDADA')");
     expect(consulta?.sql).toContain("FILTER (WHERE estado = 'FINALIZADA')");
     expect(consulta?.sql).toContain("FILTER (WHERE estado = 'CANCELADA')");
     expect(consulta?.sql).toContain("FILTER (WHERE estado = 'NO_ASISTIO')");
-    expect(consulta?.sql).toContain('inicio >= ($2::date::timestamp AT TIME ZONE \'America/Bogota\')');
+    expect(consulta?.sql).toContain(
+      "inicio >= ($2::date::timestamp AT TIME ZONE 'America/Bogota')",
+    );
     expect(consulta?.sql).not.toContain(OTRO_ALIADO_ID);
     await app.close();
   });
@@ -142,10 +147,7 @@ describe('HU-073 · reporte de citas del aliado', () => {
       canceladas: 0,
       inasistencias: 0,
     };
-    const appVacio = await crearApp(
-      [ReportesModule],
-      crearEscenario({ conteos: vacio }).db,
-    );
+    const appVacio = await crearApp([ReportesModule], crearEscenario({ conteos: vacio }).db);
     const respuesta = await request(appVacio.getHttpServer())
       .get(RUTA)
       .set('Cookie', COOKIE)
@@ -159,19 +161,13 @@ describe('HU-073 · reporte de citas del aliado', () => {
     });
     await appVacio.close();
 
-    const appError = await crearApp(
-      [ReportesModule],
-      crearEscenario({ errorConsulta: true }).db,
-    );
+    const appError = await crearApp([ReportesModule], crearEscenario({ errorConsulta: true }).db);
     await request(appError.getHttpServer()).get(RUTA).set('Cookie', COOKIE).expect(500);
     await appError.close();
   });
 
   it('requiere sesión, rol ALIADO y una entidad asociada a la cuenta', async () => {
-    const appSinSesion = await crearApp(
-      [ReportesModule],
-      crearEscenario({ usuario: null }).db,
-    );
+    const appSinSesion = await crearApp([ReportesModule], crearEscenario({ usuario: null }).db);
     await request(appSinSesion.getHttpServer()).get(RUTA).expect(401);
     await appSinSesion.close();
 

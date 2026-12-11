@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type {
   CitaDetalle,
@@ -43,7 +44,8 @@ type Seccion =
   | 'agenda'
   | 'productos'
   | 'pedidos'
-  | 'adopciones';
+  | 'adopciones'
+  | 'resenas';
 type Veterinario = {
   id: string;
   nombre: string;
@@ -52,7 +54,8 @@ type Veterinario = {
 };
 type TipoServicio = { id: number; nombre: string };
 type Franja = { diaSemana: number; horaInicio: string; horaFin: string; vigenteDesde: string };
-type IconoPanelNombre = 'home' | 'team' | 'pin' | 'heart' | 'clock' | 'paw' | 'calendar' | 'store';
+type IconoPanelNombre =
+  'home' | 'team' | 'pin' | 'heart' | 'clock' | 'paw' | 'calendar' | 'store' | 'star';
 type ReglaPrecioForm = {
   especieId: string;
   pesoMinKg: string;
@@ -104,6 +107,7 @@ const navegacionClinica: ItemNavegacion[] = [
     icono: 'calendar',
     grupo: 'Atención y citas',
   },
+  { id: 'resenas', etiqueta: 'Reseñas recibidas', icono: 'star', grupo: 'Reputación' },
 ];
 const navegacionVeterinario: ItemNavegacion[] = [
   { id: 'resumen', etiqueta: 'Resumen', icono: 'home' },
@@ -119,6 +123,7 @@ const navegacionTienda: ItemNavegacion[] = [
   { id: 'horarios', etiqueta: 'Horario', icono: 'clock' },
   { id: 'productos', etiqueta: 'Productos', icono: 'store' },
   { id: 'pedidos', etiqueta: 'Pedidos', icono: 'calendar' },
+  { id: 'resenas', etiqueta: 'Reseñas recibidas', icono: 'star', grupo: 'Reputación' },
 ];
 
 function IconoPanel({ nombre }: { nombre: IconoPanelNombre }) {
@@ -171,6 +176,7 @@ function IconoPanel({ nombre }: { nombre: IconoPanelNombre }) {
         <path d="M9 20v-5h6v5" />
       </>
     ),
+    star: <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" />,
   }[nombre];
 
   return (
@@ -210,6 +216,7 @@ function IlustracionEspecie({ nombre }: { nombre: string }) {
 }
 
 export default function PanelAliado() {
+  const router = useRouter();
   const [seccion, setSeccion] = useState<Seccion>('resumen');
   const [aliadoId, setAliadoId] = useState('');
   const [aliadoNombre, setAliadoNombre] = useState('');
@@ -320,6 +327,12 @@ export default function PanelAliado() {
           ? [
               { id: 'resumen' as const, etiqueta: 'Resumen', icono: 'home' as const },
               { id: 'adopciones' as const, etiqueta: 'Adopciones', icono: 'paw' as const },
+              {
+                id: 'resenas' as const,
+                etiqueta: 'Reseñas recibidas',
+                icono: 'star' as const,
+                grupo: 'Reputación',
+              },
             ]
           : navegacionClinica;
 
@@ -950,6 +963,20 @@ export default function PanelAliado() {
                       tono: 'honey',
                       alHacerClic: () => irA('especies'),
                     },
+                    {
+                      texto: 'Reporte de ventas',
+                      detalle: 'Solicitudes y valor bruto',
+                      icono: icono('store'),
+                      tono: 'burgundy',
+                      alHacerClic: () => router.push('/dev/hu-072'),
+                    },
+                    {
+                      texto: 'Reporte de citas',
+                      detalle: 'Actividad por período y estado',
+                      icono: icono('calendar'),
+                      tono: 'sage',
+                      alHacerClic: () => router.push('/dev/hu-073'),
+                    },
                   ]}
                 />
               </TarjetaPanel>
@@ -1052,6 +1079,13 @@ export default function PanelAliado() {
                       icono: icono('clock'),
                       tono: 'sage',
                       alHacerClic: () => irA('horarios'),
+                    },
+                    {
+                      texto: 'Reporte de ventas',
+                      detalle: 'Productos entregados y valor bruto',
+                      icono: icono('store'),
+                      tono: 'burgundy',
+                      alHacerClic: () => router.push('/dev/hu-072'),
                     },
                   ]}
                 />
@@ -1275,6 +1309,20 @@ export default function PanelAliado() {
           icono: 'pin',
           tono: 'burgundy',
           alHacerClic: () => abrirSede(),
+        },
+        {
+          texto: 'Reporte de ventas',
+          detalle: 'Solicitudes y valor bruto',
+          icono: 'store',
+          tono: 'burgundy',
+          alHacerClic: () => router.push('/dev/hu-072'),
+        },
+        {
+          texto: 'Reporte de citas',
+          detalle: 'Actividad por período y estado',
+          icono: 'calendar',
+          tono: 'sage',
+          alHacerClic: () => router.push('/dev/hu-073'),
         },
       ];
 
@@ -1972,7 +2020,10 @@ export default function PanelAliado() {
           etiqueta: item.etiqueta,
           icono: <IconoPanel nombre={item.icono} />,
           activo: seccion === item.id,
-          alHacerClic: () => irA(item.id),
+          alHacerClic: () => {
+            if (item.id === 'resenas') router.push('/dev/hu-064');
+            else irA(item.id);
+          },
         })),
       }))}
       leyenda="Panel del aliado"

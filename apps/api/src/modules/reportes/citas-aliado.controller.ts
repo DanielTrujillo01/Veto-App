@@ -156,6 +156,7 @@ export class CitasAliadoController {
     summary: 'Consultar el reporte de citas del aliado autenticado (HU-073)',
     description:
       'Devuelve el total de citas y el desglose por estado actual, filtrados por el aliado de la sesión. ' +
+      'El total incluye AGENDADA, FINALIZADA, CANCELADA y NO_ASISTIO; citas PENDIENTE quedan fuera del reporte. ' +
       'Las fechas se atribuyen por cita.inicio en America/Bogota. No incluye ingresos ni datos de ventas.',
   })
   @ApiQuery({

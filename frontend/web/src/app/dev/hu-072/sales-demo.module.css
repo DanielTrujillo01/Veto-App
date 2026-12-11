@@ -6,9 +6,14 @@
 
 .container {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   width: min(100%, 1120px);
   gap: 20px;
   margin-inline: auto;
+}
+
+.container > * {
+  min-width: 0;
 }
 
 .header {
@@ -254,18 +259,300 @@
   font-size: 1.4rem;
 }
 
+.timeline,
+.timelineEmpty,
+.comparison {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  background: var(--white);
+  box-shadow: 0 14px 42px rgb(78 10 18 / 5%);
+}
+
+.timeline,
+.comparison {
+  padding: 21px;
+}
+
+.timelineHeading,
+.comparisonHeading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.timelineHeading h2,
+.comparisonHeading h2,
+.timelineEmpty h2 {
+  margin: 5px 0 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+
+.timelineHeading > span,
+.comparisonHeading > span {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+
+.timelineLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.timelineLegend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-muted);
+  font-size: 0.69rem;
+}
+
+.timelineLegend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+
+.timelineYAxis {
+  margin: 16px 0 7px;
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 650;
+}
+
+.timelineScroller {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.timelineGrid {
+  display: grid;
+  grid-template-columns: minmax(54px, max-content) minmax(0, 1fr);
+  grid-template-rows: 220px auto auto;
+  gap: 4px 10px;
+}
+
+.timelineTicks {
+  display: flex;
+  grid-column: 1;
+  grid-row: 1;
+  flex-direction: column;
+  align-items: end;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: 0.62rem;
+}
+
+.timelinePlot {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
+  border-bottom: 1px solid var(--ink);
+  border-left: 1px solid var(--ink);
+}
+
+.timelineGridline {
+  position: absolute;
+  z-index: 0;
+  right: 0;
+  left: 0;
+  border-top: 1px solid #eee6e2;
+}
+
+.timelineBars,
+.timelineDateTicks {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timelineBars {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  align-items: stretch;
+}
+
+.timelinePoint,
+.timelineDateTicks > li {
+  flex: 1 0 24px;
+  min-width: 24px;
+}
+
+.timelinePoint {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.timelineStack {
+  position: absolute;
+  inset: 0 20%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.timelineStack > span {
+  display: block;
+  flex: 0 0 auto;
+  min-height: 0;
+  border-radius: 4px 4px 0 0;
+}
+
+.productSegment {
+  background: var(--burgundy);
+}
+
+.serviceSegment {
+  background: #b97858;
+}
+
+.timelineXAxis {
+  grid-column: 2;
+  grid-row: 2;
+  color: var(--text-muted);
+  font-size: 0.66rem;
+  font-weight: 650;
+  text-align: center;
+}
+
+.timelineDateTicks {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.timelineDateTicks > li {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.61rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timelineEmpty {
+  padding: 21px;
+}
+
+.timelineEmpty > p {
+  margin: 7px 0 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.comparisonCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 11px;
+  margin-top: 15px;
+}
+
+.comparisonCard {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 13px;
+  background: #fcfaf8;
+}
+
+.comparisonCard > span {
+  color: var(--text-muted);
+  font-size: 0.69rem;
+  font-weight: 650;
+}
+
+.comparisonCard > strong {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+
+.comparisonCard > small {
+  color: var(--text-muted);
+  font-size: 0.66rem;
+}
+
+.comparisonCard > .comparisonChange {
+  color: var(--burgundy);
+  font-weight: 700;
+}
+
+.comparisonHint {
+  margin: -7px 0 0;
+  color: var(--text-muted);
+  font-size: 0.73rem;
+}
+
+.chart {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: #fffdfa;
+}
+
+.chartTitle {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+}
+
+.chartAxes,
+.rankItem,
+.chartAxis {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.35fr);
+  gap: 11px;
+}
+
+.chartAxes {
+  margin-top: 15px;
+  color: var(--text-muted);
+  font-size: 0.64rem;
+  font-weight: 650;
+}
+
+.chartAxes > span:last-child {
+  text-align: center;
+}
+
 .ranking {
   display: grid;
-  gap: 17px;
-  margin: 20px 0 0;
+  gap: 14px;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .rankItem {
-  display: flex;
   align-items: center;
-  gap: 11px;
+}
+
+.chartCategory {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+}
+
+.chartCategory > strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.77rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .rankPosition {
@@ -281,49 +568,80 @@
   font-weight: 700;
 }
 
-.rankContent {
+.chartBarGroup {
   display: grid;
   min-width: 0;
-  flex: 1;
-  gap: 7px;
+  grid-template-columns: minmax(0, 1fr) 5.7rem;
+  align-items: center;
+  gap: 8px;
 }
 
-.rankLine {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.rankLine strong {
-  overflow: hidden;
-  color: var(--ink);
-  font-size: 0.79rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rankLine > span {
-  flex: 0 0 auto;
+.chartValue {
   color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: 0.66rem;
+  text-align: right;
 }
 
 .barTrack {
   overflow: hidden;
-  height: 6px;
-  border-radius: 999px;
-  background: #f0ece9;
+  height: 12px;
+  border: 1px solid #e8ded9;
+  border-radius: 4px;
+  background-color: #fffdfa;
+  background-image: repeating-linear-gradient(to right, #e8ded9 0 1px, transparent 1px 25%);
 }
 
 .barTrack > span {
   display: block;
   height: 100%;
   border-radius: inherit;
+}
+
+.productBar {
+  background: var(--burgundy);
+}
+
+.serviceBar {
   background: #b97858;
 }
 
+.chartAxis {
+  margin-top: 7px;
+}
+
+.chartScale {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.7rem;
+  gap: 8px;
+}
+
+.xAxisLine {
+  height: 1px;
+  background: var(--text-muted);
+}
+
+.axisTicks {
+  display: grid;
+  grid-column: 1;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  color: var(--text-muted);
+  font-size: 0.62rem;
+}
+
+.axisTicks > span {
+  text-align: center;
+}
+
+.axisTicks > .axisTickStart {
+  text-align: left;
+}
+
+.axisTicks > span:last-child {
+  text-align: right;
+}
+
 .rankEmpty {
-  margin: 18px 0 0;
+  margin: 12px 0 0;
   color: var(--text-muted);
   font-size: 0.78rem;
 }

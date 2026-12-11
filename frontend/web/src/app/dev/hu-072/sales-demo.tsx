@@ -7,14 +7,42 @@ import { ApiError, api } from '@/lib/api';
 import styles from './sales-demo.module.css';
 
 type Periodo = 'HISTORICO' | 'DIA' | 'SEMANA' | 'MES' | 'RANGO';
+type Granularidad = 'HORA' | 'DIA' | 'SEMANA' | 'MES';
 type ItemProducto = { productoId: string; nombre: string; unidadesVendidas: number };
 type ItemServicio = { servicioId: string; nombre: string; solicitudes: number };
-type RespuestaVentas = {
-  periodo: { tipo: Periodo; desde?: string; hasta?: string; zonaHoraria?: string };
-  tipoAliado: 'TIENDA' | 'VET_INDEPENDIENTE' | 'CLINICA';
-  productos?: { masVendidos: ItemProducto[]; valorBrutoEntregado: number };
-  servicios?: { masSolicitados: ItemServicio[]; valorBrutoFinalizado: number };
+type PuntoTemporal = {
+  periodo: string;
+  valorBrutoProductos?: number;
+  valorBrutoServicios?: number;
   valorBrutoCombinado?: number;
+};
+type RespuestaVentas = {
+  periodo: {
+    tipo: Periodo;
+    desde?: string;
+    hasta?: string;
+    granularidad: Granularidad;
+    zonaHoraria?: string;
+  };
+  tipoAliado: 'TIENDA' | 'VET_INDEPENDIENTE' | 'CLINICA';
+  serieTemporal: PuntoTemporal[];
+  productos?: {
+    masVendidos: ItemProducto[];
+    unidadesVendidas: number;
+    valorBrutoEntregado: number;
+  };
+  servicios?: {
+    masSolicitados: ItemServicio[];
+    solicitudes: number;
+    valorBrutoFinalizado: number;
+  };
+  valorBrutoCombinado?: number;
+  comparacion?: {
+    periodo: { desde: string; hasta: string };
+    productos?: { unidadesVendidas: number; valorBrutoEntregado: number };
+    servicios?: { solicitudes: number; valorBrutoFinalizado: number };
+    valorBrutoCombinado?: number;
+  };
 };
 
 const PERIODOS: { valor: Periodo; etiqueta: string }[] = [
@@ -31,10 +59,29 @@ const TIPO_ALIADO: Record<RespuestaVentas['tipoAliado'], string> = {
   CLINICA: 'Clínica',
 };
 
+const ETIQUETA_GRANULARIDAD: Record<Granularidad, string> = {
+  HORA: 'por hora',
+  DIA: 'por día',
+  SEMANA: 'por semana',
+  MES: 'por mes',
+};
+
 const moneda = new Intl.NumberFormat('es-CO', {
   style: 'currency',
   currency: 'COP',
   maximumFractionDigits: 2,
+});
+const numero = new Intl.NumberFormat('es-CO');
+const monedaCompacta = new Intl.NumberFormat('es-CO', {
+  style: 'currency',
+  currency: 'COP',
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+const porcentaje = new Intl.NumberFormat('es-CO', {
+  style: 'percent',
+  signDisplay: 'always',
+  maximumFractionDigits: 1,
 });
 
 function errorLegible(error: unknown) {
@@ -87,6 +134,189 @@ function fechaActualBogota() {
   return `${obtener('year')}-${obtener('month')}-${obtener('day')}`;
 }
 
+function etiquetaFechaSerie(fecha: string, granularidad: Granularidad) {
+  if (granularidad === 'HORA') return fecha.slice(-5);
+  const fechaBase = new Date(`${fecha.length === 7 ? `${fecha}-01` : fecha}T12:00:00.000Z`);
+  return new Intl.DateTimeFormat('es-CO', {
+    timeZone: 'UTC',
+    ...(granularidad === 'MES'
+      ? { month: 'short', year: '2-digit' }
+      : { day: '2-digit', month: 'short' }),
+  }).format(fechaBase);
+}
+
+function pasoEjeMonetario(maximo: number) {
+  const escala = 10 ** Math.floor(Math.log10(maximo / 4));
+  const normalizado = maximo / 4 / escala;
+  return (normalizado <= 1 ? 1 : normalizado <= 2 ? 2 : normalizado <= 5 ? 5 : 10) * escala;
+}
+
+function GraficoEvolucion({
+  serie,
+  granularidad,
+  tipoAliado,
+}: {
+  serie: PuntoTemporal[];
+  granularidad: Granularidad;
+  tipoAliado: RespuestaVentas['tipoAliado'];
+}) {
+  const valores = serie.map(
+    (punto) =>
+      punto.valorBrutoCombinado ??
+      (punto.valorBrutoProductos ?? 0) + (punto.valorBrutoServicios ?? 0),
+  );
+  const maximo = Math.max(...valores, 0);
+
+  if (serie.length === 0 || maximo === 0) {
+    return (
+      <section className={styles.timelineEmpty} aria-label="Evolución de ingresos">
+        <h2>Evolución del ingreso bruto</h2>
+        <p>No hay ingresos completados en este período para graficar.</p>
+      </section>
+    );
+  }
+
+  const paso = pasoEjeMonetario(maximo);
+  const maximoEje = paso * 4;
+  const marcas = Array.from({ length: 5 }, (_, indice) => paso * indice);
+  const anchoMinimo = Math.max(480, serie.length * 38);
+  const intervaloEtiquetas = Math.max(1, Math.ceil(serie.length / 8));
+  const leyenda =
+    tipoAliado === 'CLINICA'
+      ? [
+          { etiqueta: 'Productos entregados', clase: styles.productSegment },
+          { etiqueta: 'Servicios finalizados', clase: styles.serviceSegment },
+        ]
+      : [
+          {
+            etiqueta: tipoAliado === 'TIENDA' ? 'Productos entregados' : 'Servicios finalizados',
+            clase: tipoAliado === 'TIENDA' ? styles.productSegment : styles.serviceSegment,
+          },
+        ];
+
+  return (
+    <section className={styles.timeline} aria-label="Evolución del ingreso bruto">
+      <div className={styles.timelineHeading}>
+        <div>
+          <p className={styles.sectionLabel}>TENDENCIA DEL PERÍODO</p>
+          <h2>Evolución del ingreso bruto</h2>
+        </div>
+        <span>Agrupado {ETIQUETA_GRANULARIDAD[granularidad]}</span>
+      </div>
+      <div className={styles.timelineLegend} aria-label="Leyenda del gráfico">
+        {leyenda.map((item) => (
+          <span key={item.etiqueta}>
+            <i className={item.clase} aria-hidden="true" />
+            {item.etiqueta}
+          </span>
+        ))}
+      </div>
+      <p className={styles.timelineYAxis}>Valor bruto en COP · eje Y</p>
+      <div className={styles.timelineScroller}>
+        <div className={styles.timelineGrid} style={{ minWidth: `${anchoMinimo}px` }}>
+          <div className={styles.timelineTicks}>
+            {[...marcas].reverse().map((marca) => (
+              <span key={marca}>{monedaCompacta.format(marca)}</span>
+            ))}
+          </div>
+          <div className={styles.timelinePlot}>
+            {marcas.slice(1).map((marca) => (
+              <span
+                aria-hidden="true"
+                className={styles.timelineGridline}
+                key={marca}
+                style={{ bottom: `${(marca / maximoEje) * 100}%` }}
+              />
+            ))}
+            <ol className={styles.timelineBars}>
+              {serie.map((punto) => {
+                const productos = punto.valorBrutoProductos ?? 0;
+                const servicios = punto.valorBrutoServicios ?? 0;
+                const total = punto.valorBrutoCombinado ?? productos + servicios;
+                const descripcion = [
+                  etiquetaFechaSerie(punto.periodo, granularidad),
+                  `Total ${moneda.format(total)}`,
+                  ...(tipoAliado === 'CLINICA'
+                    ? [
+                        `productos ${moneda.format(productos)}`,
+                        `servicios ${moneda.format(servicios)}`,
+                      ]
+                    : []),
+                ].join(' · ');
+                return (
+                  <li
+                    aria-label={descripcion}
+                    className={styles.timelinePoint}
+                    key={punto.periodo}
+                    title={descripcion}
+                  >
+                    <div className={styles.timelineStack}>
+                      {tipoAliado === 'CLINICA' && (
+                        <span
+                          className={styles.serviceSegment}
+                          style={{ height: `${(servicios / maximoEje) * 100}%` }}
+                        />
+                      )}
+                      <span
+                        className={
+                          tipoAliado === 'VET_INDEPENDIENTE'
+                            ? styles.serviceSegment
+                            : styles.productSegment
+                        }
+                        style={{
+                          height: `${((tipoAliado === 'VET_INDEPENDIENTE' ? servicios : productos) / maximoEje) * 100}%`,
+                        }}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+          <span className={styles.timelineXAxis}>Fecha · eje X</span>
+          <ol className={styles.timelineDateTicks} aria-label="Fechas del gráfico">
+            {serie.map((punto, indice) => (
+              <li key={punto.periodo} title={punto.periodo}>
+                {indice === 0 || indice === serie.length - 1 || indice % intervaloEtiquetas === 0
+                  ? etiquetaFechaSerie(punto.periodo, granularidad)
+                  : ''}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function MetricaComparacion({
+  titulo,
+  actual,
+  anterior,
+  formato,
+}: {
+  titulo: string;
+  actual: number;
+  anterior: number;
+  formato: (valor: number) => string;
+}) {
+  const diferencia = anterior === 0 ? null : (actual - anterior) / anterior;
+  return (
+    <article className={styles.comparisonCard}>
+      <span>{titulo}</span>
+      <strong>{formato(actual)}</strong>
+      <small>Período anterior: {formato(anterior)}</small>
+      <small className={styles.comparisonChange}>
+        {diferencia === null
+          ? actual === 0
+            ? 'Sin actividad en ambos períodos'
+            : 'Sin base anterior'
+          : `${porcentaje.format(diferencia)} frente al período anterior`}
+      </small>
+    </article>
+  );
+}
+
 function ListaRanking<T extends ItemProducto | ItemServicio>({
   items,
   tipo,
@@ -94,50 +324,81 @@ function ListaRanking<T extends ItemProducto | ItemServicio>({
   items: T[];
   tipo: 'productos' | 'servicios';
 }) {
+  const titulo =
+    tipo === 'productos' ? 'Unidades vendidas por producto' : 'Solicitudes por servicio';
+
   if (items.length === 0) {
-    return <p className={styles.rankEmpty}>Sin registros en este período.</p>;
+    return (
+      <section className={styles.chart} aria-label={`Gráfico de barras: ${titulo.toLowerCase()}`}>
+        <h3 className={styles.chartTitle}>{titulo}</h3>
+        <p className={styles.rankEmpty}>Sin registros en este período.</p>
+      </section>
+    );
   }
   const maximo = Math.max(
     ...items.map((item) => ('unidadesVendidas' in item ? item.unidadesVendidas : item.solicitudes)),
     1,
   );
+  const incrementoEje = Math.max(1, Math.ceil(maximo / 4));
+  const maximoEje = incrementoEje * 4;
+  const marcasEje = Array.from({ length: 5 }, (_, indice) => incrementoEje * indice);
 
   return (
-    <ol className={styles.ranking}>
-      {items.map((item, indice) => {
-        const cantidad = 'unidadesVendidas' in item ? item.unidadesVendidas : item.solicitudes;
-        return (
-          <li
-            className={styles.rankItem}
-            key={
-              tipo === 'productos'
-                ? (item as ItemProducto).productoId
-                : (item as ItemServicio).servicioId
-            }
-          >
-            <span className={styles.rankPosition}>{String(indice + 1).padStart(2, '0')}</span>
-            <div className={styles.rankContent}>
-              <div className={styles.rankLine}>
-                <strong>{item.nombre}</strong>
-                <span>
-                  {cantidad}{' '}
-                  {tipo === 'productos'
-                    ? cantidad === 1
-                      ? 'unidad'
-                      : 'unidades'
-                    : cantidad === 1
-                      ? 'solicitud'
-                      : 'solicitudes'}
+    <section className={styles.chart} aria-label={`Gráfico de barras: ${titulo.toLowerCase()}`}>
+      <h3 className={styles.chartTitle}>{titulo}</h3>
+      <div className={styles.chartAxes}>
+        <span>{tipo === 'productos' ? 'Producto' : 'Servicio'} · eje Y</span>
+        <span>{tipo === 'productos' ? 'Unidades vendidas' : 'Solicitudes'} · eje X</span>
+      </div>
+      <ol className={styles.ranking}>
+        {items.map((item, indice) => {
+          const cantidad = 'unidadesVendidas' in item ? item.unidadesVendidas : item.solicitudes;
+          const unidad =
+            tipo === 'productos'
+              ? cantidad === 1
+                ? 'unidad'
+                : 'unidades'
+              : cantidad === 1
+                ? 'solicitud'
+                : 'solicitudes';
+          return (
+            <li
+              className={styles.rankItem}
+              key={'productoId' in item ? item.productoId : item.servicioId}
+            >
+              <div className={styles.chartCategory}>
+                <span className={styles.rankPosition}>{String(indice + 1).padStart(2, '0')}</span>
+                <strong title={item.nombre}>{item.nombre}</strong>
+              </div>
+              <div className={styles.chartBarGroup}>
+                <div className={styles.barTrack} aria-hidden="true">
+                  <span
+                    className={tipo === 'productos' ? styles.productBar : styles.serviceBar}
+                    style={{ width: `${(cantidad / maximoEje) * 100}%` }}
+                  />
+                </div>
+                <span className={styles.chartValue}>
+                  {cantidad} {unidad}
                 </span>
               </div>
-              <div className={styles.barTrack} aria-hidden="true">
-                <span style={{ width: `${(cantidad / maximo) * 100}%` }} />
-              </div>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+            </li>
+          );
+        })}
+      </ol>
+      <div className={styles.chartAxis} aria-hidden="true">
+        <span />
+        <div className={styles.chartScale}>
+          <span className={styles.xAxisLine} />
+          <div className={styles.axisTicks}>
+            {marcasEje.map((marca, indice) => (
+              <span className={indice === 0 ? styles.axisTickStart : ''} key={marca}>
+                {marca}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -195,7 +456,7 @@ export default function Hu072SalesDemo() {
       <div className={styles.container}>
         <header className={styles.header}>
           <div>
-            <p className={styles.eyebrow}>VETO · PRUEBA DE DESARROLLO · HU-072</p>
+            <p className={styles.eyebrow}>VETO · REPORTES DEL ALIADO · HU-072</p>
             <h1>Ventas y servicios</h1>
             <p>Consulta productos entregados o servicios solicitados en el período que elijas.</p>
           </div>
@@ -320,6 +581,77 @@ export default function Hu072SalesDemo() {
               </span>
             </div>
 
+            <GraficoEvolucion
+              granularidad={reporte.periodo.granularidad}
+              serie={reporte.serieTemporal}
+              tipoAliado={reporte.tipoAliado}
+            />
+
+            {reporte.comparacion ? (
+              <section className={styles.comparison} aria-label="Comparación con período anterior">
+                <div className={styles.comparisonHeading}>
+                  <div>
+                    <p className={styles.sectionLabel}>COMPARACIÓN</p>
+                    <h2>Frente al período anterior</h2>
+                  </div>
+                  <span>
+                    {reporte.comparacion.periodo.desde} – {reporte.comparacion.periodo.hasta}
+                  </span>
+                </div>
+                <div className={styles.comparisonCards}>
+                  {reporte.productos && reporte.comparacion.productos && (
+                    <>
+                      <MetricaComparacion
+                        actual={reporte.productos.valorBrutoEntregado}
+                        anterior={reporte.comparacion.productos.valorBrutoEntregado}
+                        formato={(valor) => moneda.format(valor)}
+                        titulo="Valor bruto de productos"
+                      />
+                      <MetricaComparacion
+                        actual={reporte.productos.unidadesVendidas}
+                        anterior={reporte.comparacion.productos.unidadesVendidas}
+                        formato={(valor) => `${numero.format(valor)} unidades`}
+                        titulo="Unidades entregadas"
+                      />
+                    </>
+                  )}
+                  {reporte.servicios && reporte.comparacion.servicios && (
+                    <>
+                      <MetricaComparacion
+                        actual={reporte.servicios.valorBrutoFinalizado}
+                        anterior={reporte.comparacion.servicios.valorBrutoFinalizado}
+                        formato={(valor) => moneda.format(valor)}
+                        titulo="Valor bruto de servicios"
+                      />
+                      <MetricaComparacion
+                        actual={reporte.servicios.solicitudes}
+                        anterior={reporte.comparacion.servicios.solicitudes}
+                        formato={(valor) => `${numero.format(valor)} solicitudes`}
+                        titulo="Solicitudes de servicio"
+                      />
+                    </>
+                  )}
+                  {reporte.tipoAliado === 'CLINICA' &&
+                    reporte.valorBrutoCombinado !== undefined &&
+                    reporte.comparacion.valorBrutoCombinado !== undefined && (
+                      <MetricaComparacion
+                        actual={reporte.valorBrutoCombinado}
+                        anterior={reporte.comparacion.valorBrutoCombinado}
+                        formato={(valor) => moneda.format(valor)}
+                        titulo="Valor bruto combinado"
+                      />
+                    )}
+                </div>
+              </section>
+            ) : (
+              reporte.periodo.tipo === 'HISTORICO' && (
+                <p className={styles.comparisonHint}>
+                  Selecciona un período acotado para compararlo con el intervalo anterior
+                  equivalente.
+                </p>
+              )
+            )}
+
             {reporte.tipoAliado === 'CLINICA' && (
               <section
                 className={`${styles.combined} ${styles.metricCard}`}
@@ -350,6 +682,7 @@ export default function Hu072SalesDemo() {
                       ▣
                     </span>
                   </div>
+                  <ListaRanking items={reporte.productos.masVendidos} tipo="productos" />
                   <div className={styles.metricCard}>
                     <span className={styles.metricLabel}>Valor bruto entregado</span>
                     <strong>{moneda.format(reporte.productos.valorBrutoEntregado)}</strong>
@@ -357,7 +690,6 @@ export default function Hu072SalesDemo() {
                       Calculado con el precio histórico de cada producto.
                     </span>
                   </div>
-                  <ListaRanking items={reporte.productos.masVendidos} tipo="productos" />
                 </section>
               )}
 
@@ -372,6 +704,7 @@ export default function Hu072SalesDemo() {
                       ⌂
                     </span>
                   </div>
+                  <ListaRanking items={reporte.servicios.masSolicitados} tipo="servicios" />
                   <div className={styles.metricCard}>
                     <span className={styles.metricLabel}>Valor bruto finalizado</span>
                     <strong>{moneda.format(reporte.servicios.valorBrutoFinalizado)}</strong>
@@ -379,7 +712,6 @@ export default function Hu072SalesDemo() {
                       Incluye citas finalizadas, no pagos recibidos.
                     </span>
                   </div>
-                  <ListaRanking items={reporte.servicios.masSolicitados} tipo="servicios" />
                 </section>
               )}
             </div>
@@ -388,8 +720,8 @@ export default function Hu072SalesDemo() {
 
         <p className={styles.disclaimer}>
           Demanda de servicios incluye citas agendadas, finalizadas y sin asistencia; excluye
-          canceladas. Los valores mostrados son brutos; no incluyen impuestos, devoluciones ni
-          pagos recibidos.
+          canceladas. Los valores mostrados son brutos; no incluyen impuestos, devoluciones ni pagos
+          recibidos.
         </p>
       </div>
     </main>

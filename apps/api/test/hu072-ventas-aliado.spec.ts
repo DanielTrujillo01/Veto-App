@@ -5,11 +5,61 @@ import { ALIADO, COOKIE, TUTOR, crearApp, crearBdFalsa, type UsuarioPrueba } fro
 const RUTA = '/api/aliados/me/reportes/ventas';
 const ALIADO_ID = '44444444-4444-4444-8444-444444444444';
 const OTRO_ALIADO_ID = '55555555-5555-4555-8555-555555555555';
-const PERIODOS_DE_PRUEBA: [Record<string, string>, string, string][] = [
-  [{ periodo: 'DIA', fecha: '2026-12-11' }, '2026-12-11', '2026-12-11'],
-  [{ periodo: 'SEMANA', fecha: '2026-12-09' }, '2026-12-07', '2026-12-13'],
-  [{ periodo: 'MES', anio: '2024', mes: '2' }, '2024-02-01', '2024-02-29'],
-  [{ periodo: 'RANGO', desde: '2026-12-01', hasta: '2026-12-11' }, '2026-12-01', '2026-12-11'],
+const GRANULARIDAD_API: Record<string, string> = {
+  hour: 'HORA',
+  day: 'DIA',
+  week: 'SEMANA',
+  month: 'MES',
+};
+const PERIODOS_DE_PRUEBA: [Record<string, string>, string, string, string, string, string][] = [
+  [
+    { periodo: 'DIA', fecha: '2026-12-11' },
+    '2026-12-11',
+    '2026-12-11',
+    '2026-12-10',
+    '2026-12-10',
+    'hour',
+  ],
+  [
+    { periodo: 'SEMANA', fecha: '2026-12-09' },
+    '2026-12-07',
+    '2026-12-13',
+    '2026-11-30',
+    '2026-12-06',
+    'day',
+  ],
+  [
+    { periodo: 'MES', anio: '2024', mes: '2' },
+    '2024-02-01',
+    '2024-02-29',
+    '2024-01-01',
+    '2024-01-31',
+    'day',
+  ],
+  [
+    { periodo: 'RANGO', desde: '2026-12-01', hasta: '2026-12-11' },
+    '2026-12-01',
+    '2026-12-11',
+    '2026-11-20',
+    '2026-11-30',
+    'day',
+  ],
+  [
+    { periodo: 'RANGO', desde: '2026-01-01', hasta: '2026-03-01' },
+    '2026-01-01',
+    '2026-03-01',
+    '2025-11-02',
+    '2025-12-31',
+    'week',
+  ],
+  [
+    { periodo: 'RANGO', desde: '2026-01-01', hasta: '2026-12-31' },
+    '2026-01-01',
+    '2026-12-31',
+    '2025-01-01',
+    '2025-12-31',
+    'month',
+  ],
 ];
 
 const FILA_PRODUCTOS_SERVICIOS = {
@@ -17,17 +67,31 @@ const FILA_PRODUCTOS_SERVICIOS = {
     { productoId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', nombre: 'Alimento', unidadesVendidas: 8 },
   ],
   valor_bruto_entregado: '120000.50',
+  unidades_vendidas_totales: '8',
   servicios_mas_solicitados: [
     { servicioId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', nombre: 'Consulta', solicitudes: 4 },
   ],
   valor_bruto_finalizado: '90000.00',
+  solicitudes_totales: '4',
+  valor_bruto_entregado_anterior: '60000.00',
+  unidades_vendidas_anterior: '5',
+  valor_bruto_finalizado_anterior: '45000.00',
+  solicitudes_anterior: '2',
+  serie_temporal: [
+    {
+      periodo: '2026-12',
+      valorBrutoProductos: '120000.50',
+      valorBrutoServicios: '90000.00',
+      valorBrutoCombinado: '210000.50',
+    },
+  ],
 };
 
 function crearEscenario(
   opciones: {
     usuario?: UsuarioPrueba | null;
     tipoAliado?: string | null;
-    fila?: typeof FILA_PRODUCTOS_SERVICIOS;
+    fila?: Partial<typeof FILA_PRODUCTOS_SERVICIOS>;
     errorConsulta?: boolean;
   } = {},
 ) {
@@ -55,7 +119,7 @@ function crearEscenario(
       }
       if (sql.includes('WITH parametros AS')) {
         if (opciones.errorConsulta) throw new Error('Fallo de reporte simulado');
-        return { rows: [opciones.fila ?? FILA_PRODUCTOS_SERVICIOS] };
+        return { rows: [{ ...FILA_PRODUCTOS_SERVICIOS, ...opciones.fila }] };
       }
       return undefined;
     },
@@ -74,16 +138,22 @@ describe('HU-072 · dashboard de ventas del aliado', () => {
       .expect(200);
 
     expect(respuesta.body).toEqual({
-      periodo: { tipo: 'HISTORICO' },
+      periodo: { tipo: 'HISTORICO', granularidad: 'MES' },
       tipoAliado: 'TIENDA',
+      serieTemporal: [{ periodo: '2026-12', valorBrutoProductos: 120000.5 }],
       productos: {
         masVendidos: FILA_PRODUCTOS_SERVICIOS.productos_mas_vendidos,
+        unidadesVendidas: 8,
         valorBrutoEntregado: 120000.5,
       },
     });
     expect(respuesta.body.servicios).toBeUndefined();
+    expect(respuesta.body.serieTemporal[0].valorBrutoServicios).toBeUndefined();
+    expect(respuesta.body.comparacion).toBeUndefined();
     const consulta = escenario.consultas.find(({ sql }) => sql.includes('WITH parametros AS'));
-    expect(consulta?.valores).toEqual([ALIADO_ID, null, null, 'TIENDA']);
+    expect(consulta?.valores).toEqual([ALIADO_ID, null, null, 'TIENDA', null, null]);
+    const consultaSerie = escenario.consultas.find(({ sql }) => sql.includes('generate_series'));
+    expect(consultaSerie?.valores).toEqual([ALIADO_ID, null, null, 'TIENDA', 'month']);
     expect(consulta?.sql).toContain('FROM v_ventas_productos ventas');
     expect(consulta?.sql).toContain("ventas.estado = 'ENTREGADO'");
     expect(consulta?.sql).toContain("historial.estado_nuevo = 'ENTREGADO'");
@@ -101,14 +171,17 @@ describe('HU-072 · dashboard de ventas del aliado', () => {
       .expect(200);
 
     expect(respuesta.body).toEqual({
-      periodo: { tipo: 'HISTORICO' },
+      periodo: { tipo: 'HISTORICO', granularidad: 'MES' },
       tipoAliado: 'VET_INDEPENDIENTE',
+      serieTemporal: [{ periodo: '2026-12', valorBrutoServicios: 90000 }],
       servicios: {
         masSolicitados: FILA_PRODUCTOS_SERVICIOS.servicios_mas_solicitados,
+        solicitudes: 4,
         valorBrutoFinalizado: 90000,
       },
     });
     expect(respuesta.body.productos).toBeUndefined();
+    expect(respuesta.body.serieTemporal[0].valorBrutoProductos).toBeUndefined();
     const consulta = escenario.consultas.find(({ sql }) => sql.includes('WITH parametros AS'));
     expect(consulta?.sql).toContain("cita.estado IN ('AGENDADA', 'FINALIZADA', 'NO_ASISTIO')");
     expect(consulta?.sql).toContain("cita.estado = 'FINALIZADA'");
@@ -126,17 +199,25 @@ describe('HU-072 · dashboard de ventas del aliado', () => {
 
     expect(respuesta.body).toMatchObject({
       tipoAliado: 'CLINICA',
-      productos: { valorBrutoEntregado: 120000.5 },
-      servicios: { valorBrutoFinalizado: 90000 },
+      productos: { unidadesVendidas: 8, valorBrutoEntregado: 120000.5 },
+      servicios: { solicitudes: 4, valorBrutoFinalizado: 90000 },
       valorBrutoCombinado: 210000.5,
+      serieTemporal: [
+        {
+          periodo: '2026-12',
+          valorBrutoProductos: 120000.5,
+          valorBrutoServicios: 90000,
+          valorBrutoCombinado: 210000.5,
+        },
+      ],
     });
-    expect(respuesta.body.periodo).toEqual({ tipo: 'HISTORICO' });
+    expect(respuesta.body.periodo).toEqual({ tipo: 'HISTORICO', granularidad: 'MES' });
     await app.close();
   });
 
   it.each(PERIODOS_DE_PRUEBA)(
-    'resuelve período y límites locales para %o',
-    async (filtros, desde, hasta) => {
+    'resuelve período, comparación y granularidad para %o',
+    async (filtros, desde, hasta, desdeAnterior, hastaAnterior, granularidadSql) => {
       const escenario = crearEscenario({ tipoAliado: 'CLINICA' });
       const app = await crearApp([ReportesModule], escenario.db);
       const respuesta = await request(app.getHttpServer())
@@ -148,12 +229,22 @@ describe('HU-072 · dashboard de ventas del aliado', () => {
       expect(respuesta.body.periodo).toMatchObject({
         desde,
         hasta,
+        granularidad: GRANULARIDAD_API[granularidadSql],
         zonaHoraria: 'America/Bogota',
         limites: 'inclusivos',
       });
+      expect(respuesta.body.comparacion).toMatchObject({
+        periodo: { desde: desdeAnterior, hasta: hastaAnterior },
+        productos: { unidadesVendidas: 5, valorBrutoEntregado: 60000 },
+        servicios: { solicitudes: 2, valorBrutoFinalizado: 45000 },
+        valorBrutoCombinado: 105000,
+      });
       expect(
         escenario.consultas.find(({ sql }) => sql.includes('WITH parametros AS'))?.valores,
-      ).toEqual([ALIADO_ID, desde, hasta, 'CLINICA']);
+      ).toEqual([ALIADO_ID, desde, hasta, 'CLINICA', desdeAnterior, hastaAnterior]);
+      expect(
+        escenario.consultas.find(({ sql }) => sql.includes('generate_series'))?.valores,
+      ).toEqual([ALIADO_ID, desde, hasta, 'CLINICA', granularidadSql]);
       await app.close();
     },
   );
@@ -178,8 +269,15 @@ describe('HU-072 · dashboard de ventas del aliado', () => {
     const vacio = {
       productos_mas_vendidos: [],
       valor_bruto_entregado: '0',
+      unidades_vendidas_totales: '0',
       servicios_mas_solicitados: [],
       valor_bruto_finalizado: '0',
+      solicitudes_totales: '0',
+      valor_bruto_entregado_anterior: '0',
+      unidades_vendidas_anterior: '0',
+      valor_bruto_finalizado_anterior: '0',
+      solicitudes_anterior: '0',
+      serie_temporal: [],
     };
     const appVacio = await crearApp(
       [ReportesModule],

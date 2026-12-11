@@ -252,6 +252,86 @@
   border-top-color: #68788e;
 }
 
+.chart {
+  display: grid;
+  gap: 18px;
+  padding: 22px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  background: var(--white);
+  box-shadow: 0 14px 42px rgb(78 10 18 / 5%);
+}
+
+.chartHeader h2 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+}
+
+.chartHeader p {
+  margin: 5px 0 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.chartBars {
+  display: grid;
+  gap: 17px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chartItem {
+  display: grid;
+  gap: 8px;
+}
+
+.chartLabel {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink);
+  font-size: 0.8rem;
+}
+
+.chartLabel > span {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+}
+
+.barTrack {
+  overflow: hidden;
+  height: 13px;
+  border-radius: 999px;
+  background: #f0ece9;
+}
+
+.barTrack > span {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  transition: width 180ms ease;
+}
+
+.scheduledBar {
+  background: #bf812a;
+}
+
+.finishedBar {
+  background: #4c805c;
+}
+
+.cancelledBar {
+  background: #a3444c;
+}
+
+.absentBar {
+  background: #68788e;
+}
+
 .empty {
   display: flex;
   align-items: center;
@@ -332,6 +412,10 @@
 
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chart {
+    padding: 18px;
   }
 
   .total {
