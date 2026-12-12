@@ -62,7 +62,7 @@ function desplazarDias(fecha: Date, dias: number): Date {
   return resultado;
 }
 
-function resolverComparacion(periodo: PeriodoVentas): RangoFechas | undefined {
+export function resolverComparacion(periodo: PeriodoVentas): RangoFechas | undefined {
   if (!periodo.desde || !periodo.hasta) return undefined;
 
   if (periodo.tipo === 'MES') {
@@ -91,6 +91,11 @@ function resolverGranularidad(periodo: PeriodoVentas): GranularidadVentas {
   return 'MES';
 }
 
+// Los importes tienen dos decimales; sumarlos en coma flotante deja residuos como 30000.300000000003.
+function sumarImportes(productos: number, servicios: number): number {
+  return Math.round((productos + servicios) * 100) / 100;
+}
+
 const GRANULARIDAD_SQL: Record<GranularidadVentas, string> = {
   HORA: 'hour',
   DIA: 'day',
@@ -98,6 +103,8 @@ const GRANULARIDAD_SQL: Record<GranularidadVentas, string> = {
   MES: 'month',
 };
 
+// Los empates de los rankings usan la colación en español: con "C" las minúsculas y las
+// tildes quedaban después de la Z y sacaban nombres del top cinco.
 const CONSULTA_VENTAS = `
 WITH parametros AS (
   SELECT $1::uuid AS aliado_id, $2::date AS desde, $3::date AS hasta, $4::text AS tipo_aliado,
@@ -144,7 +151,7 @@ productos_agrupados AS (
 productos_top AS (
   SELECT producto_id, nombre, unidades_vendidas
     FROM productos_agrupados
-   ORDER BY unidades_vendidas DESC, nombre COLLATE "C", producto_id
+   ORDER BY unidades_vendidas DESC, nombre COLLATE "es-x-icu", producto_id
    LIMIT 5
 ),
 citas_solicitadas AS (
@@ -177,7 +184,7 @@ servicios_agrupados AS (
 servicios_top AS (
   SELECT servicio_id, nombre, solicitudes
     FROM servicios_agrupados
-   ORDER BY solicitudes DESC, nombre COLLATE "C", servicio_id
+   ORDER BY solicitudes DESC, nombre COLLATE "es-x-icu", servicio_id
    LIMIT 5
 ),
 citas_finalizadas AS (
@@ -218,7 +225,7 @@ SELECT COALESCE(
                      'productoId', producto_id,
                      'nombre', nombre,
                      'unidadesVendidas', unidades_vendidas
-                   ) ORDER BY unidades_vendidas DESC, nombre COLLATE "C", producto_id
+                   ) ORDER BY unidades_vendidas DESC, nombre COLLATE "es-x-icu", producto_id
                  )
             FROM productos_top),
          '[]'::jsonb
@@ -233,7 +240,7 @@ SELECT COALESCE(
                      'servicioId', servicio_id,
                      'nombre', nombre,
                      'solicitudes', solicitudes
-                   ) ORDER BY solicitudes DESC, nombre COLLATE "C", servicio_id
+                   ) ORDER BY solicitudes DESC, nombre COLLATE "es-x-icu", servicio_id
                  )
             FROM servicios_top),
          '[]'::jsonb
@@ -488,8 +495,10 @@ export class VentasAliadoService {
       };
     }
     if (tipoAliado === 'CLINICA') {
-      respuesta.valorBrutoCombinado =
-        respuesta.productos!.valorBrutoEntregado + respuesta.servicios!.valorBrutoFinalizado;
+      respuesta.valorBrutoCombinado = sumarImportes(
+        respuesta.productos!.valorBrutoEntregado,
+        respuesta.servicios!.valorBrutoFinalizado,
+      );
     }
     if (periodoAnterior) {
       respuesta.comparacion = {
@@ -512,9 +521,10 @@ export class VentasAliadoService {
           : {}),
         ...(tipoAliado === 'CLINICA'
           ? {
-              valorBrutoCombinado:
-                Number(fila.valor_bruto_entregado_anterior) +
+              valorBrutoCombinado: sumarImportes(
+                Number(fila.valor_bruto_entregado_anterior),
                 Number(fila.valor_bruto_finalizado_anterior),
+              ),
             }
           : {}),
       };

@@ -134,11 +134,15 @@ export class ResenasService {
     }));
   }
 
-  /** HU-063: actualiza el estado de la reseña dentro de la transacción administrativa. */
+  /**
+   * HU-063: actualiza el estado de la reseña dentro de la transacción administrativa.
+   * No toca `actualizada_en`, que refleja la última edición del tutor; la fecha de la decisión
+   * queda en `accion_admin`.
+   */
   async cambiarModeracion(client: Consultor, id: string, estado: EstadoModeracion) {
     const resultado = await client.query<{ id: string; moderacion: EstadoModeracion }>(
       `UPDATE resena
-          SET moderacion = $2, actualizada_en = now()
+          SET moderacion = $2
         WHERE id = $1
         RETURNING id, moderacion`,
       [id, estado],

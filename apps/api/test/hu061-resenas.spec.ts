@@ -159,6 +159,26 @@ describe('HU-061 · reseñas de citas', () => {
     await app.close();
   });
 
+  it('trata comentario null como comentario vacío al crear y al editar', async () => {
+    const creacion = await crearApp([ResenasModule], escenario().db);
+    const creada = await request(creacion.getHttpServer())
+      .post(RUTA)
+      .set('Cookie', COOKIE)
+      .send({ calificacion: 4, comentario: null })
+      .expect(201);
+    expect(creada.body.resena.comentario).toBeNull();
+    await creacion.close();
+
+    const edicion = await crearApp([ResenasModule], escenario({ existente: true }).db);
+    const editada = await request(edicion.getHttpServer())
+      .patch(`${RUTA}/me`)
+      .set('Cookie', COOKIE)
+      .send({ calificacion: 2, comentario: null })
+      .expect(200);
+    expect(editada.body.resena.comentario).toBeNull();
+    await edicion.close();
+  });
+
   it('no revela citas inexistentes o de otro tutor', async () => {
     const app = await crearApp([ResenasModule], escenario({ citaPropia: false }).db);
     await request(app.getHttpServer()).get(`${RUTA}/me`).set('Cookie', COOKIE).expect(404);

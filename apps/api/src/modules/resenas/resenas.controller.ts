@@ -23,6 +23,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import type { SchemaObject } from '@nestjs/swagger/dist/interfaces/open-api-spec.interface';
 import { z } from 'zod';
 import { validar } from '../../common/validacion';
 import { AuthGuard, type RequestAutenticada } from '../identidad/auth.guard';
@@ -33,9 +34,48 @@ import { AliadosService } from '../aliados/aliados.service';
 const cuerpoResena = z
   .object({
     calificacion: z.number().int().min(1).max(5),
-    comentario: z.string().trim().max(500).optional(),
+    comentario: z.string().trim().max(500).nullable().optional(),
   })
   .strict();
+
+/** Reseña propia tal como la devuelven los endpoints de creación, edición y consulta (HU-061). */
+const esquemaResenaPropia: SchemaObject = {
+  type: 'object',
+  required: [
+    'id',
+    'citaId',
+    'aliadoId',
+    'calificacion',
+    'comentario',
+    'moderacion',
+    'creadaEn',
+    'actualizadaEn',
+  ],
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    citaId: { type: 'string', format: 'uuid' },
+    aliadoId: {
+      type: 'string',
+      format: 'uuid',
+      description: 'Aliado de la cita; lo fija el servidor, no el cliente.',
+    },
+    calificacion: { type: 'integer', minimum: 1, maximum: 5, example: 5 },
+    comentario: { type: 'string', nullable: true, maxLength: 500, example: 'Excelente atención' },
+    moderacion: {
+      type: 'string',
+      enum: ['PUBLICADO', 'MARCADO', 'OCULTO'],
+      description: 'Una reseña nueva inicia en PUBLICADO; la edición no lo modifica.',
+    },
+    creadaEn: { type: 'string', format: 'date-time' },
+    actualizadaEn: { type: 'string', format: 'date-time' },
+  },
+};
+
+const esquemaRespuestaResena: SchemaObject = {
+  type: 'object',
+  required: ['resena'],
+  properties: { resena: esquemaResenaPropia },
+};
 
 @ApiTags('reseñas')
 @Controller('citas/:citaId/resenas')
@@ -45,19 +85,47 @@ export class ResenasController {
   constructor(private readonly resenas: ResenasService) {}
 
   @Get('me')
-  @ApiOperation({ summary: 'Consultar elegibilidad y reseña propia de una cita (HU-061)' })
+  @ApiOperation({
+    summary: 'Consultar elegibilidad y reseña propia de una cita (HU-061)',
+    description:
+      'Indica si la cita permite reseña (solo FINALIZADA) y devuelve la reseña propia si existe. ' +
+      'La interfaz ofrece crear solo con `elegible: true` y `resena: null`, y ofrece editar si ya existe.',
+  })
   @ApiParam({ name: 'citaId', format: 'uuid' })
+  @ApiOkResponse({
+    description:
+      'Estado de la cita para reseñar. `elegible` es false si la cita no está FINALIZADA; ' +
+      '`resena` es null mientras no exista una reseña propia.',
+    schema: {
+      type: 'object',
+      required: ['elegible', 'resena'],
+      properties: {
+        elegible: { type: 'boolean', example: true },
+        resena: { ...esquemaResenaPropia, nullable: true },
+      },
+    },
+  })
+  @ApiBadRequestResponse({ description: 'El identificador de la cita no es un UUID válido.' })
   @ApiUnauthorizedResponse({ description: 'Sesión ausente o inválida.' })
   @ApiForbiddenResponse({ description: 'El usuario no tiene rol TUTOR.' })
   @ApiNotFoundResponse({ description: 'Cita inexistente o ajena al tutor.' })
+  @ApiInternalServerErrorResponse({ description: 'Error interno al consultar la reseña.' })
   consultar(@Req() request: RequestAutenticada, @Param('citaId', ParseUUIDPipe) citaId: string) {
     return this.resenas.consultarPropia(request.usuario.id, citaId);
   }
 
   @Post()
-  @ApiOperation({ summary: 'Crear una reseña para una cita finalizada (HU-061)' })
+  @ApiOperation({
+    summary: 'Crear una reseña para una cita finalizada (HU-061)',
+    description:
+      'El tutor y el aliado se toman de la sesión y de la cita; el cuerpo solo admite `calificacion` y `comentario`. ' +
+      'El comentario se recorta y, si queda vacío, se guarda como null. Solo hay una reseña por cita.',
+  })
   @ApiParam({ name: 'citaId', format: 'uuid' })
-  @ApiCreatedResponse({ description: 'Reseña creada con estado inicial PUBLICADO.' })
+  @ApiCreatedResponse({
+    description: 'Reseña creada con estado inicial PUBLICADO.',
+    schema: esquemaRespuestaResena,
+  })
   @ApiBody({
     schema: {
       type: 'object',
@@ -65,7 +133,12 @@ export class ResenasController {
       additionalProperties: false,
       properties: {
         calificacion: { type: 'integer', minimum: 1, maximum: 5, example: 5 },
-        comentario: { type: 'string', maxLength: 500, example: 'Excelente atención' },
+        comentario: {
+          type: 'string',
+          nullable: true,
+          maxLength: 500,
+          example: 'Excelente atención',
+        },
       },
     },
   })
@@ -74,6 +147,7 @@ export class ResenasController {
   @ApiForbiddenResponse({ description: 'El usuario no tiene rol TUTOR.' })
   @ApiConflictResponse({ description: 'Cita no finalizada o reseña duplicada.' })
   @ApiNotFoundResponse({ description: 'Cita inexistente o ajena al tutor.' })
+  @ApiInternalServerErrorResponse({ description: 'Error interno al guardar la reseña.' })
   crear(
     @Req() request: RequestAutenticada,
     @Param('citaId', ParseUUIDPipe) citaId: string,
@@ -89,8 +163,14 @@ export class ResenasController {
   }
 
   @Patch('me')
-  @ApiOperation({ summary: 'Editar la reseña propia de una cita finalizada (HU-061)' })
+  @ApiOperation({
+    summary: 'Editar la reseña propia de una cita finalizada (HU-061)',
+    description:
+      'Actualiza la reseña existente sin crear otra. La calificación es obligatoria; si se omite el comentario ' +
+      'o se envía vacío o null, se elimina. No cambia el estado de moderación ni el aliado. No hay ventana temporal de edición.',
+  })
   @ApiParam({ name: 'citaId', format: 'uuid' })
+  @ApiOkResponse({ description: 'Reseña actualizada.', schema: esquemaRespuestaResena })
   @ApiBody({
     schema: {
       type: 'object',
@@ -98,7 +178,12 @@ export class ResenasController {
       additionalProperties: false,
       properties: {
         calificacion: { type: 'integer', minimum: 1, maximum: 5, example: 4 },
-        comentario: { type: 'string', maxLength: 500, example: 'Comentario actualizado' },
+        comentario: {
+          type: 'string',
+          nullable: true,
+          maxLength: 500,
+          example: 'Comentario actualizado',
+        },
       },
     },
   })
@@ -106,7 +191,8 @@ export class ResenasController {
   @ApiUnauthorizedResponse({ description: 'Sesión ausente o inválida.' })
   @ApiForbiddenResponse({ description: 'El usuario no tiene rol TUTOR.' })
   @ApiConflictResponse({ description: 'La cita ya no está finalizada.' })
-  @ApiNotFoundResponse({ description: 'Cita propia o reseña inexistente.' })
+  @ApiNotFoundResponse({ description: 'Cita inexistente o ajena, o sin reseña propia.' })
+  @ApiInternalServerErrorResponse({ description: 'Error interno al guardar la reseña.' })
   editar(
     @Req() request: RequestAutenticada,
     @Param('citaId', ParseUUIDPipe) citaId: string,
@@ -182,9 +268,31 @@ export class DirectorioResenasController {
   constructor(private readonly resenas: ResenasService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Listar aliados activos para explorar reseñas (HU-062)' })
+  @ApiOperation({
+    summary: 'Listar aliados activos para explorar reseñas (HU-062)',
+    description:
+      'Devuelve los aliados con perfil visible para tutores (estado ACTIVO, sin fundaciones), ' +
+      'ordenados por nombre y sin paginación. El `id` se usa en GET /aliados/:aliadoId/resenas.',
+  })
+  @ApiOkResponse({
+    description: 'Lista de aliados comparables; vacía si no hay ninguno.',
+    schema: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['id', 'nombre', 'descripcion', 'tipo'],
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          nombre: { type: 'string', example: 'Clínica Veterinaria del Norte' },
+          descripcion: { type: 'string', nullable: true },
+          tipo: { type: 'string', enum: ['CLINICA', 'VET_INDEPENDIENTE', 'TIENDA'] },
+        },
+      },
+    },
+  })
   @ApiUnauthorizedResponse({ description: 'Sesión ausente o inválida.' })
   @ApiForbiddenResponse({ description: 'El usuario no tiene rol TUTOR.' })
+  @ApiInternalServerErrorResponse({ description: 'Error interno al consultar los aliados.' })
   listarAliados() {
     return this.resenas.listarAliadosActivos();
   }

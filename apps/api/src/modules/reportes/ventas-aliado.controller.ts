@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Controller,
   ForbiddenException,
   Get,
@@ -24,7 +25,12 @@ import { validar } from '../../common/validacion';
 import { AuthGuard, type RequestAutenticada } from '../identidad/auth.guard';
 import { Roles, RolesGuard } from '../identidad/roles.guard';
 import { AliadosService } from '../aliados/aliados.service';
-import { VentasAliadoService, type PeriodoVentas } from './ventas-aliado.service';
+import { fechaSoportada } from './fecha-soportada';
+import {
+  resolverComparacion,
+  VentasAliadoService,
+  type PeriodoVentas,
+} from './ventas-aliado.service';
 
 const fechaSchema = z
   .string()
@@ -150,6 +156,21 @@ function resolverPeriodo(filtros: z.output<typeof filtrosSchema>): PeriodoVentas
   return { tipo, desde: filtros.desde!, hasta: filtros.hasta! };
 }
 
+// Las consultas solo admiten fechas de los años 0001 a 9999. Un extremo del período o de su
+// comparación fuera de ese calendario es un filtro inválido, no un fallo del servidor.
+function validarCalendario(periodo: PeriodoVentas): void {
+  if (!periodo.desde || !periodo.hasta) return;
+  if (
+    !fechaSoportada(periodo.desde) ||
+    !fechaSoportada(periodo.hasta) ||
+    !fechaSoportada(resolverComparacion(periodo)!.desde)
+  ) {
+    throw new BadRequestException(
+      'El período o su comparación quedan fuera del calendario admitido (años 0001 a 9999)',
+    );
+  }
+}
+
 @ApiTags('reportes')
 @Controller('aliados/me/reportes/ventas')
 @UseGuards(AuthGuard, RolesGuard)
@@ -231,6 +252,16 @@ export class VentasAliadoController {
               type: 'string',
               format: 'date',
               description: 'Último día incluido en America/Bogota.',
+            },
+            zonaHoraria: {
+              type: 'string',
+              enum: ['America/Bogota'],
+              description: 'Solo en períodos acotados.',
+            },
+            limites: {
+              type: 'string',
+              enum: ['inclusivos'],
+              description: 'Solo en períodos acotados: desde y hasta se incluyen.',
             },
           },
         },
@@ -337,7 +368,11 @@ export class VentasAliadoController {
       },
     },
   })
-  @ApiBadRequestResponse({ description: 'Período, combinación de parámetros o fecha inválidos.' })
+  @ApiBadRequestResponse({
+    description:
+      'Período, combinación de parámetros o fecha inválidos, incluidas las fechas cuyo período ' +
+      'o comparación salen de los años 0001 a 9999.',
+  })
   @ApiUnauthorizedResponse({ description: 'Sesión ausente o inválida.' })
   @ApiForbiddenResponse({
     description: 'El usuario no tiene rol ALIADO o el tipo no participa en HU-072.',
@@ -359,6 +394,8 @@ export class VentasAliadoController {
     ) {
       throw new InternalServerErrorException('El tipo de aliado no está soportado');
     }
-    return this.ventas.consultar(aliado.id, aliado.tipo, resolverPeriodo(filtros));
+    const periodo = resolverPeriodo(filtros);
+    validarCalendario(periodo);
+    return this.ventas.consultar(aliado.id, aliado.tipo, periodo);
   }
 }

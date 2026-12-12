@@ -105,6 +105,8 @@ describe('HU-063 · moderación de reseñas por Equipo Veto', () => {
       expect(auditoriaIndex).toBeGreaterThan(cambioIndex);
       expect(prueba.consultas[cambioIndex].usuarioTx).toBe(ADMIN.id);
       expect(prueba.consultas[auditoriaIndex].usuarioTx).toBe(ADMIN.id);
+      // Moderar no es editar: la fecha de actualización del tutor no se toca.
+      expect(prueba.consultas[cambioIndex].sql).not.toContain('actualizada_en');
       await app.close();
     },
   );

@@ -139,6 +139,28 @@ describe('HU-073 · reporte de citas del aliado', () => {
     await app.close();
   });
 
+  it('responde 400, sin consultar citas, si el período sale del calendario', async () => {
+    const escenario = crearEscenario();
+    const app = await crearApp([ReportesModule], escenario.db);
+    const casos = [
+      { periodo: 'DIA', fecha: '0000-05-05' },
+      { periodo: 'SEMANA', fecha: '9999-12-31' },
+      { periodo: 'RANGO', desde: '0000-01-01', hasta: '0000-01-02' },
+    ];
+    for (const filtros of casos) {
+      await request(app.getHttpServer()).get(RUTA).query(filtros).set('Cookie', COOKIE).expect(400);
+    }
+    expect(escenario.consultas.some(({ sql }) => sql.includes('v_citas_reporte'))).toBe(false);
+    for (const fecha of ['0001-01-01', '9999-12-31']) {
+      await request(app.getHttpServer())
+        .get(RUTA)
+        .query({ periodo: 'DIA', fecha })
+        .set('Cookie', COOKIE)
+        .expect(200);
+    }
+    await app.close();
+  });
+
   it('devuelve ceros ante un período vacío y comunica los fallos de lectura como error', async () => {
     const vacio = {
       total_citas: 0,
