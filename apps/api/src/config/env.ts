@@ -33,6 +33,8 @@ const envSchema = z
     SMTP_PASSWORD: opcional,
     /** Dirección visible como remitente de los correos. */
     MAIL_FROM: opcional,
+    /** Buzón compartido de soporte que recibe las PQRS de HU-068. */
+    PQRS_DESTINO: opcional,
   })
   .superRefine((env, context) => {
     const requiredSmtpSettings: [string, string | number | boolean | undefined][] = [

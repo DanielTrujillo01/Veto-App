@@ -37,6 +37,12 @@ describe('parseEnv', () => {
     });
   });
 
+  it('lee el buzón configurado para recibir las PQRS', () => {
+    expect(
+      parseEnv({ DATABASE_URL: 'postgres://x', PQRS_DESTINO: 'soporte@example.com' }).PQRS_DESTINO,
+    ).toBe('soporte@example.com');
+  });
+
   it('rechaza una configuración SMTP incompleta', () => {
     expect(() => parseEnv({ DATABASE_URL: 'postgres://x', SMTP_HOST: 'smtp.example.com' })).toThrow(
       /SMTP_PORT/,

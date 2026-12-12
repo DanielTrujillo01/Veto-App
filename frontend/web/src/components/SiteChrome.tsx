@@ -16,6 +16,7 @@ const enlaces = [
   { href: '/servicios', etiqueta: 'Servicios' },
   { href: '/tienda', etiqueta: 'Tienda' },
   { href: '/adopcion', etiqueta: 'Adopción' },
+  { href: '/ayuda/pqrs', etiqueta: 'Ayuda' },
 ];
 
 export function SiteChrome({ children }: { children: ReactNode }) {
@@ -26,7 +27,11 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   const [sesionLista, setSesionLista] = useState(false);
   const [cerrandoSesion, setCerrandoSesion] = useState(false);
   const [errorSesion, setErrorSesion] = useState('');
-  const paginaInterna = pathname.startsWith('/panel/') || pathname.startsWith('/equipo-veto/');
+  const paginaInterna =
+    pathname.startsWith('/panel/') ||
+    pathname.startsWith('/equipo-veto/') ||
+    pathname.startsWith('/dev/hu-063') ||
+    pathname.startsWith('/dev/hu-064');
   const paginaAutenticacion =
     pathname === '/ingresar' ||
     pathname.startsWith('/registro') ||

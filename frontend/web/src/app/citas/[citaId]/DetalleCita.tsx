@@ -34,6 +34,7 @@ import { CitaReservada } from './CitaReservada';
 import { ConsultaDeCita } from './ConsultaDeCita';
 import { GestionTutor } from './GestionTutor';
 import { RegistroClinicoCita } from './RegistroClinicoCita';
+import { ResenaCitaAction } from '@/components/ResenaCitaAction';
 import type { UsuarioSesion } from '@/lib/session';
 
 type Estado =
@@ -334,6 +335,17 @@ export function DetalleCita({ citaId }: { citaId: string }) {
               <p className="product-description">
                 {cita.recomendaciones || 'El profesional no dejó recomendaciones.'}
               </p>
+            </section>
+          )}
+
+          {usuario.rol === 'TUTOR' && cita.estado === 'FINALIZADA' && (
+            <section aria-labelledby="cita-resena" className="detail-panel">
+              <h2 id="cita-resena">Tu reseña</h2>
+              <p>Comparte cómo fue esta atención con otros tutores.</p>
+              <ResenaCitaAction citaId={cita.id} />
+              <Link className="text-action" href="/mis-resenas">
+                Ver mis reseñas
+              </Link>
             </section>
           )}
 

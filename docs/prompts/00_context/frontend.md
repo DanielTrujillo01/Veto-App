@@ -57,6 +57,20 @@ La tabla describe la implementación observada, no el alcance completo que pudie
 
 La navegación directa y la recarga dependen del enrutamiento App Router. Rutas con parámetros o query strings deben conservar dichos parámetros al construir enlaces; no se deben inferir filtros, permisos ni resultados solo por el contenido del formulario.
 
+### Estado de interfaz de las HUs revisadas
+
+La inspección de `frontend/web/src/app/` y `src/lib/` no encontró flujos dedicados para reseñas de
+aliados (HU-061–064), PQRS (HU-068–069), dashboard de ventas (HU-072) ni reporte de citas del
+aliado (HU-073). El panel `/panel/aliado` y componentes genéricos como `IndicadoresPanel` existen,
+pero su presencia no demuestra que esas métricas o flujos estén conectados a la API. Las
+calificaciones de solicitudes de adopción que aparecen en la interfaz son distintas de las reseñas
+de citas.
+
+El DoD de HU-072 menciona carga, ausencia de datos y errores: los estados de carga son de la
+interfaz; el backend puede proporcionar una respuesta de ausencia de datos y errores HTTP, pero no
+implementa el indicador visual. Las rutas y respuestas propuestas en los documentos de HU no son
+funcionalidad disponible para la web hasta que el Backend las apruebe e implemente.
+
 ## 4. Integración con la API
 
 ### Cliente HTTP común

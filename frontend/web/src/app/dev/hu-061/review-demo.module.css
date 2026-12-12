@@ -1,0 +1,268 @@
+.page {
+  min-height: 100vh;
+  padding: clamp(28px, 6vw, 76px) 20px;
+  background: var(--cream);
+}
+
+.heading,
+.card,
+.discover {
+  width: min(100%, 980px);
+  margin-inline: auto;
+}
+
+.heading {
+  margin-bottom: 32px;
+}
+
+.heading h1,
+.card h2,
+.discover h2 {
+  margin: 4px 0 8px;
+  color: var(--ink);
+  font-family: var(--font-display);
+}
+
+.heading h1 {
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+}
+
+.heading > p:last-child,
+.muted {
+  color: var(--text-muted);
+}
+
+.eyebrow,
+.sectionLabel {
+  margin: 0;
+  color: var(--burgundy);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.card,
+.clinicCard {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  background: var(--white);
+  box-shadow: 0 18px 60px rgb(78 10 18 / 6%);
+}
+
+.card {
+  padding: clamp(24px, 5vw, 44px);
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--taupe);
+  border-radius: var(--radius-input);
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.review {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  max-width: 640px;
+  margin-top: 28px;
+}
+
+.review h3 {
+  margin: 0;
+  font-family: var(--font-display);
+}
+
+.label {
+  margin-bottom: -8px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.counter {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+  text-align: right;
+}
+
+.stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #b9aeb0;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.starActive {
+  color: #c58628;
+}
+
+.starButton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 2rem;
+  transition:
+    transform 120ms ease,
+    color 120ms ease;
+}
+
+.starButton:hover {
+  transform: scale(1.12);
+}
+
+.starButton:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--burgundy);
+  outline-offset: 3px;
+}
+
+.starHint {
+  margin-left: 8px;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.discover {
+  margin-top: clamp(44px, 7vw, 76px);
+}
+
+.discoverHeading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 20px;
+}
+
+.clinicGrid {
+  display: grid;
+  gap: 18px;
+}
+
+.clinicCard {
+  padding: clamp(20px, 4vw, 32px);
+}
+
+.clinicTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.clinicTop h3 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+}
+
+.clinicTop > div:first-child > p,
+.reviewList p {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+}
+
+.allyType {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--burgundy);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: capitalize;
+}
+
+.summary {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.summary > strong {
+  color: var(--ink);
+  font-size: 1.5rem;
+}
+
+.summary .stars {
+  font-size: 1rem;
+}
+
+.summary small {
+  color: var(--text-muted);
+}
+
+.emptyReviews {
+  margin: 22px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+}
+
+.reviewList {
+  display: grid;
+  gap: 18px;
+  margin: 22px 0 0;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--border-subtle);
+  list-style: none;
+}
+
+.reviewList li + li {
+  padding-top: 18px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.reviewAuthor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+
+.avatar {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--burgundy);
+  font-weight: 700;
+}
+
+@media (max-width: 620px) {
+  .discoverHeading,
+  .clinicTop {
+    align-items: start;
+    flex-direction: column;
+  }
+
+  .summary {
+    justify-items: start;
+  }
+}

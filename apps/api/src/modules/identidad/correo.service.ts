@@ -13,6 +13,13 @@ export type DatosCitaCorreoHU051 = {
   inicio: string;
 };
 
+export type DatosPqrsHU068 = {
+  asunto: string;
+  descripcion: string;
+  usuarioNombre: string;
+  usuarioCorreo: string;
+};
+
 @Injectable()
 export class CorreoService {
   private readonly logger = new Logger(CorreoService.name);
@@ -84,6 +91,48 @@ export class CorreoService {
         'Equipo Veto',
       ].join('\n'),
     });
+  }
+
+  /** HU-068: envía una PQRS sin guardar su contenido en la aplicación. */
+  async enviarPqrsHU068(datos: DatosPqrsHU068): Promise<void> {
+    const destino = this.env.PQRS_DESTINO;
+    if (!destino || !this.disponible || !this.transporte || !this.env.MAIL_FROM) {
+      throw new ServiceUnavailableException(
+        'El correo de soporte no está configurado. Intenta más tarde.',
+      );
+    }
+
+    try {
+      await this.transporte.sendMail({
+        from: this.env.MAIL_FROM,
+        to: destino,
+        replyTo: datos.usuarioCorreo,
+        subject: 'Nueva PQRS recibida desde Veto',
+        text: [
+          'Se recibió una nueva PQRS desde Veto.',
+          '',
+          `Nombre: ${datos.usuarioNombre}`,
+          `Correo: ${datos.usuarioCorreo}`,
+          '',
+          `Asunto: ${datos.asunto}`,
+          '',
+          'Descripción:',
+          datos.descripcion,
+        ].join('\n'),
+      });
+    } catch (error) {
+      const codigo =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String(error.code)
+          : error instanceof Error
+            ? error.name
+            : 'sin código';
+      // No registrar asunto, descripción ni datos personales del mensaje.
+      this.logger.error(`Falló el correo HU-068 (SMTP no aceptó el mensaje; ${codigo})`);
+      throw new ServiceUnavailableException(
+        'No fue posible enviar tu mensaje al correo de Equipo Veto. Intenta de nuevo.',
+      );
+    }
   }
 
   async enviarAvisoPedidoCancelado(

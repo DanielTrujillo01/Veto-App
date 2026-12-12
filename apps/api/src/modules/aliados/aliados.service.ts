@@ -362,6 +362,19 @@ export class AliadosService {
     throw new ConflictException('La solicitud ya fue resuelta o no está pendiente');
   }
 
+  /** HU-067: cambia el estado de un aliado asociado a una cuenta suspendida/reactivada. */
+  async cambiarEstadoAdministrativo(
+    client: Consultor,
+    aliadoId: string,
+    estado: Extract<EstadoAliado, 'ACTIVO' | 'SUSPENDIDO'>,
+  ): Promise<{ id: string; estado: Extract<EstadoAliado, 'ACTIVO' | 'SUSPENDIDO'> }> {
+    const resultado = await client.query<{
+      id: string;
+      estado: Extract<EstadoAliado, 'ACTIVO' | 'SUSPENDIDO'>;
+    }>(`UPDATE aliado SET estado = $2 WHERE id = $1 RETURNING id, estado`, [aliadoId, estado]);
+    return resultado.rows[0];
+  }
+
   /** HU-079: la fundación consulta únicamente el estado de su propia solicitud. */
   async estadoFundacionPropia(usuarioId: string) {
     return this.database.withUser(usuarioId, async (client) => {
