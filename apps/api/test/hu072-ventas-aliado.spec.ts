@@ -157,7 +157,7 @@ describe('HU-072 · dashboard de ventas del aliado', () => {
     expect(consulta?.sql).toContain('FROM v_ventas_productos ventas');
     expect(consulta?.sql).toContain("ventas.estado = 'ENTREGADO'");
     expect(consulta?.sql).toContain("historial.estado_nuevo = 'ENTREGADO'");
-    expect(consulta?.sql).toContain('ORDER BY unidades_vendidas DESC, nombre COLLATE "C"');
+    expect(consulta?.sql).toContain('ORDER BY unidades_vendidas DESC, nombre COLLATE "es-x-icu"');
     expect(consulta?.sql).not.toContain(OTRO_ALIADO_ID);
     await app.close();
   });
@@ -262,6 +262,52 @@ describe('HU-072 · dashboard de ventas del aliado', () => {
     for (const filtros of casos) {
       await request(app.getHttpServer()).get(RUTA).query(filtros).set('Cookie', COOKIE).expect(400);
     }
+    await app.close();
+  });
+
+  it('responde 400, sin consultar ventas, si el período o su comparación salen del calendario', async () => {
+    const escenario = crearEscenario({ tipoAliado: 'CLINICA' });
+    const app = await crearApp([ReportesModule], escenario.db);
+    const casos = [
+      { periodo: 'MES', anio: '0001', mes: '1' },
+      { periodo: 'DIA', fecha: '0001-01-01' },
+      { periodo: 'DIA', fecha: '0000-05-05' },
+      { periodo: 'SEMANA', fecha: '9999-12-31' },
+      { periodo: 'RANGO', desde: '0002-01-01', hasta: '9999-12-31' },
+    ];
+    for (const filtros of casos) {
+      await request(app.getHttpServer()).get(RUTA).query(filtros).set('Cookie', COOKIE).expect(400);
+    }
+    expect(escenario.consultas.some(({ sql }) => sql.includes('WITH parametros AS'))).toBe(false);
+    await request(app.getHttpServer())
+      .get(RUTA)
+      .query({ periodo: 'DIA', fecha: '9999-12-31' })
+      .set('Cookie', COOKIE)
+      .expect(200);
+    await app.close();
+  });
+
+  it('suma los importes de la clínica sin residuos decimales y desempata en español', async () => {
+    const escenario = crearEscenario({
+      tipoAliado: 'CLINICA',
+      fila: {
+        valor_bruto_entregado: '10000.10',
+        valor_bruto_finalizado: '20000.20',
+        valor_bruto_entregado_anterior: '0.10',
+        valor_bruto_finalizado_anterior: '0.20',
+      },
+    });
+    const app = await crearApp([ReportesModule], escenario.db);
+    const respuesta = await request(app.getHttpServer())
+      .get(RUTA)
+      .query({ periodo: 'MES', anio: '2026', mes: '11' })
+      .set('Cookie', COOKIE)
+      .expect(200);
+    expect(respuesta.body.valorBrutoCombinado).toBe(30000.3);
+    expect(respuesta.body.comparacion.valorBrutoCombinado).toBe(0.3);
+    const ventas = escenario.consultas.find(({ sql }) => sql.includes('productos_top AS'));
+    expect(ventas?.sql).toContain('nombre COLLATE "es-x-icu"');
+    expect(ventas?.sql).not.toContain('nombre COLLATE "C"');
     await app.close();
   });
 

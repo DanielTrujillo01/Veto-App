@@ -1,4 +1,12 @@
-import { Controller, Get, Header, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Header,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiForbiddenResponse,
@@ -16,6 +24,7 @@ import { AliadosService } from '../aliados/aliados.service';
 import { AuthGuard, type RequestAutenticada } from '../identidad/auth.guard';
 import { Roles, RolesGuard } from '../identidad/roles.guard';
 import { CitasAliadoService, type PeriodoCitas } from './citas-aliado.service';
+import { fechaSoportada } from './fecha-soportada';
 
 const fechaSchema = z
   .string()
@@ -140,6 +149,15 @@ function resolverPeriodo(filtros: z.output<typeof filtrosSchema>): PeriodoCitas 
   return { tipo, desde: filtros.desde!, hasta: filtros.hasta! };
 }
 
+function validarCalendario({ desde, hasta }: PeriodoCitas): void {
+  if (!desde || !hasta) return;
+  if (!fechaSoportada(desde) || !fechaSoportada(hasta)) {
+    throw new BadRequestException(
+      'El período queda fuera del calendario admitido (años 0001 a 9999)',
+    );
+  }
+}
+
 @ApiTags('reportes')
 @Controller('aliados/me/reportes/citas')
 @UseGuards(AuthGuard, RolesGuard)
@@ -232,7 +250,11 @@ export class CitasAliadoController {
       },
     },
   })
-  @ApiBadRequestResponse({ description: 'Período, combinación de parámetros o fecha inválidos.' })
+  @ApiBadRequestResponse({
+    description:
+      'Período, combinación de parámetros o fecha inválidos, incluidas las fechas cuyo período ' +
+      'sale de los años 0001 a 9999.',
+  })
   @ApiUnauthorizedResponse({ description: 'Sesión ausente o inválida.' })
   @ApiForbiddenResponse({ description: 'El usuario no tiene rol ALIADO.' })
   @ApiNotFoundResponse({ description: 'La cuenta no tiene un aliado asociado.' })
@@ -242,6 +264,8 @@ export class CitasAliadoController {
   async consultar(@Req() request: RequestAutenticada, @Query() query: unknown) {
     const filtros = validar(filtrosSchema, query);
     const aliado = await this.aliados.obtenerDeUsuario(request.usuario.id);
-    return this.citas.consultar(aliado.id, resolverPeriodo(filtros));
+    const periodo = resolverPeriodo(filtros);
+    validarCalendario(periodo);
+    return this.citas.consultar(aliado.id, periodo);
   }
 }
