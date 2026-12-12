@@ -63,6 +63,7 @@ services:
       SMTP_PORT: '1025'
       SMTP_SECURE: 'false'
       MAIL_FROM: Veto Local <no-reply@veto.local>
+      PQRS_DESTINO: equipo@veto.local
     ports:
       - '127.0.0.1:3001:3001'
     depends_on:

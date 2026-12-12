@@ -1,0 +1,116 @@
+.action {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.status,
+.error,
+.success {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.error {
+  color: var(--error, #a12635);
+}
+
+.success {
+  color: var(--success, #27664b);
+}
+
+.retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--burgundy);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+}
+
+.editor {
+  display: grid;
+  width: min(100%, 420px);
+  gap: 14px;
+  margin-top: 8px;
+  padding: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-input);
+  background: var(--white);
+}
+
+.rating {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rating legend,
+.comment > span {
+  margin-bottom: 8px;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.stars {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.star {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #b9aeb0;
+  cursor: pointer;
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.star.selected {
+  color: #c58628;
+}
+
+.star:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--burgundy);
+  outline-offset: 2px;
+}
+
+.ratingText {
+  margin-left: 8px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.comment {
+  display: grid;
+  gap: 6px;
+}
+
+.comment textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--taupe);
+  border-radius: var(--radius-input);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.comment small {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  text-align: right;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

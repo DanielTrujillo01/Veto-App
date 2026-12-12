@@ -14,8 +14,9 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { PanelShell } from '@/components/panel/PanelShell';
-import { IconoHuella } from '@/components/ui/iconos';
+import { IconoEstrella, IconoHuella } from '@/components/ui/iconos';
 import { AlertBox, StatusBadge, VetoButton } from '@/components/ui/veto-components';
 import { api, ApiError } from '@/lib/api';
 
@@ -54,6 +55,7 @@ function mensajeDeError(causa: unknown, generico: string) {
 }
 
 export default function RevisionFundaciones() {
+  const router = useRouter();
   const [pendientes, setPendientes] = useState<FundacionPendiente[] | null>(null);
   const [errorLista, setErrorLista] = useState('');
   const [seleccionada, setSeleccionada] = useState<string>('');
@@ -165,6 +167,13 @@ export default function RevisionFundaciones() {
               icono: <IconoHuella tamano={18} />,
               activo: true,
               alHacerClic: () => window.scrollTo({ top: 0, behavior: 'smooth' }),
+            },
+            {
+              id: 'resenas',
+              etiqueta: 'Reseñas',
+              icono: <IconoEstrella tamano={18} />,
+              activo: false,
+              alHacerClic: () => router.push('/dev/hu-063'),
             },
           ],
         },

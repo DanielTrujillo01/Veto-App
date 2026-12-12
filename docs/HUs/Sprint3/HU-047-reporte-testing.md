@@ -3,8 +3,8 @@
 ## 1. Identificación
 
 - **HU:** HU-047 — Cambiar el estado de los pedidos.
-- **Especificación:** [HU-047-cambiar-estado-pedidos.md](./HU-047-cambiar-estado-pedidos.md).
-- **Tareas:** [HU-047-tareas-taiga.md](./HU-047-tareas-taiga.md).
+- **Especificación:** [HU-047-cambiar-estado-pedidos.md](HU-047-cambiar-estado-pedidos.md).
+- **Tareas:** [HU-047-tareas-taiga.md](HU-047-tareas-taiga.md).
 - **Fecha:** 2026-11-29 (America/Bogota).
 - **Rama / commit:** `dev/Jhonier` / `12c2ee0`.
 - **Entorno:** Docker Compose; suite API con base simulada; smoke test SQL con PostgreSQL local transaccional.

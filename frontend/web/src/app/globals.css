@@ -4712,6 +4712,57 @@
   }
 }
 
+@media (min-width: 821px) and (max-width: 1160px) {
+  .public-header:not(.public-header--tutor) .public-header__inner {
+    min-height: 70px;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-block: 11px;
+  }
+
+  .public-header:not(.public-header--tutor) .public-menu-toggle {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    align-content: center;
+    justify-items: center;
+    gap: 5px;
+    margin-left: auto;
+    border: 1px solid var(--border-subtle);
+    border-radius: 11px;
+    background: #fff;
+  }
+
+  .public-header:not(.public-header--tutor) .public-menu-toggle span {
+    width: 18px;
+    border-top: 2px solid var(--burgundy);
+  }
+
+  .public-header:not(.public-header--tutor) .public-nav {
+    display: none;
+    order: 3;
+    width: 100%;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0;
+    padding: 5px 0 8px;
+  }
+
+  .public-header:not(.public-header--tutor) .public-nav--open {
+    display: flex;
+  }
+
+  .public-header:not(.public-header--tutor) .public-nav > a {
+    padding: 11px 4px;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 0.85rem;
+  }
+
+  .public-header:not(.public-header--tutor) .public-nav__actions {
+    padding-top: 12px;
+  }
+}
+
 @media (max-width: 820px) {
   .public-header__inner {
     min-height: 70px;
