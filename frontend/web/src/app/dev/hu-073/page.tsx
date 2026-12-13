@@ -1,5 +1,6 @@
-import Hu073AppointmentsDemo from './appointments-demo';
+import { redirect } from 'next/navigation';
 
-export default function Hu073DemoPage() {
-  return <Hu073AppointmentsDemo />;
+/** HU-073: la pantalla ahora vive en el panel del aliado; se conserva la ruta antigua. */
+export default function Redireccion() {
+  redirect('/panel/aliado?seccion=reporte-citas');
 }

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { AlertBox, VetoButton } from '@/components/ui/veto-components';
 import { ApiError, api } from '@/lib/api';
-import styles from './sales-demo.module.css';
+import styles from './reporte-ventas.module.css';
 
 type Periodo = 'HISTORICO' | 'DIA' | 'SEMANA' | 'MES' | 'RANGO';
 type Granularidad = 'HORA' | 'DIA' | 'SEMANA' | 'MES';
@@ -402,7 +402,8 @@ function ListaRanking<T extends ItemProducto | ItemServicio>({
   );
 }
 
-export default function Hu072SalesDemo() {
+/** Sección del panel del aliado (antes demo en /dev). */
+export function ReporteVentas() {
   const hoyBogota = fechaActualBogota();
   const [periodo, setPeriodo] = useState<Periodo>('HISTORICO');
   const [fecha, setFecha] = useState(hoyBogota);
@@ -452,278 +453,276 @@ export default function Hu072SalesDemo() {
   );
 
   return (
-    <main className={styles.page}>
-      <div className={styles.container}>
-        <header className={styles.header}>
-          <div>
-            <p className={styles.eyebrow}>VETO · REPORTES DEL ALIADO · HU-072</p>
-            <h1>Ventas y servicios</h1>
-            <p>Consulta productos entregados o servicios solicitados en el período que elijas.</p>
-          </div>
-          {reporte && <span className={styles.typeBadge}>{TIPO_ALIADO[reporte.tipoAliado]}</span>}
-        </header>
+    <div className={styles.container}>
+      <header className={styles.header}>
+        <div>
+          <p>Consulta productos entregados o servicios solicitados en el período que elijas.</p>
+        </div>
+        {reporte && <span className={styles.typeBadge}>{TIPO_ALIADO[reporte.tipoAliado]}</span>}
+      </header>
 
-        {error && (
-          <AlertBox title="No se pudo cargar el dashboard" tone="error">
-            {error}{' '}
-            {sinSesion && (
-              <Link className="text-action" href="/ingresar?returnTo=%2Fdev%2Fhu-072">
-                Ingresar
-              </Link>
-            )}
-          </AlertBox>
-        )}
+      {error && (
+        <AlertBox title="No se pudo cargar el dashboard" tone="error">
+          {error}{' '}
+          {sinSesion && (
+            <Link
+              className="text-action"
+              href="/ingresar?returnTo=%2Fpanel%2Faliado%3Fseccion%3Dventas"
+            >
+              Ingresar
+            </Link>
+          )}
+        </AlertBox>
+      )}
 
-        <section className={styles.panel} aria-label="Filtros del dashboard de ventas">
-          <div className={styles.panelHeading}>
-            <p className={styles.sectionLabel}>PERÍODO DEL REPORTE</p>
-            <p>Las fechas se interpretan en America/Bogota.</p>
-          </div>
-          <form className={styles.filters} onSubmit={consultar}>
-            <label className={styles.field} htmlFor="periodo">
-              <span>Período</span>
-              <select
-                id="periodo"
-                onChange={(event) => setPeriodo(event.target.value as Periodo)}
-                value={periodo}
-              >
-                {PERIODOS.map((opcion) => (
-                  <option key={opcion.valor} value={opcion.valor}>
-                    {opcion.etiqueta}
-                  </option>
-                ))}
-              </select>
+      <section className={styles.panel} aria-label="Filtros del dashboard de ventas">
+        <div className={styles.panelHeading}>
+          <p className={styles.sectionLabel}>PERÍODO DEL REPORTE</p>
+          <p>Las fechas se interpretan en America/Bogota.</p>
+        </div>
+        <form className={styles.filters} onSubmit={consultar}>
+          <label className={styles.field} htmlFor="periodo">
+            <span>Período</span>
+            <select
+              id="periodo"
+              onChange={(event) => setPeriodo(event.target.value as Periodo)}
+              value={periodo}
+            >
+              {PERIODOS.map((opcion) => (
+                <option key={opcion.valor} value={opcion.valor}>
+                  {opcion.etiqueta}
+                </option>
+              ))}
+            </select>
+          </label>
+          {(periodo === 'DIA' || periodo === 'SEMANA') && (
+            <label className={styles.field} htmlFor="fecha-periodo">
+              <span>{periodo === 'DIA' ? 'Día' : 'Fecha de referencia'}</span>
+              <input
+                id="fecha-periodo"
+                onChange={(event) => setFecha(event.target.value)}
+                required
+                type="date"
+                value={fecha}
+              />
+              {periodo === 'SEMANA' && (
+                <small>Se consulta la semana completa, de lunes a domingo.</small>
+              )}
             </label>
-            {(periodo === 'DIA' || periodo === 'SEMANA') && (
-              <label className={styles.field} htmlFor="fecha-periodo">
-                <span>{periodo === 'DIA' ? 'Día' : 'Fecha de referencia'}</span>
+          )}
+          {periodo === 'MES' && (
+            <label className={styles.field} htmlFor="mes-periodo">
+              <span>Mes</span>
+              <input
+                id="mes-periodo"
+                onChange={(event) => setMes(event.target.value)}
+                required
+                type="month"
+                value={mes}
+              />
+            </label>
+          )}
+          {periodo === 'RANGO' && (
+            <div className={styles.rangeFields}>
+              <label className={styles.field} htmlFor="desde-periodo">
+                <span>Desde</span>
                 <input
-                  id="fecha-periodo"
-                  onChange={(event) => setFecha(event.target.value)}
+                  id="desde-periodo"
+                  onChange={(event) => setDesde(event.target.value)}
                   required
                   type="date"
-                  value={fecha}
+                  value={desde}
                 />
-                {periodo === 'SEMANA' && (
-                  <small>Se consulta la semana completa, de lunes a domingo.</small>
-                )}
               </label>
-            )}
-            {periodo === 'MES' && (
-              <label className={styles.field} htmlFor="mes-periodo">
-                <span>Mes</span>
+              <label className={styles.field} htmlFor="hasta-periodo">
+                <span>Hasta</span>
                 <input
-                  id="mes-periodo"
-                  onChange={(event) => setMes(event.target.value)}
+                  id="hasta-periodo"
+                  min={desde}
+                  onChange={(event) => setHasta(event.target.value)}
                   required
-                  type="month"
-                  value={mes}
+                  type="date"
+                  value={hasta}
                 />
+                <small>Ambos días se incluyen.</small>
               </label>
-            )}
-            {periodo === 'RANGO' && (
-              <div className={styles.rangeFields}>
-                <label className={styles.field} htmlFor="desde-periodo">
-                  <span>Desde</span>
-                  <input
-                    id="desde-periodo"
-                    onChange={(event) => setDesde(event.target.value)}
-                    required
-                    type="date"
-                    value={desde}
-                  />
-                </label>
-                <label className={styles.field} htmlFor="hasta-periodo">
-                  <span>Hasta</span>
-                  <input
-                    id="hasta-periodo"
-                    min={desde}
-                    onChange={(event) => setHasta(event.target.value)}
-                    required
-                    type="date"
-                    value={hasta}
-                  />
-                  <small>Ambos días se incluyen.</small>
-                </label>
-              </div>
-            )}
-            <VetoButton disabled={cargando} loading={cargando} type="submit">
-              {error ? 'Reintentar consulta' : 'Consultar'}
-            </VetoButton>
-          </form>
+            </div>
+          )}
+          <VetoButton disabled={cargando} loading={cargando} type="submit">
+            {error ? 'Reintentar consulta' : 'Consultar'}
+          </VetoButton>
+        </form>
+      </section>
+
+      {cargando && (
+        <section className={styles.statePanel} aria-live="polite" role="status">
+          <span className={styles.spinner} aria-hidden="true" />
+          <strong>Consultando datos del aliado…</strong>
         </section>
+      )}
 
-        {cargando && (
-          <section className={styles.statePanel} aria-live="polite" role="status">
-            <span className={styles.spinner} aria-hidden="true" />
-            <strong>Consultando datos del aliado…</strong>
-          </section>
-        )}
+      {!cargando && reporte && !hayDatos && (
+        <section className={styles.empty}>
+          <span aria-hidden="true">▤</span>
+          <h2>No hay actividad en este período</h2>
+          <p>Cuando haya pedidos entregados o citas incluidas en el período, aparecerán aquí.</p>
+          <small>{periodoLegible(reporte.periodo)}</small>
+        </section>
+      )}
 
-        {!cargando && reporte && !hayDatos && (
-          <section className={styles.empty}>
-            <span aria-hidden="true">▤</span>
-            <h2>No hay actividad en este período</h2>
-            <p>Cuando haya pedidos entregados o citas incluidas en el período, aparecerán aquí.</p>
-            <small>{periodoLegible(reporte.periodo)}</small>
-          </section>
-        )}
-
-        {!cargando && reporte && hayDatos && (
-          <>
-            <div className={styles.reportHeader}>
-              <div>
-                <p className={styles.sectionLabel}>RESULTADOS</p>
-                <h2>{periodoLegible(reporte.periodo)}</h2>
-              </div>
-              <span className={styles.scopeNote}>
-                Valores brutos · No equivalen a pagos recibidos
-              </span>
+      {!cargando && reporte && hayDatos && (
+        <>
+          <div className={styles.reportHeader}>
+            <div>
+              <p className={styles.sectionLabel}>RESULTADOS</p>
+              <h2>{periodoLegible(reporte.periodo)}</h2>
             </div>
+            <span className={styles.scopeNote}>
+              Valores brutos · No equivalen a pagos recibidos
+            </span>
+          </div>
 
-            <GraficoEvolucion
-              granularidad={reporte.periodo.granularidad}
-              serie={reporte.serieTemporal}
-              tipoAliado={reporte.tipoAliado}
-            />
+          <GraficoEvolucion
+            granularidad={reporte.periodo.granularidad}
+            serie={reporte.serieTemporal}
+            tipoAliado={reporte.tipoAliado}
+          />
 
-            {reporte.comparacion ? (
-              <section className={styles.comparison} aria-label="Comparación con período anterior">
-                <div className={styles.comparisonHeading}>
-                  <div>
-                    <p className={styles.sectionLabel}>COMPARACIÓN</p>
-                    <h2>Frente al período anterior</h2>
-                  </div>
-                  <span>
-                    {reporte.comparacion.periodo.desde} – {reporte.comparacion.periodo.hasta}
-                  </span>
-                </div>
-                <div className={styles.comparisonCards}>
-                  {reporte.productos && reporte.comparacion.productos && (
-                    <>
-                      <MetricaComparacion
-                        actual={reporte.productos.valorBrutoEntregado}
-                        anterior={reporte.comparacion.productos.valorBrutoEntregado}
-                        formato={(valor) => moneda.format(valor)}
-                        titulo="Valor bruto de productos"
-                      />
-                      <MetricaComparacion
-                        actual={reporte.productos.unidadesVendidas}
-                        anterior={reporte.comparacion.productos.unidadesVendidas}
-                        formato={(valor) => `${numero.format(valor)} unidades`}
-                        titulo="Unidades entregadas"
-                      />
-                    </>
-                  )}
-                  {reporte.servicios && reporte.comparacion.servicios && (
-                    <>
-                      <MetricaComparacion
-                        actual={reporte.servicios.valorBrutoFinalizado}
-                        anterior={reporte.comparacion.servicios.valorBrutoFinalizado}
-                        formato={(valor) => moneda.format(valor)}
-                        titulo="Valor bruto de servicios"
-                      />
-                      <MetricaComparacion
-                        actual={reporte.servicios.solicitudes}
-                        anterior={reporte.comparacion.servicios.solicitudes}
-                        formato={(valor) => `${numero.format(valor)} solicitudes`}
-                        titulo="Solicitudes de servicio"
-                      />
-                    </>
-                  )}
-                  {reporte.tipoAliado === 'CLINICA' &&
-                    reporte.valorBrutoCombinado !== undefined &&
-                    reporte.comparacion.valorBrutoCombinado !== undefined && (
-                      <MetricaComparacion
-                        actual={reporte.valorBrutoCombinado}
-                        anterior={reporte.comparacion.valorBrutoCombinado}
-                        formato={(valor) => moneda.format(valor)}
-                        titulo="Valor bruto combinado"
-                      />
-                    )}
-                </div>
-              </section>
-            ) : (
-              reporte.periodo.tipo === 'HISTORICO' && (
-                <p className={styles.comparisonHint}>
-                  Selecciona un período acotado para compararlo con el intervalo anterior
-                  equivalente.
-                </p>
-              )
-            )}
-
-            {reporte.tipoAliado === 'CLINICA' && (
-              <section
-                className={`${styles.combined} ${styles.metricCard}`}
-                aria-label="Valor bruto combinado"
-              >
+          {reporte.comparacion ? (
+            <section className={styles.comparison} aria-label="Comparación con período anterior">
+              <div className={styles.comparisonHeading}>
                 <div>
-                  <span className={styles.metricLabel}>Valor bruto combinado</span>
-                  <strong>{moneda.format(reporte.valorBrutoCombinado ?? 0)}</strong>
-                  <span className={styles.metricHint}>
-                    Productos entregados + servicios finalizados
+                  <p className={styles.sectionLabel}>COMPARACIÓN</p>
+                  <h2>Frente al período anterior</h2>
+                </div>
+                <span>
+                  {reporte.comparacion.periodo.desde} – {reporte.comparacion.periodo.hasta}
+                </span>
+              </div>
+              <div className={styles.comparisonCards}>
+                {reporte.productos && reporte.comparacion.productos && (
+                  <>
+                    <MetricaComparacion
+                      actual={reporte.productos.valorBrutoEntregado}
+                      anterior={reporte.comparacion.productos.valorBrutoEntregado}
+                      formato={(valor) => moneda.format(valor)}
+                      titulo="Valor bruto de productos"
+                    />
+                    <MetricaComparacion
+                      actual={reporte.productos.unidadesVendidas}
+                      anterior={reporte.comparacion.productos.unidadesVendidas}
+                      formato={(valor) => `${numero.format(valor)} unidades`}
+                      titulo="Unidades entregadas"
+                    />
+                  </>
+                )}
+                {reporte.servicios && reporte.comparacion.servicios && (
+                  <>
+                    <MetricaComparacion
+                      actual={reporte.servicios.valorBrutoFinalizado}
+                      anterior={reporte.comparacion.servicios.valorBrutoFinalizado}
+                      formato={(valor) => moneda.format(valor)}
+                      titulo="Valor bruto de servicios"
+                    />
+                    <MetricaComparacion
+                      actual={reporte.servicios.solicitudes}
+                      anterior={reporte.comparacion.servicios.solicitudes}
+                      formato={(valor) => `${numero.format(valor)} solicitudes`}
+                      titulo="Solicitudes de servicio"
+                    />
+                  </>
+                )}
+                {reporte.tipoAliado === 'CLINICA' &&
+                  reporte.valorBrutoCombinado !== undefined &&
+                  reporte.comparacion.valorBrutoCombinado !== undefined && (
+                    <MetricaComparacion
+                      actual={reporte.valorBrutoCombinado}
+                      anterior={reporte.comparacion.valorBrutoCombinado}
+                      formato={(valor) => moneda.format(valor)}
+                      titulo="Valor bruto combinado"
+                    />
+                  )}
+              </div>
+            </section>
+          ) : (
+            reporte.periodo.tipo === 'HISTORICO' && (
+              <p className={styles.comparisonHint}>
+                Selecciona un período acotado para compararlo con el intervalo anterior equivalente.
+              </p>
+            )
+          )}
+
+          {reporte.tipoAliado === 'CLINICA' && (
+            <section
+              className={`${styles.combined} ${styles.metricCard}`}
+              aria-label="Valor bruto combinado"
+            >
+              <div>
+                <span className={styles.metricLabel}>Valor bruto combinado</span>
+                <strong>{moneda.format(reporte.valorBrutoCombinado ?? 0)}</strong>
+                <span className={styles.metricHint}>
+                  Productos entregados + servicios finalizados
+                </span>
+              </div>
+              <span className={styles.combinedMark} aria-hidden="true">
+                ＋
+              </span>
+            </section>
+          )}
+
+          <div className={styles.blocks}>
+            {reporte.productos && (
+              <section className={styles.block} aria-label="Ventas de productos">
+                <div className={styles.blockHeader}>
+                  <div>
+                    <p className={styles.sectionLabel}>PRODUCTOS ENTREGADOS</p>
+                    <h2>Productos más vendidos</h2>
+                  </div>
+                  <span className={styles.blockIcon} aria-hidden="true">
+                    ▣
                   </span>
                 </div>
-                <span className={styles.combinedMark} aria-hidden="true">
-                  ＋
-                </span>
+                <ListaRanking items={reporte.productos.masVendidos} tipo="productos" />
+                <div className={styles.metricCard}>
+                  <span className={styles.metricLabel}>Valor bruto entregado</span>
+                  <strong>{moneda.format(reporte.productos.valorBrutoEntregado)}</strong>
+                  <span className={styles.metricHint}>
+                    Calculado con el precio histórico de cada producto.
+                  </span>
+                </div>
               </section>
             )}
 
-            <div className={styles.blocks}>
-              {reporte.productos && (
-                <section className={styles.block} aria-label="Ventas de productos">
-                  <div className={styles.blockHeader}>
-                    <div>
-                      <p className={styles.sectionLabel}>PRODUCTOS ENTREGADOS</p>
-                      <h2>Productos más vendidos</h2>
-                    </div>
-                    <span className={styles.blockIcon} aria-hidden="true">
-                      ▣
-                    </span>
+            {reporte.servicios && (
+              <section className={styles.block} aria-label="Servicios del aliado">
+                <div className={styles.blockHeader}>
+                  <div>
+                    <p className={styles.sectionLabel}>ACTIVIDAD DE SERVICIOS</p>
+                    <h2>Servicios más solicitados</h2>
                   </div>
-                  <ListaRanking items={reporte.productos.masVendidos} tipo="productos" />
-                  <div className={styles.metricCard}>
-                    <span className={styles.metricLabel}>Valor bruto entregado</span>
-                    <strong>{moneda.format(reporte.productos.valorBrutoEntregado)}</strong>
-                    <span className={styles.metricHint}>
-                      Calculado con el precio histórico de cada producto.
-                    </span>
-                  </div>
-                </section>
-              )}
+                  <span className={styles.blockIcon} aria-hidden="true">
+                    ⌂
+                  </span>
+                </div>
+                <ListaRanking items={reporte.servicios.masSolicitados} tipo="servicios" />
+                <div className={styles.metricCard}>
+                  <span className={styles.metricLabel}>Valor bruto finalizado</span>
+                  <strong>{moneda.format(reporte.servicios.valorBrutoFinalizado)}</strong>
+                  <span className={styles.metricHint}>
+                    Incluye citas finalizadas, no pagos recibidos.
+                  </span>
+                </div>
+              </section>
+            )}
+          </div>
+        </>
+      )}
 
-              {reporte.servicios && (
-                <section className={styles.block} aria-label="Servicios del aliado">
-                  <div className={styles.blockHeader}>
-                    <div>
-                      <p className={styles.sectionLabel}>ACTIVIDAD DE SERVICIOS</p>
-                      <h2>Servicios más solicitados</h2>
-                    </div>
-                    <span className={styles.blockIcon} aria-hidden="true">
-                      ⌂
-                    </span>
-                  </div>
-                  <ListaRanking items={reporte.servicios.masSolicitados} tipo="servicios" />
-                  <div className={styles.metricCard}>
-                    <span className={styles.metricLabel}>Valor bruto finalizado</span>
-                    <strong>{moneda.format(reporte.servicios.valorBrutoFinalizado)}</strong>
-                    <span className={styles.metricHint}>
-                      Incluye citas finalizadas, no pagos recibidos.
-                    </span>
-                  </div>
-                </section>
-              )}
-            </div>
-          </>
-        )}
-
-        <p className={styles.disclaimer}>
-          Demanda de servicios incluye citas agendadas, finalizadas y sin asistencia; excluye
-          canceladas. Los valores mostrados son brutos; no incluyen impuestos, devoluciones ni pagos
-          recibidos.
-        </p>
-      </div>
-    </main>
+      <p className={styles.disclaimer}>
+        Demanda de servicios incluye citas agendadas, finalizadas y sin asistencia; excluye
+        canceladas. Los valores mostrados son brutos; no incluyen impuestos, devoluciones ni pagos
+        recibidos.
+      </p>
+    </div>
   );
 }
