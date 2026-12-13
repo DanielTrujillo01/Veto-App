@@ -38,12 +38,24 @@ describe('CorreoService · HU-068', () => {
       from: ENV_CORREO.MAIL_FROM,
       to: ENV_CORREO.PQRS_DESTINO,
       replyTo: datos.usuarioCorreo,
-      subject: 'Nueva PQRS recibida desde Veto',
+      subject: 'PQRS: Consulta sobre una cita',
       text: expect.stringContaining(datos.descripcion),
     });
     expect(transporte.sendMail.mock.calls[0][0].text).toContain(datos.usuarioNombre);
     expect(transporte.sendMail.mock.calls[0][0].text).toContain(datos.usuarioCorreo);
     expect(transporte.sendMail.mock.calls[0][0].text).toContain(datos.asunto);
+  });
+
+  it('HU-069: usa el asunto del usuario en el título sin saltos de línea y acotado', async () => {
+    const { correo, transporte } = crearCorreo();
+    await correo.enviarPqrsHU068({
+      ...datos,
+      asunto: `Primera línea\nBcc: otro@example.com ${'x'.repeat(200)}`,
+    });
+    const { subject } = transporte.sendMail.mock.calls[0][0] as { subject: string };
+    expect(subject.startsWith('PQRS: Primera línea Bcc: otro@example.com')).toBe(true);
+    expect(subject).not.toMatch(/[\r\n]/);
+    expect(subject.length).toBeLessThanOrEqual('PQRS: '.length + 120);
   });
 
   it('devuelve 503 ante error SMTP y no registra el contenido', async () => {

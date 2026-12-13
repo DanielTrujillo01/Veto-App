@@ -107,7 +107,9 @@ export class CorreoService {
         from: this.env.MAIL_FROM,
         to: destino,
         replyTo: datos.usuarioCorreo,
-        subject: 'Nueva PQRS recibida desde Veto',
+        // HU-069: el asunto del usuario en el título distingue cada caso (e hilo) en el buzón del
+        // equipo. Sin saltos de línea y acotado para que no rompa ni alargue la cabecera.
+        subject: `PQRS: ${datos.asunto.replace(/\s+/g, ' ').trim().slice(0, 120)}`,
         text: [
           'Se recibió una nueva PQRS desde Veto.',
           '',
