@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { AlertBox, VetoButton } from '@/components/ui/veto-components';
 import { ApiError, api } from '@/lib/api';
-import styles from './received-reviews-demo.module.css';
+import styles from './resenas-recibidas.module.css';
 
 type ResenaRecibida = {
   tutorNombre: string;
@@ -83,7 +83,10 @@ export function ResenasRecibidas() {
         <AlertBox title="No pudimos cargar tus reseñas" tone="error">
           {error}{' '}
           {error.startsWith('Inicia sesión') && (
-            <Link className="text-action" href="/ingresar?returnTo=%2Fdev%2Fhu-064">
+            <Link
+              className="text-action"
+              href="/ingresar?returnTo=%2Fpanel%2Faliado%3Fseccion%3Dresenas"
+            >
               Ingresar
             </Link>
           )}

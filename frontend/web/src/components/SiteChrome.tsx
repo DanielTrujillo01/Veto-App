@@ -29,9 +29,9 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   const [errorSesion, setErrorSesion] = useState('');
   const paginaInterna =
     pathname.startsWith('/panel/') ||
+    pathname === '/equipo-veto' ||
     pathname.startsWith('/equipo-veto/') ||
-    pathname.startsWith('/dev/hu-063') ||
-    pathname.startsWith('/dev/hu-064');
+    pathname.startsWith('/dev/hu-063');
   const paginaAutenticacion =
     pathname === '/ingresar' ||
     pathname.startsWith('/registro') ||
@@ -109,7 +109,12 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       : [
           ...enlaces,
           {
-            href: usuario.rol === 'VETERINARIO' ? '/panel/veterinario' : '/panel/aliado',
+            href:
+              usuario.rol === 'VETERINARIO'
+                ? '/panel/veterinario'
+                : usuario.rol === 'EQUIPO_VETO'
+                  ? '/equipo-veto'
+                  : '/panel/aliado',
             etiqueta: 'Mi panel',
           },
         ]
