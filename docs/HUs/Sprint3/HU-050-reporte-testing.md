@@ -3,8 +3,8 @@
 ## 1. Identificación
 
 - **HU:** HU-050 — Consultar pedidos asociados y su detalle.
-- **Especificación:** [HU-050-consultar-detalle-pedidos.md](./HU-050-consultar-detalle-pedidos.md).
-- **Tareas:** [HU-050-tareas-taiga.md](./HU-050-tareas-taiga.md).
+- **Especificación:** [HU-050-consultar-detalle-pedidos.md](HU-050-consultar-detalle-pedidos.md).
+- **Tareas:** [HU-050-tareas-taiga.md](HU-050-tareas-taiga.md).
 - **Fecha:** 2026-11-29 (America/Bogota).
 - **Rama / commit:** `dev/Jhonier` / `12c2ee0`.
 - **Entorno:** Docker Compose; pruebas API con base simulada; SQL en PostgreSQL dentro de transacción reversible.

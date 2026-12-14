@@ -4,6 +4,7 @@ import { MAX_FOTOS_ADOPCION } from '@veto/shared';
 import type {
   MascotaAdopcion,
   MascotaAdopcionPublica,
+  EstadoModeracion,
   BorradorSolicitudAdopcion,
   DatosPersonalesSolicitud,
   GuardarPasoSolicitudAdopcion,
@@ -107,6 +108,49 @@ const COLUMNAS_PUBLICAS = `id, nombre, especie_id, especie, edad_meses, sexo, ta
 
 @Injectable()
 export class AdopcionRepository {
+  async listarMediosParaModeracion(client: Consultor, estado?: EstadoModeracion) {
+    const r = await client.query<{
+      id: string;
+      mascota_adopcion_id: string;
+      mascota: string;
+      fundacion_id: string;
+      fundacion: string;
+      tipo: 'FOTO' | 'VIDEO';
+      url: string;
+      posicion: number;
+      moderacion: EstadoModeracion;
+    }>(
+      `SELECT mm.id, mm.mascota_adopcion_id, m.nombre AS mascota, a.id AS fundacion_id,
+              a.nombre AS fundacion, mm.tipo, mm.url, mm.posicion, mm.moderacion
+         FROM mascota_adopcion_media mm
+         JOIN mascota_adopcion m ON m.id = mm.mascota_adopcion_id
+         JOIN aliado a ON a.id = m.fundacion_id
+        WHERE ($1::estado_moderacion IS NULL OR mm.moderacion = $1)
+        ORDER BY mm.creado_en DESC, mm.id`,
+      [estado ?? null],
+    );
+    return r.rows.map((row) => ({
+      id: row.id,
+      mascotaAdopcionId: row.mascota_adopcion_id,
+      mascota: row.mascota,
+      fundacionId: row.fundacion_id,
+      fundacion: row.fundacion,
+      tipo: row.tipo,
+      url: row.url,
+      posicion: row.posicion,
+      moderacion: row.moderacion,
+    }));
+  }
+
+  async cambiarModeracionMedio(client: Consultor, id: string, estado: EstadoModeracion) {
+    const r = await client.query<{ id: string; moderacion: EstadoModeracion }>(
+      `UPDATE mascota_adopcion_media SET moderacion = $2 WHERE id = $1
+       RETURNING id, moderacion`,
+      [id, estado],
+    );
+    return r.rows[0] ?? null;
+  }
+
   async detalleSolicitudDeFundacion(
     client: Consultor,
     solicitudId: string,

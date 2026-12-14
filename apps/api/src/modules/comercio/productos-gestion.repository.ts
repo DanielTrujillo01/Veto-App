@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { PoolClient, QueryResultRow } from 'pg';
 import type {
   CategoriaProducto,
+  EstadoModeracion,
   FiltrarProductosGestion,
   GuardarProducto,
   ProductoGestion,
@@ -45,6 +46,86 @@ function escaparLike(texto: string) {
  */
 @Injectable()
 export class ProductosGestionRepository {
+  async listarParaModeracion(client: Consultor, estado?: EstadoModeracion) {
+    const r = await client.query<{
+      id: string;
+      aliado_id: string;
+      aliado: string;
+      nombre: string;
+      categoria: string;
+      activo: boolean;
+      moderacion: EstadoModeracion;
+      creado_en: Date | string;
+    }>(
+      `SELECT p.id, p.aliado_id, a.nombre AS aliado, p.nombre, c.nombre AS categoria,
+              p.activo, p.moderacion, p.creado_en
+         FROM producto p
+         JOIN aliado a ON a.id = p.aliado_id
+         JOIN categoria_producto c ON c.id = p.categoria_id
+        WHERE ($1::estado_moderacion IS NULL OR p.moderacion = $1)
+        ORDER BY p.creado_en DESC, p.id`,
+      [estado ?? null],
+    );
+    return r.rows.map((row) => ({
+      id: row.id,
+      aliadoId: row.aliado_id,
+      aliado: row.aliado,
+      nombre: row.nombre,
+      categoria: row.categoria,
+      activo: row.activo,
+      moderacion: row.moderacion,
+      creadoEn: new Date(row.creado_en).toISOString(),
+    }));
+  }
+
+  async cambiarModeracion(client: Consultor, id: string, estado: EstadoModeracion) {
+    const r = await client.query<{ id: string; moderacion: EstadoModeracion }>(
+      `UPDATE producto SET moderacion = $2 WHERE id = $1 RETURNING id, moderacion`,
+      [id, estado],
+    );
+    return r.rows[0] ?? null;
+  }
+
+  async listarFotosParaModeracion(client: Consultor, estado?: EstadoModeracion) {
+    const r = await client.query<{
+      id: string;
+      producto_id: string;
+      producto: string;
+      aliado_id: string;
+      aliado: string;
+      url: string;
+      posicion: number;
+      moderacion: EstadoModeracion;
+    }>(
+      `SELECT f.id, f.producto_id, p.nombre AS producto, p.aliado_id, a.nombre AS aliado,
+              f.url, f.posicion, f.moderacion
+         FROM producto_foto f
+         JOIN producto p ON p.id = f.producto_id
+         JOIN aliado a ON a.id = p.aliado_id
+        WHERE ($1::estado_moderacion IS NULL OR f.moderacion = $1)
+        ORDER BY p.nombre, f.posicion, f.id`,
+      [estado ?? null],
+    );
+    return r.rows.map((row) => ({
+      id: row.id,
+      productoId: row.producto_id,
+      producto: row.producto,
+      aliadoId: row.aliado_id,
+      aliado: row.aliado,
+      url: row.url,
+      posicion: row.posicion,
+      moderacion: row.moderacion,
+    }));
+  }
+
+  async cambiarModeracionFoto(client: Consultor, id: string, estado: EstadoModeracion) {
+    const r = await client.query<{ id: string; moderacion: EstadoModeracion }>(
+      `UPDATE producto_foto SET moderacion = $2 WHERE id = $1 RETURNING id, moderacion`,
+      [id, estado],
+    );
+    return r.rows[0] ?? null;
+  }
+
   async listarCategorias(client: Consultor): Promise<CategoriaProducto[]> {
     const r = await client.query<{ id: number; nombre: string }>(
       'SELECT id, nombre FROM categoria_producto ORDER BY nombre',

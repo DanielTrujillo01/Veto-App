@@ -7,6 +7,7 @@ import {
 import type { PoolClient } from 'pg';
 import type {
   FiltrarServicios,
+  EstadoModeracion,
   FiltrosCatalogoServicios,
   GuardarReglasPrecio,
   GuardarServicio,
@@ -44,6 +45,16 @@ export class ServiciosService {
     private readonly citas: CitasService,
     private readonly mascotas: MascotasService,
   ) {}
+
+  listarParaModeracion(client: Consultor, estado?: EstadoModeracion) {
+    return this.repo.listarParaModeracion(client, estado);
+  }
+
+  async cambiarModeracion(client: Consultor, servicioId: string, estado: EstadoModeracion) {
+    const servicio = await this.repo.cambiarModeracion(client, servicioId, estado);
+    if (!servicio) throw new NotFoundException(NO_ENCONTRADO);
+    return servicio;
+  }
 
   /** HU-018: crea un servicio del aliado administrado por el usuario. */
   async crear(usuarioId: string, aliadoId: string, datos: GuardarServicio): Promise<Servicio> {

@@ -296,6 +296,19 @@ export class IdentidadService {
     return resultado.rows[0] ?? null;
   }
 
+  /** HU-067: identidad conserva la escritura del estado operativo de la cuenta. */
+  async cambiarEstadoAdministrativo(
+    client: PoolClient,
+    usuarioId: string,
+    estado: 'ACTIVA' | 'SUSPENDIDA',
+  ): Promise<{ id: string; estado: 'ACTIVA' | 'SUSPENDIDA' }> {
+    const resultado = await client.query<{ id: string; estado: 'ACTIVA' | 'SUSPENDIDA' }>(
+      `UPDATE usuario SET estado = $2 WHERE id = $1 RETURNING id, estado`,
+      [usuarioId, estado],
+    );
+    return resultado.rows[0];
+  }
+
   /** Paso "Confirma tu contraseña": ¿la cuenta tiene contraseña de Veto? (las de Google no). */
   async tieneContrasena(usuarioId: string): Promise<boolean> {
     return this.db.withUser(usuarioId, async (client) => {

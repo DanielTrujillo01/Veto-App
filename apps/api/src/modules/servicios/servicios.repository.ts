@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { PoolClient, QueryResultRow } from 'pg';
 import type {
+  EstadoModeracion,
   GuardarReglasPrecio,
   GuardarServicio,
   ReglaPrecio,
@@ -74,6 +75,46 @@ function columnas(datos: GuardarServicio): unknown[] {
 /** SQL de las tablas del módulo servicios (servicio, tipo_servicio). */
 @Injectable()
 export class ServiciosRepository {
+  async listarParaModeracion(client: Consultor, estado?: EstadoModeracion) {
+    const r = await client.query<{
+      id: string;
+      aliado_id: string;
+      aliado: string;
+      nombre: string;
+      tipo_servicio: string;
+      activo: boolean;
+      moderacion: EstadoModeracion;
+      creado_en: Date | string;
+    }>(
+      `SELECT s.id, s.aliado_id, a.nombre AS aliado, s.nombre, t.nombre AS tipo_servicio,
+              s.activo, s.moderacion, s.creado_en
+         FROM servicio s
+         JOIN aliado a ON a.id = s.aliado_id
+         JOIN tipo_servicio t ON t.id = s.tipo_servicio_id
+        WHERE ($1::estado_moderacion IS NULL OR s.moderacion = $1)
+        ORDER BY s.creado_en DESC, s.id`,
+      [estado ?? null],
+    );
+    return r.rows.map((row) => ({
+      id: row.id,
+      aliadoId: row.aliado_id,
+      aliado: row.aliado,
+      nombre: row.nombre,
+      tipoServicio: row.tipo_servicio,
+      activo: row.activo,
+      moderacion: row.moderacion,
+      creadoEn: new Date(row.creado_en).toISOString(),
+    }));
+  }
+
+  async cambiarModeracion(client: Consultor, id: string, estado: EstadoModeracion) {
+    const r = await client.query<{ id: string; moderacion: EstadoModeracion }>(
+      `UPDATE servicio SET moderacion = $2 WHERE id = $1 RETURNING id, moderacion`,
+      [id, estado],
+    );
+    return r.rows[0] ?? null;
+  }
+
   async listarReglasPrecio(client: Consultor, servicioId: string): Promise<ReglaPrecio[]> {
     const resultado = await client.query<ReglaPrecioRow>(
       `SELECT id, especie_id, peso_min_kg, peso_max_kg, edad_min_meses, edad_max_meses,

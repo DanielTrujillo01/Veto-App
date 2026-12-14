@@ -38,6 +38,6 @@ import { ProductosService } from './productos.service';
     PedidosRepository,
     PedidosService,
   ],
-  exports: [ProductosService],
+  exports: [ProductosService, ProductosGestionService],
 })
 export class ComercioModule {}

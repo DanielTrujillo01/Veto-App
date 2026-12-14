@@ -1,8 +1,10 @@
 # Seeds
 
-Datos de ejemplo para desarrollo (usuarios, aliados, servicios...). Por ahora vacío:
-los catálogos básicos (especies, tipos de servicio, categorías) ya vienen en la migración
-`0001_baseline.sql`.
+`local-demo.sql` crea cuentas, aliados, citas, reseñas, pedidos y otros datos deterministas para
+probar localmente. Se ejecuta solo con `docker compose up` mediante `db/seed-local.mjs`, que
+restringe la conexión al servicio Compose `db`. El seed es idempotente y no modifica los registros
+existentes.
 
-Cuando haya autenticación, aquí van los scripts que crean usuarios de prueba con sus contraseñas
-ya cifradas.
+Las cuentas de demostración y los escenarios cubiertos están descritos en
+[`docs/local-testing.md`](../../docs/local-testing.md). Los catálogos básicos (especies, tipos de
+servicio y categorías) siguen definidos en la migración `0001_baseline.sql`.

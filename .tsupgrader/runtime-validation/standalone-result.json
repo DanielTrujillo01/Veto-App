@@ -1,0 +1,414 @@
+{
+  "planHash": "34e295a3d8b0ba686ea2c7a59b3b0fa382ab8eb25d5238da465b2698e5c7982a",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-12-11T18:46:20.8336500Z",
+  "retryCount": 1,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 0,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "format-check",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": false,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 1,
+        "outputSample": "\r\n\u003E veto@0.1.0 format:check C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App\r\n\u003E prettier --check .\r\n\r\nChecking formatting...\r\n[\u001B[33mwarn\u001B[39m] .github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs\r\n[\u001B[33mwarn\u001B[39m] Code style issues found in the above file. Run Prettier with --write to fix.\r\n\u2009ELIFECYCLE\u2009 Command failed with exit code 1.\r\n",
+        "durationMs": 12003
+      },
+      {
+        "name": "workspace-typecheck",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E veto@0.1.0 typecheck C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App\r\n\u003E pnpm build:shared \u0026\u0026 pnpm -r typecheck\r\n\r\n\r\n\u003E veto@0.1.0 build:shared C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App\r\n\u003E pnpm --filter @veto/shared build\r\n\r\n\r\n\u003E @veto/shared@0.1.0 build C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App\\packages\\shared\r\n\u003E tsc -p tsconfig.build.json\r\n\r\nScope: 4 of 5 workspace projects\r\nfrontend/figma typecheck$ tsc -p tsconfig.json --noEmit\r\npackages/shared typecheck$ tsc -p tsconfig.json --noEmit\r\npackages/shared typecheck: Done\r\nfrontend/figma typecheck: Done\r\napps/api typecheck$ tsc -p tsconfig.json --noEmit\r\nfrontend/web typecheck$ tsc -p tsconfig.json --noEmit\r\napps/api typecheck: Done\r\nfrontend/web typecheck: Done\r\n",
+        "durationMs": 20876
+      },
+      {
+        "name": "workspace-build",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E veto@0.1.0 build C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App\r\n\u003E pnpm build:shared \u0026\u0026 pnpm --filter @veto/api --filter @veto/web --filter @veto/figma build\r\n\r\n\r\n\u003E veto@0.1.0 build:shared C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App\r\n\u003E pnpm --filter @veto/shared build\r\n\r\n\r\n\u003E @veto/shared@0.1.0 build C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App\\packages\\shared\r\n\u003E tsc -p tsconfig.build.json\r\n\r\nScope: 3 of 5 workspace projects\r\nfrontend/web build$ next build\r\napps/api build$ nest build\r\nfrontend/figma build$ vite build\r\nfrontend/figma build: \u001B[36mvite v8.3.6 \u001B[32mbuilding client environment for production...\u001B[36m\u001B[39m\r\nfrontend/figma build: transforming...\r\nfrontend/figma build: \u2713 19 modules transformed.\r\nfrontend/figma build: rendering chunks...\r\nfrontend/web build: \u25B2 Next.js 16.4.6 (Turbopack)\r\nfrontend/web build: - Environments: .env\r\nfrontend/figma build: computing gzip size...\r\nfrontend/figma build: dist/robots.txt                   0.02 kB \u2502 gzip:  0.04 kB\r\nfrontend/figma build: dist/index.html                   1.12 kB \u2502 gzip:  0.52 kB\r\nfrontend/figma build: dist/assets/index-Cfygb3Ht.css   58.53 kB \u2502 gzip: 11.99 kB\r\nfrontend/figma build: dist/assets/index-C3nwkKPZ.js   260.11 kB \u2502 gzip: 78.48 kB\r\nfrontend/figma build: \u001B[32m\u2713 built in 407ms\u001B[39m\r\nfrontend/figma build: Done\r\nfrontend/web build: \u2713 Running next.config.mjs took 88ms\r\nfrontend/web build:   Creating an optimized production build ...\r\nfrontend/web build: \u2713 Compiled successfully in 8.4s\r\nfrontend/web build:   Running TypeScript ...\r\napps/api build: Done\r\nfrontend/web build:   Finished TypeScript in 5.8s ...\r\nfrontend/web build:   Collecting page data using 7 workers ...\r\nfrontend/web build:   Generating static pages using 7 workers (0/36) ...\r\nfrontend/web build:   Generating static pages using 7 workers (9/36) \r\nfrontend/web build:   Generating static pages using 7 workers (18/36) \r\nfrontend/web build:   Generating static pages using 7 workers (27/36) \r\nfrontend/web build: \u2713 Generating static pages using 7 workers (36/36) in 1411ms\r\nfrontend/web build:   Finalizing page optimization ...\r\nfrontend/web build: Route (app)\r\nfrontend/web build: \u250C \u25CB /\r\nfrontend/web build: \u251C \u25CB /_not-found\r\nfrontend/web build: \u251C \u25CB /adopcion\r\nfrontend/web build: \u251C \u0192 /adopcion/[mascotaId]\r\nfrontend/web build: \u251C \u0192 /adopcion/[mascotaId]/solicitud\r\nfrontend/web build: \u251C \u25CB /adopcion/mis-solicitudes\r\nfrontend/web build: \u251C \u0192 /api/auth/logout\r\nfrontend/web build: \u251C \u0192 /api/photos/resolve\r\nfrontend/web build: \u251C \u25CB /ayuda/pqrs\r\nfrontend/web build: \u251C \u0192 /buscar\r\nfrontend/web build: \u251C \u25CB /carrito\r\nfrontend/web build: \u251C \u25CB /citas\r\nfrontend/web build: \u251C \u0192 /citas/[citaId]\r\nfrontend/web build: \u251C \u25CB /clinicas\r\nfrontend/web build: \u251C \u0192 /clinicas/[clinicaId]\r\nfrontend/web build: \u251C \u25CB /componentes\r\nfrontend/web build: \u251C \u0192 /consultas/[consultaId]\r\nfrontend/web build: \u251C \u25CB /dev/hu-061\r\nfrontend/web build: \u251C \u25CB /dev/hu-062\r\nfrontend/web build: \u251C \u25CB /dev/hu-063\r\nfrontend/web build: \u251C \u25CB /dev/hu-064\r\nfrontend/web build: \u251C \u25CB /dev/hu-068\r\nfrontend/web build: \u251C \u25CB /dev/hu-072\r\nfrontend/web build: \u251C \u25CB /dev/hu-073\r\nfrontend/web build: \u251C \u25CB /equipo-veto/fundaciones\r\nfrontend/web build: \u251C \u0192 /historia-clinica/[mascotaId]\r\nfrontend/web build: \u251C \u25CB /ingresar\r\nfrontend/web build: \u251C \u25CB /mascotas\r\nfrontend/web build: \u251C \u0192 /mascotas/[mascotaId]/historial\r\nfrontend/web build: \u251C \u25CB /mis-resenas\r\nfrontend/web build: \u251C \u25CB /notificaciones\r\nfrontend/web build: \u251C \u25CB /panel/aliado\r\nfrontend/web build: \u251C \u25CB /panel/veterinario\r\nfrontend/web build: \u251C \u25CB /pedidos\r\nfrontend/web build: \u251C \u0192 /pedidos/[pedidoId]\r\nfrontend/web build: \u251C \u25CB /perfil\r\nfrontend/web build: \u251C \u25CB /recuperar-contrasena\r\nfrontend/web build: \u251C \u25CB /registro\r\nfrontend/web build: \u251C \u25CB /registro/aliado\r\nfrontend/web build: \u251C \u25CB /resenas\r\nfrontend/web build: \u251C \u0192 /reservar/[servicioId]\r\nfrontend/web build: \u251C \u0192 /reservar/[servicioId]/confirmar\r\nfrontend/web build: \u251C \u0192 /reservar/[servicioId]/mascota\r\nfrontend/web build: \u251C \u25CB /servicios\r\nfrontend/web build: \u251C \u0192 /servicios/[servicioId]\r\nfrontend/web build: \u251C \u25CB /tienda\r\nfrontend/web build: \u251C \u0192 /tienda/productos/[id]\r\nfrontend/web build: \u2514 \u25CB /veterinar\n\u2026[truncated]",
+        "durationMs": 28191
+      },
+      {
+        "name": "api-tests",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E @veto/api@0.1.0 test C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App\\apps\\api\r\n\u003E jest --runInBand\r\n\r\n\u001B[31m[Nest] 8736  - \u001B[39m11/12/2026, 1:44:34 p.\u00A0m. \u001B[31m  ERROR\u001B[39m \u001B[38;5;3m[GoogleAuthController] \u001B[39m\u001B[31mFall\u00F3 el regreso desde Google\u001B[39m\r\n\u001B[31m[Nest] 8736  - \u001B[39m11/12/2026, 1:44:34 p.\u00A0m. \u001B[31m  ERROR\u001B[39m \u001B[38;5;3m[GoogleAuthController] \u001B[39mError: base de datos ca\u00EDda\r\n    at Object.\u003Canonymous\u003E \u001B[90m(C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App\\apps\\api\\\u001B[39mtest\\hu003-google.spec.ts:731:49\u001B[90m)\u001B[39m\r\n\u001B[90m    at processTicksAndRejections (node:internal/process/task_queues:105:5)\u001B[39m\r\n\u001B[31m[Nest] 8736  - \u001B[39m11/12/2026, 1:44:36 p.\u00A0m. \u001B[31m  ERROR\u001B[39m \u001B[38;5;3m[CorreoService] \u001B[39m\u001B[31mNo se envi\u00F3 correo HU-051 (registro; SMTP no configurado)\u001B[39m\r\n\u001B[31m[Nest] 8736  - \u001B[39m11/12/2026, 1:44:36 p.\u00A0m. \u001B[31m  ERROR\u001B[39m \u001B[38;5;3m[CorreoService] \u001B[39m\u001B[31mNo se envi\u00F3 correo HU-051 (eliminaci\u00F3n de cuenta; SMTP no configurado)\u001B[39m\r\n\u001B[31m[Nest] 8736  - \u001B[39m11/12/2026, 1:44:36 p.\u00A0m. \u001B[31m  ERROR\u001B[39m \u001B[38;5;3m[CorreoService] \u001B[39m\u001B[31mNo se envi\u00F3 correo HU-051 (eliminaci\u00F3n de cuenta; SMTP no configurado)\u001B[39m\r\n\u001B[31m[Nest] 8736  - \u001B[39m11/12/2026, 1:44:39 p.\u00A0m. \u001B[31m  ERROR\u001B[39m \u001B[38;5;3m[CorreoService] \u001B[39m\u001B[31mNo se envi\u00F3 correo HU-051 (cita confirmada; SMTP no configurado)\u001B[39m\r\n\u001B[31m[Nest] 8736  - \u001B[39m11/12/2026, 1:44:39 p.\u00A0m. \u001B[31m  ERROR\u001B[39m \u001B[38;5;3m[CorreoService] \u001B[39m\u001B[31mNo se envi\u00F3 correo HU-051 (cita confirmada; SMTP no configurado)\u001B[39m\r\n\u001B[31m[Nest] 8736  - \u001B[39m11/12/2026, 1:44:39 p.\u00A0m. \u001B[31m  ERROR\u001B[39m \u001B[38;5;3m[CorreoService] \u001B[39m\u001B[31mNo se envi\u00F3 correo HU-051 (cita confirmada; SMTP no configurado)\u001B[39m\r\n\u001B[31m[Nest] 8736  - \u001B[39m11/12/2026, 1:44:39 p.\u00A0m. \u001B[31m  ERROR\u001B[39m \u001B[38;5;3m[CorreoService] \u001B[39m\u001B[31mNo se envi\u00F3 correo HU-051 (solicitud de cita recibida; SMTP no configurado)\u001B[39m\r\n\u001B[31m[Nest] 8736  - \u001B[39m11/12/2026, 1:44:39 p.\u00A0m. \u001B[31m  ERROR\u001B[39m \u001B[38;5;3m[CorreoService] \u001B[39m\u001B[31mNo se envi\u00F3 correo HU-051 (solicitud de cita pendiente; SMTP no configurado)\u001B[39m\r\n\u001B[31m[Nest] 8736  - \u001B[39m11/12/2026, 1:44:39 p.\u00A0m. \u001B[31m  ERROR\u001B[39m \u001B[38;5;3m[CorreoService] \u001B[39m\u001B[31mNo se envi\u00F3 correo HU-051 (cita confirmada; SMTP no configurado)\u001B[39m\r\n\u001B[31m[Nest] 8736  - \u001B[39m11/12/2026, 1:44:39 p.\u00A0m. \u001B[31m  ERROR\u001B[39m \u001B[38;5;3m[ReservaService] \u001B[39m\u001B[31mCorreo HU-051 no preparado (reserva; Error)\u001B[39m\r\n\u001B[31m[Nest] 8736  - \u001B[39m11/12/2026, 1:44:39 p.\u00A0m. \u001B[31m  ERROR\u001B[39m \u001B[38;5;3m[CorreoService] \u001B[39m\u001B[31mNo se envi\u00F3 correo HU-051 (cita confirmada; SMTP no configurado)\u001B[39m\r\n\u001B[31m[Nest] 8736  - \u001B[39m11/12/2026, 1:44:39 p.\u00A0m. \u001B[31m  ERROR\u001B[39m \u001B[38;5;3m[CorreoService] \u001B[39m\u001B[31mNo se envi\u00F3 correo HU-051 (cita confirmada; SMTP no configurado)\u001B[39m\r\n\u001B[31m[Nest] 8736  - \u001B[39m11/12/2026, 1:44:40 p.\u00A0m. \u001B[31m  ERROR\u001B[39m \u001B[38;5;3m[ExceptionsHandler] \u001B[39mError: se cay\u00F3 la conexi\u00F3n\r\n    at Object.\u003Canonymous\u003E \u001B[90m(C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App\\apps\\api\\\u001B[39mtest\\hu031-reservar-cita.spec.ts:595:27\u001B[90m)\u001B[39m\r\n    at Promise.finally.completed (C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App\\node_modules\\\u001B[4m.pnpm\u001B[24m\\jest-circus@30.5.2\\node_modules\\\u001B[4mjest-circus\u001B[24m\\build\\jestAdapterInit.js:1834:28)\r\n    at new Promise (\u003Canonymous\u003E)\r\n    at callAsyncCircusFn (C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App\\node_modules\\\u001B[4m.pnpm\u001B[24m\\jest-circus@30.5.2\\node_modules\\\u001B[4mjest-circus\u001B[24m\\build\\jestAdapterInit.js:1774:10)\r\n    at _callCircusTest (C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App\\node_modules\\\u001B[4m.pnpm\u001B[24m\\jest-circus@30.5.2\\node_modules\\\u001B[4mjest-circus\u001B[24m\\build\\jestAdapterInit.js:1167:40)\r\n\u001B[90m    at processTicksAndRejections (node:internal/process/task_queues:105:5)\u001B[39m\r\n    at _runTestInContext (C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App\\node_modules\\\u001B[4m.pnpm\u001B[24m\\jest-circus@30.5.2\\node_modules\\\u001B[4mjest-circus\u001B[24m\\build\\jestAdapterInit.js:1103:3)\r\n    at runTestWithContext (C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App\\node_modules\\\u001B[4m.pnpm\u001B[24m\\jest-circus@30.5.2\\node_modules\\\u001B[4mjest-circus\u001B[24m\\build\\jestAdapterInit.js:996:5)\r\n    at _runTestsForDescribeBlockOnce (C:\\Users\\yon\n\u2026[truncated]",
+        "durationMs": 68058
+      },
+      {
+        "name": "shared-tests",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E @veto/shared@0.1.0 test C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App\\packages\\shared\r\n\u003E vitest run\r\n\r\n\r\n\u001B[1m\u001B[46m RUN \u001B[49m\u001B[22m \u001B[36mv3.2.7 \u001B[39m\u001B[90mC:/Users/yonie/Desktop/GitHub Store/Veto-App/packages/shared\u001B[39m\r\n\r\n \u001B[32m\u2713\u001B[39m test/gestion-cita.test.ts \u001B[2m(\u001B[22m\u001B[2m17 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 18\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/producto.test.ts \u001B[2m(\u001B[22m\u001B[2m14 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 19\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/servicio.test.ts \u001B[2m(\u001B[22m\u001B[2m20 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 20\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/schemas.test.ts \u001B[2m(\u001B[22m\u001B[2m17 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 24\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/agenda.test.ts \u001B[2m(\u001B[22m\u001B[2m25 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 24\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/fundacion.test.ts \u001B[2m(\u001B[22m\u001B[2m30 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 22\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/consulta.test.ts \u001B[2m(\u001B[22m\u001B[2m14 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 166\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/historia-clinica.test.ts \u001B[2m(\u001B[22m\u001B[2m5 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 14\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/veterinario.test.ts \u001B[2m(\u001B[22m\u001B[2m10 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 19\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/seleccion-horario.test.ts \u001B[2m(\u001B[22m\u001B[2m13 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 17\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/reserva.test.ts \u001B[2m(\u001B[22m\u001B[2m26 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 27\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/carrito.test.ts \u001B[2m(\u001B[22m\u001B[2m13 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 14\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/perfil.test.ts \u001B[2m(\u001B[22m\u001B[2m7 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 12\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/sede.test.ts \u001B[2m(\u001B[22m\u001B[2m5 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 10\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/especie.test.ts \u001B[2m(\u001B[22m\u001B[2m19 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 17\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/zona-horaria.test.ts \u001B[2m(\u001B[22m\u001B[2m9 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 14\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/google.test.ts \u001B[2m(\u001B[22m\u001B[2m13 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 17\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/confirmacion.test.ts \u001B[2m(\u001B[22m\u001B[2m12 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 8\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/enums.test.ts \u001B[2m(\u001B[22m\u001B[2m17 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 5\u001B[2mms\u001B[22m\u001B[39m\r\n\r\n\u001B[2m Test Files \u001B[22m \u001B[1m\u001B[32m19 passed\u001B[39m\u001B[22m\u001B[90m (19)\u001B[39m\r\n\u001B[2m      Tests \u001B[22m \u001B[1m\u001B[32m286 passed\u001B[39m\u001B[22m\u001B[90m (286)\u001B[39m\r\n\u001B[2m   Start at \u001B[22m 13:45:37\r\n\u001B[2m   Duration \u001B[22m 11.78s\u001B[2m (transform 794ms, setup 0ms, collect 17.89s, tests 467ms, environment 6ms, prepare 7.47s)\u001B[22m\r\n\r\n",
+        "durationMs": 14240,
+        "testResults": {
+          "testFramework": "vitest",
+          "runnerDetectedFrom": "output_banner",
+          "testsTotal": 286,
+          "testsPassed": 286,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": false
+        }
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E @veto/web@0.1.0 test C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App\\frontend\\web\r\n\u003E vitest run\r\n\r\n\r\n\u001B[1m\u001B[46m RUN \u001B[49m\u001B[22m \u001B[36mv3.2.7 \u001B[39m\u001B[90mC:/Users/yonie/Desktop/GitHub Store/Veto-App/frontend/web\u001B[39m\r\n\r\n \u001B[32m\u2713\u001B[39m test/busqueda.test.ts \u001B[2m(\u001B[22m\u001B[2m3 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 5\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/paginacion.test.ts \u001B[2m(\u001B[22m\u001B[2m8 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 8\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/fotos.test.ts \u001B[2m(\u001B[22m\u001B[2m3 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 38\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/fechas.test.ts \u001B[2m(\u001B[22m\u001B[2m3 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 6\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/carrito.test.ts \u001B[2m(\u001B[22m\u001B[2m3 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 12\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/veterinario-card.test.ts \u001B[2m(\u001B[22m\u001B[2m4 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 14\u001B[2mms\u001B[22m\u001B[39m\r\n \u001B[32m\u2713\u001B[39m test/lib.test.ts \u001B[2m(\u001B[22m\u001B[2m5 tests\u001B[22m\u001B[2m)\u001B[22m\u001B[32m 37\u001B[2mms\u001B[22m\u001B[39m\r\n\r\n\u001B[2m Test Files \u001B[22m \u001B[1m\u001B[32m7 passed\u001B[39m\u001B[22m\u001B[90m (7)\u001B[39m\r\n\u001B[2m      Tests \u001B[22m \u001B[1m\u001B[32m29 passed\u001B[39m\u001B[22m\u001B[90m (29)\u001B[39m\r\n\u001B[2m   Start at \u001B[22m 13:45:51\r\n\u001B[2m   Duration \u001B[22m 5.69s\u001B[2m (transform 464ms, setup 0ms, collect 4.38s, tests 120ms, environment 2ms, prepare 3.00s)\u001B[22m\r\n\r\n",
+        "durationMs": 8043,
+        "testResults": {
+          "testFramework": "vitest",
+          "runnerDetectedFrom": "output_banner",
+          "testsTotal": 29,
+          "testsPassed": 29,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": false
+        }
+      },
+      {
+        "name": "workspace-lint",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": false,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 1,
+        "outputSample": "\r\n\u003E veto@0.1.0 lint C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App\r\n\u003E eslint .\r\n\r\n\r\nC:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App\\.github\\modernize\\.runtime\\agent-hooks\\guardModernizeDelegation.mjs\r\n    1:8   error  \u0027crypto\u0027 is defined but never used. Allowed unused vars must match /^_/u               @typescript-eslint/no-unused-vars\r\n  214:10  error  \u0027serializedToolInput\u0027 is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars\r\n  225:44  error  \u0027toolInput\u0027 is defined but never used. Allowed unused args must match /^_/u            @typescript-eslint/no-unused-vars\r\n  426:43  error  \u0027payload\u0027 is defined but never used. Allowed unused args must match /^_/u              @typescript-eslint/no-unused-vars\r\n\r\nC:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App\\apps\\api\\src\\modules\\identidad\\correo.service.ts\r\n  123:14  error  \u0027error\u0027 is defined but never used. Allowed unused caught errors must match /^_/u  @typescript-eslint/no-unused-vars\r\n\r\n\u2716 5 problems (5 errors, 0 warnings)\r\n\r\n\u2009ELIFECYCLE\u2009 Command failed with exit code 1.\r\n",
+        "durationMs": 7855
+      },
+      {
+        "name": "api-database-tests",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E veto@0.1.0 db:test /workspace\r\n\u003E node db/test.mjs\r\n\r\nOK   rechazado  | correo duplicado (sin importar may\u00FAsculas)  (23505)\r\nOK   rechazado  | celular con menos de 10 d\u00EDgitos  (23514)\r\nOK   rechazado  | correo con formato inv\u00E1lido  (23514)\r\nOK   rechazado  | falta el nombre  (23502)\r\nOK   rechazado  | fundaci\u00F3n sin los datos obligatorios  (23514)\r\nOK   verificado | un aliado nuevo queda PENDIENTE\r\nOK   rechazado  | la tienda no puede tener veterinarios  (23514)\r\nOK   rechazado  | un usuario no tiene dos perfiles de veterinario  (23505)\r\nOK   rechazado  | la tienda no ofrece servicios  (23514)\r\nOK   rechazado  | servicio en sede sin ubicaci\u00F3n  (23514)\r\nOK   rechazado  | servicio con la sede de otro aliado  (23503)\r\nOK   rechazado  | precio negativo  (23514)\r\nOK   rechazado  | mascota sin sexo  (23502)\r\nOK   verificado | perro de 28 kg paga la tarifa por peso (90000)\r\nOK   verificado | el l\u00EDmite inferior de peso es inclusivo\r\nOK   verificado | mascota sin peso cae en el precio base (60000)\r\nOK   verificado | la regla de especie aplica a la especie exacta\r\nOK   verificado | los l\u00EDmites de edad son inclusivos y la prioridad mayor gana\r\nOK   verificado | a igual prioridad gana el precio m\u00E1s alto\r\nOK   verificado | si falta la edad necesaria no aplica la regla\r\nOK   verificado | sin reglas aplicables se usa el precio base\r\nOK   rechazado  | horarios solapados del mismo veterinario  (23P01)\r\nOK   rechazado  | hora de fin antes del inicio  (22000)\r\nOK   rechazado  | horario de un veterinario que es de otro aliado  (23503)\r\nOK   rechazado  | no se agenda en una sede desactivada  (23514)\r\nOK   rechazado  | cita solapada con la del mismo veterinario  (23P01)\r\nOK   rechazado  | cita duplicada por doble clic  (23505)\r\nOK   rechazado  | cita en el pasado  (23514)\r\nOK   rechazado  | el aliado no atiende gatos  (23514)\r\nOK   rechazado  | mascota de otro tutor  (23503)\r\nOK   rechazado  | veterinario de otro aliado  (23503)\r\nOK   rechazado  | el tutor no puede finalizar la cita  (42501)\r\nOK   verificado | reprogramar deja rastro de la fecha anterior\r\nOK   rechazado  | consulta sin motivo  (23502)\r\nOK   rechazado  | una cita tiene una sola consulta  (23505)\r\nOK   rechazado  | veterinario de otro aliado como responsable  (23514)\r\nOK   rechazado  | no se anotan correcciones en consulta abierta  (23514)\r\nOK   rechazado  | cerrar sin fecha y responsable  (23514)\r\nOK   rechazado  | consulta cerrada no se edita  (55000)\r\nOK   rechazado  | consulta cerrada no se borra  (55000)\r\nOK   rechazado  | los signos de consulta cerrada no se editan  (55000)\r\nOK   rechazado  | solo el veterinario responsable puede anotar correcciones  (23514)\r\nOK   rechazado  | las anotaciones no se editan  (55000)\r\nOK   rechazado  | cita finalizada ya no cambia de estado  (55000)\r\nOK   verificado | la cita finalizada aparece en el historial de la mascota con su consulta\r\nOK   verificado | el historial de estados guard\u00F3 qui\u00E9n finaliz\u00F3\r\nOK   verificado | v_consulta_detalle: el veterinario ve su consulta con cita, servicio y mascota\r\nOK   verificado | v_consulta_detalle: otro veterinario no tiene esa consulta\r\nOK   rechazado  | el historial de estados no se puede alterar  (55000)\r\nOK   rechazado  | un veterinario de otra cl\u00EDnica no puede finalizar citas ajenas  (42501)\r\nOK   verificado | el administrador del aliado marca \u0022no asisti\u00F3\u0022\r\nOK   verificado | la cita finalizada tiene una sola entrada en el historial, como finalizada\r\nOK   verificado | la entrada trae el registro cl\u00EDnico, el responsable de la cita y las recomendaciones\r\nOK   verificado | una cita a la que no asisti\u00F3 aparece con ese estado, no como finalizada\r\nOK   verificado | las citas agendadas o pendientes no est\u00E1n en el historial\r\nOK   rechazado  | finalizar de nuevo no es posible (no se duplica)  (55000)\r\nOK   verificado | el registro cl\u00EDnico guarda qui\u00E9n lo gener\u00F3\r\nOK   verificado | cada modificaci\u00F3n guarda qui\u00E9n y cu\u00E1ndo\r\nOK   rechazado  | no hay historia cl\u00EDnica de una cita en la que la mascota no asisti\u00F3  (23514)\r\nOK   rechazado  | el motivo de consulta no puede quedar vac\u00EDo  (23514)\r\nOK   verificado | v_\n\u2026[truncated]",
+        "durationMs": 1283
+      },
+      {
+        "name": "hu-072-page-serves",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!DOCTYPE html\u003E\u003Chtml data-scroll-behavior=\u0022smooth\u0022 lang=\u0022es\u0022\u003E\u003Chead\u003E\u003Cmeta charSet=\u0022utf-8\u0022/\u003E\u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1\u0022/\u003E\u003Clink rel=\u0022stylesheet\u0022 href=\u0022/_next/static/chunks/frontend_web_src_app_globals_0_x7iz6urgdjq.css\u0022 data-precedence=\u0022next_static/chunks/frontend_web_src_app_globals_0_x7iz6urgdjq.css\u0022/\u003E\u003Clink rel=\u0022stylesheet\u0022 href=\u0022/_next/static/chunks/frontend_web_src_app_dev_hu-072_sales-demo_module_020lqf7-hhcii.css\u0022 data-precedence=\u0022next_static/chunks/frontend_web_src_app_dev_hu-072_sales-demo_module_020lqf7-hhcii.css\u0022/\u003E\u003Clink rel=\u0022preload\u0022 as=\u0022script\u0022 fetchPriority=\u0022low\u0022 href=\u0022/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_03w3jw_95jzib._.js\u0022/\u003E\u003Cscript src=\u0022/_next/static/chunks/1vjm_next_dist_compiled_react-dom_cjs_react-dom-client_development_1wcb13lzn0fwr.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1vjm_next_dist_compiled_react-dom_cjs_react-dom_development_1r9bl099i9oyb.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1vjm_next_dist_compiled_react-dom_0xj3sbe22c9n9._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1vjm_next_dist_compiled_react-server-dom-turbopack_1ajw8sygscx4i._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1vjm_next_dist_compiled_next-devtools_index_20dye1btvglgy.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1vjm_next_dist_compiled_0cxgggowu8uem._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1vjm_next_dist_client_1zm9zyinj7x65._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1vjm_next_dist_1htr_jwz6wh6o._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/0zix_%40swc_helpers_cjs_0hi-e474n4mns._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/frontend_web_1anvha4rlo79g._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/turbopack-frontend_web_1mwquam4s7kft._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/frontend_web_0-06uc4vmes-p._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/_0-61y9_b2dtak._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1vjm_next_1bwrqc2szbfm_._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1h6z_zod_1n3cxt61xqzpn._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/frontend_web_src_0n9n6-w48_8-9._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Ctitle\u003EVeto\u003C/title\u003E\u003Cmeta name=\u0022description\u0022 content=\u0022Encuentra y agenda servicios veterinarios, compra productos y adopta.\u0022/\u003E\u003Cscript src=\u0022/_next/static/chunks/1vjm_next_dist_build_polyfills_polyfill-nomodule.js\u0022 noModule=\u0022\u0022\u003E\u003C/script\u003E\u003C/head\u003E\u003Cbody class=\u0022min-h-screen font-sans antialiased\u0022\u003E\u003Cdiv hidden=\u0022\u0022\u003E\u003C!--$--\u003E\u003C!--/$--\u003E\u003C/div\u003E\u003Cheader class=\u0022public-header\u0022\u003E\u003Cdiv class=\u0022public-header__inner\u0022\u003E\u003Ca aria-label=\u0022Veto, ir al inicio\u0022 class=\u0022public-brand public-brand--header\u0022 href=\u0022/\u0022\u003E\u003Cimg alt=\u0022\u0022 aria-hidden=\u0022true\u0022 loading=\u0022lazy\u0022 width=\u0022786\u0022 height=\u0022282\u0022 decoding=\u0022async\u0022 data-nimg=\u00221\u0022 class=\u0022brand-logo\u0022 style=\u0022color:transparent\u0022 srcSet=\u0022/_next/image?url=%2Fveto-logo.png\u0026amp;w=828\u0026amp;q=75 1x, /_next/image?url=%2Fveto-logo.png\u0026amp;w=1920\u0026amp;q=75 2x\u0022 src=\u0022/_next/image?url=%2Fveto-logo.png\u0026amp;w=1920\u0026amp;q=75\u0022/\u003E\u003C/a\u003E\u003Cnav aria-label=\u0022Navegaci\u00F3n principal\u0022 class=\u0022public-nav\u0022\u003E\u003Ca href=\u0022/clinicas\u0022\u003ECl\u00EDnicas\u003C/a\u003E\u003Ca href=\u0022/veterinarios\u0022\u003EVeterinarios\u003C/a\u003E\u003Ca href=\u0022/servicios\u0022\u003EServicios\u003C/a\u003E\u003Ca href=\u0022/tienda\u0022\u003ETienda\u003C/a\u003E\u003Ca href=\u0022/adopcion\u0022\u003EAdopci\u00F3n\u003C/a\u003E\u003Ca href=\u0022/ayuda/pqrs\u0022\u003EAyuda\u003C/a\u003E\u003Cdiv class=\u0022public-nav__actions\u0022\u003E\u003Cspan aria-label=\u0022Consultando sesi\u00F3n\u0022 class=\u0022public-nav__session-skeleton\u0022\u003E\u003C/span\u003E\u003C/div\u003E\u003C/nav\u003E\u003Ca aria-label=\u0022Carrito\u0022 class=\u0022public-cart\u0022 href=\u0022/carrito\u0022\u003E\u003Csvg aria-hidden=\u0022true\u0022 class=\u0022icono-linea\u0022 fill=\u0022none\u0022 height=\u002224\u0022 stroke=\u0022currentColor\u0022 stroke-linecap=\u0022round\u0022 stroke-linejoin=\u0022round\u0022 stroke-width=\u00222\u0022 viewBox=\u00220 0 24 24\u0022 width=\u002224\u0022\u003E\u003Cpath d=\u0022M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L20.5 8H6.2\u0022\u003E\u003C/path\u003E\u003Ccircle cx=\u002210\u0022 cy=\u002220\u0022 r=\u00221.4\u0022\u003E\u003C/circle\u003E\u003Ccircle cx=\u002217\u0022 cy=\u002220\u0022 r=\u00221.4\u0022\u003E\u003C/circle\u003E\u003C/svg\u003E\u003C/a\u003E\u003Cbutton aria-expanded=\u0022false\u0022 aria-label=\u0022Abrir men\u00FA\u0022 class=\u0022public-menu-toggle\u0022 type=\u0022button\u0022\u003E\u003Cspan\u003E\u003C/span\u003E\u003Cspan\u003E\u003C/span\u003E\u003Cspan\u003E\u003C/span\u003E\u003C/button\u003E\u003C/div\u003E\u003C/header\u003E\u003Cmain class=\u0022site-main\u0022\u003E\u003C\n\u2026[truncated]",
+        "durationMs": 7168
+      },
+      {
+        "name": "hu-073-page-serves",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!DOCTYPE html\u003E\u003Chtml data-scroll-behavior=\u0022smooth\u0022 lang=\u0022es\u0022\u003E\u003Chead\u003E\u003Cmeta charSet=\u0022utf-8\u0022/\u003E\u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1\u0022/\u003E\u003Clink rel=\u0022stylesheet\u0022 href=\u0022/_next/static/chunks/frontend_web_src_app_globals_0_x7iz6urgdjq.css\u0022 data-precedence=\u0022next_static/chunks/frontend_web_src_app_globals_0_x7iz6urgdjq.css\u0022/\u003E\u003Clink rel=\u0022stylesheet\u0022 href=\u0022/_next/static/chunks/frontend_web_src_app_dev_hu-073_appointments-demo_module_1f8r-t2pmfc7k.css\u0022 data-precedence=\u0022next_static/chunks/frontend_web_src_app_dev_hu-073_appointments-demo_module_1f8r-t2pmfc7k.css\u0022/\u003E\u003Clink rel=\u0022preload\u0022 as=\u0022script\u0022 fetchPriority=\u0022low\u0022 href=\u0022/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_03w3jw_95jzib._.js\u0022/\u003E\u003Cscript src=\u0022/_next/static/chunks/1vjm_next_dist_compiled_react-dom_cjs_react-dom-client_development_1wcb13lzn0fwr.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1vjm_next_dist_compiled_react-dom_cjs_react-dom_development_1r9bl099i9oyb.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1vjm_next_dist_compiled_react-dom_0xj3sbe22c9n9._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1vjm_next_dist_compiled_react-server-dom-turbopack_1ajw8sygscx4i._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1vjm_next_dist_compiled_next-devtools_index_20dye1btvglgy.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1vjm_next_dist_compiled_0cxgggowu8uem._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1vjm_next_dist_client_1zm9zyinj7x65._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1vjm_next_dist_1htr_jwz6wh6o._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/0zix_%40swc_helpers_cjs_0hi-e474n4mns._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/frontend_web_1anvha4rlo79g._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/turbopack-frontend_web_1mwquam4s7kft._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/frontend_web_1zi3wk7914dap._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/_0-61y9_b2dtak._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1vjm_next_1bwrqc2szbfm_._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1h6z_zod_1n3cxt61xqzpn._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/frontend_web_src_1mfp35ak2h84p._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Ctitle\u003EVeto\u003C/title\u003E\u003Cmeta name=\u0022description\u0022 content=\u0022Encuentra y agenda servicios veterinarios, compra productos y adopta.\u0022/\u003E\u003Cscript src=\u0022/_next/static/chunks/1vjm_next_dist_build_polyfills_polyfill-nomodule.js\u0022 noModule=\u0022\u0022\u003E\u003C/script\u003E\u003C/head\u003E\u003Cbody class=\u0022min-h-screen font-sans antialiased\u0022\u003E\u003Cdiv hidden=\u0022\u0022\u003E\u003C!--$--\u003E\u003C!--/$--\u003E\u003C/div\u003E\u003Cheader class=\u0022public-header\u0022\u003E\u003Cdiv class=\u0022public-header__inner\u0022\u003E\u003Ca aria-label=\u0022Veto, ir al inicio\u0022 class=\u0022public-brand public-brand--header\u0022 href=\u0022/\u0022\u003E\u003Cimg alt=\u0022\u0022 aria-hidden=\u0022true\u0022 loading=\u0022lazy\u0022 width=\u0022786\u0022 height=\u0022282\u0022 decoding=\u0022async\u0022 data-nimg=\u00221\u0022 class=\u0022brand-logo\u0022 style=\u0022color:transparent\u0022 srcSet=\u0022/_next/image?url=%2Fveto-logo.png\u0026amp;w=828\u0026amp;q=75 1x, /_next/image?url=%2Fveto-logo.png\u0026amp;w=1920\u0026amp;q=75 2x\u0022 src=\u0022/_next/image?url=%2Fveto-logo.png\u0026amp;w=1920\u0026amp;q=75\u0022/\u003E\u003C/a\u003E\u003Cnav aria-label=\u0022Navegaci\u00F3n principal\u0022 class=\u0022public-nav\u0022\u003E\u003Ca href=\u0022/clinicas\u0022\u003ECl\u00EDnicas\u003C/a\u003E\u003Ca href=\u0022/veterinarios\u0022\u003EVeterinarios\u003C/a\u003E\u003Ca href=\u0022/servicios\u0022\u003EServicios\u003C/a\u003E\u003Ca href=\u0022/tienda\u0022\u003ETienda\u003C/a\u003E\u003Ca href=\u0022/adopcion\u0022\u003EAdopci\u00F3n\u003C/a\u003E\u003Ca href=\u0022/ayuda/pqrs\u0022\u003EAyuda\u003C/a\u003E\u003Cdiv class=\u0022public-nav__actions\u0022\u003E\u003Cspan aria-label=\u0022Consultando sesi\u00F3n\u0022 class=\u0022public-nav__session-skeleton\u0022\u003E\u003C/span\u003E\u003C/div\u003E\u003C/nav\u003E\u003Ca aria-label=\u0022Carrito\u0022 class=\u0022public-cart\u0022 href=\u0022/carrito\u0022\u003E\u003Csvg aria-hidden=\u0022true\u0022 class=\u0022icono-linea\u0022 fill=\u0022none\u0022 height=\u002224\u0022 stroke=\u0022currentColor\u0022 stroke-linecap=\u0022round\u0022 stroke-linejoin=\u0022round\u0022 stroke-width=\u00222\u0022 viewBox=\u00220 0 24 24\u0022 width=\u002224\u0022\u003E\u003Cpath d=\u0022M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L20.5 8H6.2\u0022\u003E\u003C/path\u003E\u003Ccircle cx=\u002210\u0022 cy=\u002220\u0022 r=\u00221.4\u0022\u003E\u003C/circle\u003E\u003Ccircle cx=\u002217\u0022 cy=\u002220\u0022 r=\u00221.4\u0022\u003E\u003C/circle\u003E\u003C/svg\u003E\u003C/a\u003E\u003Cbutton aria-expanded=\u0022false\u0022 aria-label=\u0022Abrir men\u00FA\u0022 class=\u0022public-menu-toggle\u0022 type=\u0022button\u0022\u003E\u003Cspan\u003E\u003C/span\u003E\u003Cspan\u003E\u003C/span\u003E\u003Cspan\u003E\u003C/span\u003E\u003C/button\u003E\u003C/div\u003E\u003C/header\u003E\u003Cmain class\n\u2026[truncated]",
+        "durationMs": 6552
+      }
+    ],
+    "executions": [
+      {
+        "source": "format-check",
+        "resolvedExecutable": "C:\\Users\\yonie\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "args": [
+          "format:check"
+        ],
+        "cwd": "C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v22.14.0",
+        "packageManager": "pnpm",
+        "packageManagerExecutable": "C:\\Users\\yonie\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "packageManagerVersion": "10.34.9",
+        "cleanup": {
+          "RootProcessId": 2720,
+          "Completed": true,
+          "ProcessesObserved": 5,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "workspace-typecheck",
+        "resolvedExecutable": "C:\\Users\\yonie\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "args": [
+          "typecheck"
+        ],
+        "cwd": "C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v22.14.0",
+        "packageManager": "pnpm",
+        "packageManagerExecutable": "C:\\Users\\yonie\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "packageManagerVersion": "10.34.9",
+        "cleanup": {
+          "RootProcessId": 15632,
+          "Completed": true,
+          "ProcessesObserved": 18,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "workspace-build",
+        "resolvedExecutable": "C:\\Users\\yonie\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "args": [
+          "build"
+        ],
+        "cwd": "C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v22.14.0",
+        "packageManager": "pnpm",
+        "packageManagerExecutable": "C:\\Users\\yonie\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "packageManagerVersion": "10.34.9",
+        "cleanup": {
+          "RootProcessId": 23516,
+          "Completed": true,
+          "ProcessesObserved": 33,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "api-tests",
+        "resolvedExecutable": "C:\\Users\\yonie\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "args": [
+          "--filter",
+          "@veto/api",
+          "test"
+        ],
+        "cwd": "C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v22.14.0",
+        "packageManager": "pnpm",
+        "packageManagerExecutable": "C:\\Users\\yonie\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "packageManagerVersion": "10.34.9",
+        "cleanup": {
+          "RootProcessId": 24368,
+          "Completed": true,
+          "ProcessesObserved": 5,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "shared-tests",
+        "resolvedExecutable": "C:\\Users\\yonie\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "args": [
+          "--filter",
+          "@veto/shared",
+          "test"
+        ],
+        "cwd": "C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v22.14.0",
+        "packageManager": "pnpm",
+        "packageManagerExecutable": "C:\\Users\\yonie\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "packageManagerVersion": "10.34.9",
+        "cleanup": {
+          "RootProcessId": 9264,
+          "Completed": true,
+          "ProcessesObserved": 36,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Users\\yonie\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "args": [
+          "--filter",
+          "@veto/web",
+          "test"
+        ],
+        "cwd": "C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v22.14.0",
+        "packageManager": "pnpm",
+        "packageManagerExecutable": "C:\\Users\\yonie\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "packageManagerVersion": "10.34.9",
+        "cleanup": {
+          "RootProcessId": 14024,
+          "Completed": true,
+          "ProcessesObserved": 24,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "workspace-lint",
+        "resolvedExecutable": "C:\\Users\\yonie\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "args": [
+          "lint"
+        ],
+        "cwd": "C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v22.14.0",
+        "packageManager": "pnpm",
+        "packageManagerExecutable": "C:\\Users\\yonie\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "packageManagerVersion": "10.34.9",
+        "cleanup": {
+          "RootProcessId": 25460,
+          "Completed": true,
+          "ProcessesObserved": 5,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "api-database-tests",
+        "resolvedExecutable": "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.EXE",
+        "args": [
+          "compose",
+          "exec",
+          "-T",
+          "api",
+          "pnpm",
+          "db:test"
+        ],
+        "cwd": "C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": null,
+        "nodeVersion": null,
+        "packageManager": null,
+        "packageManagerExecutable": null,
+        "packageManagerVersion": null,
+        "cleanup": {
+          "RootProcessId": 18272,
+          "Completed": true,
+          "ProcessesObserved": 4,
+          "ProcessesTerminated": 0,
+          "Failure": null
+        }
+      },
+      {
+        "source": "hu-072-page-serves",
+        "resolvedExecutable": "C:\\Users\\yonie\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "args": [
+          "--filter",
+          "@veto/web",
+          "exec",
+          "next",
+          "dev",
+          "--port",
+          "3010"
+        ],
+        "cwd": "C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App",
+        "env": {
+          "NEXT_PUBLIC_API_URL": "http://localhost:3001/api",
+          "API_URL_INTERNA": "http://localhost:3001/api"
+        },
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v22.14.0",
+        "packageManager": "pnpm",
+        "packageManagerExecutable": "C:\\Users\\yonie\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "packageManagerVersion": "10.34.9",
+        "cleanup": {
+          "RootProcessId": 10120,
+          "Completed": true,
+          "ProcessesObserved": 11,
+          "ProcessesTerminated": 7,
+          "Failure": null
+        }
+      },
+      {
+        "source": "hu-073-page-serves",
+        "resolvedExecutable": "C:\\Users\\yonie\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "args": [
+          "--filter",
+          "@veto/web",
+          "exec",
+          "next",
+          "dev",
+          "--port",
+          "3010"
+        ],
+        "cwd": "C:\\Users\\yonie\\Desktop\\GitHub Store\\Veto-App",
+        "env": {
+          "NEXT_PUBLIC_API_URL": "http://localhost:3001/api",
+          "API_URL_INTERNA": "http://localhost:3001/api"
+        },
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v22.14.0",
+        "packageManager": "pnpm",
+        "packageManagerExecutable": "C:\\Users\\yonie\\AppData\\Roaming\\npm\\pnpm.CMD",
+        "packageManagerVersion": "10.34.9",
+        "cleanup": {
+          "RootProcessId": 5020,
+          "Completed": true,
+          "ProcessesObserved": 11,
+          "ProcessesTerminated": 7,
+          "Failure": null
+        }
+      }
+    ]
+  }
+}

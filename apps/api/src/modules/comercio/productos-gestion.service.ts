@@ -1,13 +1,14 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type {
   CategoriaProducto,
+  EstadoModeracion,
   FiltrarProductosGestion,
   GuardarProducto,
   ProductoGestion,
   TipoAliado,
 } from '@veto/shared';
 import { esErrorPg, PG } from '../../common/validacion';
-import { DatabaseService } from '../../database/database.service';
+import { DatabaseService, type Consultor } from '../../database/database.service';
 import { AliadosService } from '../aliados/aliados.service';
 import { ProductosGestionRepository } from './productos-gestion.repository';
 
@@ -34,6 +35,26 @@ export class ProductosGestionService {
     private readonly repo: ProductosGestionRepository,
     private readonly aliados: AliadosService,
   ) {}
+
+  listarParaModeracion(client: Consultor, estado?: EstadoModeracion) {
+    return this.repo.listarParaModeracion(client, estado);
+  }
+
+  async cambiarModeracion(client: Consultor, productoId: string, estado: EstadoModeracion) {
+    const producto = await this.repo.cambiarModeracion(client, productoId, estado);
+    if (!producto) throw new NotFoundException('El producto no existe');
+    return producto;
+  }
+
+  listarFotosParaModeracion(client: Consultor, estado?: EstadoModeracion) {
+    return this.repo.listarFotosParaModeracion(client, estado);
+  }
+
+  async cambiarModeracionFoto(client: Consultor, fotoId: string, estado: EstadoModeracion) {
+    const foto = await this.repo.cambiarModeracionFoto(client, fotoId, estado);
+    if (!foto) throw new NotFoundException('La foto no existe');
+    return foto;
+  }
 
   /** Público: categorías del sistema para el formulario y la tienda. */
   async listarCategorias(): Promise<CategoriaProducto[]> {

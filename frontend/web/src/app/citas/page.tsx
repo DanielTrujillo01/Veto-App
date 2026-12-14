@@ -61,6 +61,12 @@ export default function MisCitas() {
         <Link className="veto-button veto-button--secondary" href="/servicios">
           Buscar servicios
         </Link>
+        <Link className="veto-button veto-button--secondary" href="/mis-resenas">
+          Mis reseñas
+        </Link>
+        <Link className="veto-button veto-button--secondary" href="/resenas">
+          Explorar reseñas
+        </Link>
       </div>
       <section className="workspace-card" aria-labelledby="mis-citas-titulo">
         <div className="workspace-card__title-row">

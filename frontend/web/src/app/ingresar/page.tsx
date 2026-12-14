@@ -244,7 +244,9 @@ export default function Ingresar() {
                     ? '/panel/veterinario'
                     : usuario.rol === 'ALIADO'
                       ? '/panel/aliado'
-                      : '/mascotas')
+                      : usuario.rol === 'EQUIPO_VETO'
+                        ? '/equipo-veto'
+                        : '/mascotas')
                 }
               >
                 {volverA

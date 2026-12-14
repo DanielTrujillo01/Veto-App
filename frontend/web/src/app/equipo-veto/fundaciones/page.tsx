@@ -14,8 +14,9 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { PanelShell } from '@/components/panel/PanelShell';
-import { IconoHuella } from '@/components/ui/iconos';
+import { FICHA_EQUIPO_VETO, gruposEquipoVeto } from '@/components/equipo-veto/menu';
 import { AlertBox, StatusBadge, VetoButton } from '@/components/ui/veto-components';
 import { api, ApiError } from '@/lib/api';
 
@@ -54,6 +55,7 @@ function mensajeDeError(causa: unknown, generico: string) {
 }
 
 export default function RevisionFundaciones() {
+  const router = useRouter();
   const [pendientes, setPendientes] = useState<FundacionPendiente[] | null>(null);
   const [errorLista, setErrorLista] = useState('');
   const [seleccionada, setSeleccionada] = useState<string>('');
@@ -154,21 +156,8 @@ export default function RevisionFundaciones() {
               : 'Al día'}
         </StatusBadge>
       }
-      ficha={{ nombre: 'Equipo Veto', detalle: 'Administración', verificado: true }}
-      grupos={[
-        {
-          nombre: 'Revisión',
-          items: [
-            {
-              id: 'fundaciones',
-              etiqueta: 'Fundaciones',
-              icono: <IconoHuella tamano={18} />,
-              activo: true,
-              alHacerClic: () => window.scrollTo({ top: 0, behavior: 'smooth' }),
-            },
-          ],
-        },
-      ]}
+      ficha={FICHA_EQUIPO_VETO}
+      grupos={gruposEquipoVeto('fundaciones', router.push)}
       leyenda="Equipo Veto"
       titulo="Revisión de fundaciones"
     >

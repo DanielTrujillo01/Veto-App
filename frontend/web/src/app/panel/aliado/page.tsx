@@ -31,6 +31,9 @@ import {
 import { GestionAdopciones } from './GestionAdopciones';
 import { PedidosTienda } from './PedidosTienda';
 import { ProductosTienda } from './ProductosTienda';
+import { ReporteCitas } from './ReporteCitas';
+import { ReporteVentas } from './ReporteVentas';
+import { ResenasRecibidas } from './ResenasRecibidas';
 
 type Seccion =
   | 'resumen'
@@ -43,7 +46,27 @@ type Seccion =
   | 'agenda'
   | 'productos'
   | 'pedidos'
-  | 'adopciones';
+  | 'adopciones'
+  | 'resenas'
+  | 'ventas'
+  | 'reporte-citas';
+
+const SECCIONES: Seccion[] = [
+  'resumen',
+  'equipo',
+  'sedes',
+  'servicios',
+  'horarios',
+  'especies',
+  'citas',
+  'agenda',
+  'productos',
+  'pedidos',
+  'adopciones',
+  'resenas',
+  'ventas',
+  'reporte-citas',
+];
 type Veterinario = {
   id: string;
   nombre: string;
@@ -52,7 +75,18 @@ type Veterinario = {
 };
 type TipoServicio = { id: number; nombre: string };
 type Franja = { diaSemana: number; horaInicio: string; horaFin: string; vigenteDesde: string };
-type IconoPanelNombre = 'home' | 'team' | 'pin' | 'heart' | 'clock' | 'paw' | 'calendar' | 'store';
+type IconoPanelNombre =
+  | 'home'
+  | 'team'
+  | 'pin'
+  | 'heart'
+  | 'clock'
+  | 'paw'
+  | 'calendar'
+  | 'store'
+  | 'star'
+  | 'chart'
+  | 'report';
 type ReglaPrecioForm = {
   especieId: string;
   pesoMinKg: string;
@@ -104,6 +138,9 @@ const navegacionClinica: ItemNavegacion[] = [
     icono: 'calendar',
     grupo: 'Atención y citas',
   },
+  { id: 'resenas', etiqueta: 'Reseñas recibidas', icono: 'star', grupo: 'Reputación' },
+  { id: 'ventas', etiqueta: 'Ventas e ingresos', icono: 'chart', grupo: 'Reportes' },
+  { id: 'reporte-citas', etiqueta: 'Reporte de citas', icono: 'report', grupo: 'Reportes' },
 ];
 const navegacionVeterinario: ItemNavegacion[] = [
   { id: 'resumen', etiqueta: 'Resumen', icono: 'home' },
@@ -112,6 +149,9 @@ const navegacionVeterinario: ItemNavegacion[] = [
   { id: 'horarios', etiqueta: 'Disponibilidad', icono: 'clock' },
   { id: 'especies', etiqueta: 'Especies', icono: 'paw' },
   { id: 'citas', etiqueta: 'Confirmación de citas', icono: 'calendar' },
+  { id: 'resenas', etiqueta: 'Reseñas recibidas', icono: 'star', grupo: 'Reputación' },
+  { id: 'ventas', etiqueta: 'Ventas e ingresos', icono: 'chart', grupo: 'Reportes' },
+  { id: 'reporte-citas', etiqueta: 'Reporte de citas', icono: 'report', grupo: 'Reportes' },
 ];
 const navegacionTienda: ItemNavegacion[] = [
   { id: 'resumen', etiqueta: 'Resumen', icono: 'home' },
@@ -119,6 +159,8 @@ const navegacionTienda: ItemNavegacion[] = [
   { id: 'horarios', etiqueta: 'Horario', icono: 'clock' },
   { id: 'productos', etiqueta: 'Productos', icono: 'store' },
   { id: 'pedidos', etiqueta: 'Pedidos', icono: 'calendar' },
+  { id: 'resenas', etiqueta: 'Reseñas recibidas', icono: 'star', grupo: 'Reputación' },
+  { id: 'ventas', etiqueta: 'Ventas e ingresos', icono: 'chart', grupo: 'Reportes' },
 ];
 
 function IconoPanel({ nombre }: { nombre: IconoPanelNombre }) {
@@ -159,6 +201,17 @@ function IconoPanel({ nombre }: { nombre: IconoPanelNombre }) {
         <ellipse cx="18.4" cy="10.6" rx="1.55" ry="2.1" transform="rotate(25 18.4 10.6)" />
       </>
     ),
+    chart: (
+      <>
+        <path d="M4 20V10m6 10V4m6 16v-7m5 7H3" />
+      </>
+    ),
+    report: (
+      <>
+        <path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20V3.5Z" />
+        <path d="M14 3.5V8h4M10 17v-3m3 3v-5m3 5v-2" />
+      </>
+    ),
     calendar: (
       <>
         <rect x="4" y="5.5" width="16" height="15" rx="2" />
@@ -171,6 +224,7 @@ function IconoPanel({ nombre }: { nombre: IconoPanelNombre }) {
         <path d="M9 20v-5h6v5" />
       </>
     ),
+    star: <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" />,
   }[nombre];
 
   return (
@@ -211,6 +265,11 @@ function IlustracionEspecie({ nombre }: { nombre: string }) {
 
 export default function PanelAliado() {
   const [seccion, setSeccion] = useState<Seccion>('resumen');
+
+  useEffect(() => {
+    const pedida = new URLSearchParams(window.location.search).get('seccion');
+    if (pedida && SECCIONES.includes(pedida as Seccion)) setSeccion(pedida as Seccion);
+  }, []);
   const [aliadoId, setAliadoId] = useState('');
   const [aliadoNombre, setAliadoNombre] = useState('');
   const [aliadoEstado, setAliadoEstado] = useState('');
@@ -320,6 +379,12 @@ export default function PanelAliado() {
           ? [
               { id: 'resumen' as const, etiqueta: 'Resumen', icono: 'home' as const },
               { id: 'adopciones' as const, etiqueta: 'Adopciones', icono: 'paw' as const },
+              {
+                id: 'resenas' as const,
+                etiqueta: 'Reseñas recibidas',
+                icono: 'star' as const,
+                grupo: 'Reputación',
+              },
             ]
           : navegacionClinica;
 
@@ -345,7 +410,11 @@ export default function PanelAliado() {
     if (
       (aliadoTipo === 'TIENDA' &&
         (seccion === 'horarios' || seccion === 'productos' || seccion === 'pedidos')) ||
-      (aliadoTipo === 'FUNDACION' && seccion !== 'resumen')
+      (aliadoTipo === 'FUNDACION' && seccion !== 'resumen') ||
+      // Reseñas y reportes cargan sus propios datos en su componente.
+      seccion === 'resenas' ||
+      seccion === 'ventas' ||
+      seccion === 'reporte-citas'
     ) {
       setCargando(false);
       setError('');
@@ -490,6 +559,9 @@ export default function PanelAliado() {
   }, [abrirNuevoServicio, seccion, cargando]);
 
   function irA(destino: Seccion) {
+    // La sección queda en la URL (?seccion=) para poder enlazarla o volver a ella al recargar.
+    const url = destino === 'resumen' ? '/panel/aliado' : `/panel/aliado?seccion=${destino}`;
+    window.history.replaceState(null, '', url);
     setSeccion(destino);
     setError('');
     setExito('');
@@ -950,6 +1022,20 @@ export default function PanelAliado() {
                       tono: 'honey',
                       alHacerClic: () => irA('especies'),
                     },
+                    {
+                      texto: 'Reporte de ventas',
+                      detalle: 'Solicitudes y valor bruto',
+                      icono: icono('store'),
+                      tono: 'burgundy',
+                      alHacerClic: () => irA('ventas'),
+                    },
+                    {
+                      texto: 'Reporte de citas',
+                      detalle: 'Actividad por período y estado',
+                      icono: icono('calendar'),
+                      tono: 'sage',
+                      alHacerClic: () => irA('reporte-citas'),
+                    },
                   ]}
                 />
               </TarjetaPanel>
@@ -1052,6 +1138,13 @@ export default function PanelAliado() {
                       icono: icono('clock'),
                       tono: 'sage',
                       alHacerClic: () => irA('horarios'),
+                    },
+                    {
+                      texto: 'Reporte de ventas',
+                      detalle: 'Productos entregados y valor bruto',
+                      icono: icono('store'),
+                      tono: 'burgundy',
+                      alHacerClic: () => irA('ventas'),
                     },
                   ]}
                 />
@@ -1275,6 +1368,20 @@ export default function PanelAliado() {
           icono: 'pin',
           tono: 'burgundy',
           alHacerClic: () => abrirSede(),
+        },
+        {
+          texto: 'Reporte de ventas',
+          detalle: 'Solicitudes y valor bruto',
+          icono: 'store',
+          tono: 'burgundy',
+          alHacerClic: () => irA('ventas'),
+        },
+        {
+          texto: 'Reporte de citas',
+          detalle: 'Actividad por período y estado',
+          icono: 'calendar',
+          tono: 'sage',
+          alHacerClic: () => irA('reporte-citas'),
         },
       ];
 
@@ -1565,6 +1672,21 @@ export default function PanelAliado() {
           </div>
         </section>
       );
+    }
+    if (seccion === 'resenas') {
+      // HU-064: reseñas y calificaciones publicadas que recibió el aliado.
+      return <ResenasRecibidas />;
+    }
+    if (seccion === 'ventas' && aliadoTipo && aliadoTipo !== 'FUNDACION') {
+      // HU-072: productos (tienda), servicios (veterinario) o ambos (clínica).
+      return <ReporteVentas />;
+    }
+    if (
+      seccion === 'reporte-citas' &&
+      (aliadoTipo === 'CLINICA' || aliadoTipo === 'VET_INDEPENDIENTE')
+    ) {
+      // HU-073: citas del aliado por período y estado.
+      return <ReporteCitas />;
     }
     if (seccion === 'adopciones' && aliadoTipo === 'FUNDACION') {
       // HU-080 a HU-085: la sección vive en su propio componente y carga sus propios datos.
