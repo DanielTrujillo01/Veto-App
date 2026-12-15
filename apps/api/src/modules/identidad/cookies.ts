@@ -11,7 +11,7 @@ const atributosSameSite = () =>
 
 /** Cookie de sesión: HttpOnly, para que ningún script de la web pueda leer el token. */
 export function cookieSesion(valor: string, maxAge: number): string {
-  return `${NOMBRE_COOKIE_SESION}=${valor}; HttpOnly; Path=/; Max-Age=${maxAge}${atributosSameSite()}`;
+  return `${NOMBRE_COOKIE_SESION}=${valor}; HttpOnly; Path=/${atributosSameSite()}; Max-Age=${maxAge}`;
 }
 
 /**
@@ -19,7 +19,7 @@ export function cookieSesion(valor: string, maxAge: number): string {
  * La política de producción también permite el retorno desde Google y las llamadas de la web a la API.
  */
 export function cookieGoogle(nombre: string, valor: string, maxAge: number): string {
-  return `${nombre}=${valor}; HttpOnly; Path=/api/identidad/google; Max-Age=${maxAge}${atributosSameSite()}`;
+  return `${nombre}=${valor}; HttpOnly; Path=/api/identidad/google${atributosSameSite()}; Max-Age=${maxAge}`;
 }
 
 /** Valor de la cookie `nombre` en el encabezado `Cookie`, o undefined si no está. */
@@ -40,10 +40,10 @@ export const COOKIE_RECUPERACION = 'veto_password_recovery';
  * identidad (eliminar cuenta) y no la lee ningún script.
  */
 export function cookieReautenticacion(valor: string, maxAge: number): string {
-  return `${COOKIE_REAUTENTICACION}=${valor}; HttpOnly; Path=/api/identidad; Max-Age=${maxAge}${atributosSameSite()}`;
+  return `${COOKIE_REAUTENTICACION}=${valor}; HttpOnly; Path=/api/identidad${atributosSameSite()}; Max-Age=${maxAge}`;
 }
 
 /** Token temporal de restablecimiento: HttpOnly y limitado a las rutas de recuperación. */
 export function cookieRecuperacion(valor: string, maxAge: number): string {
-  return `${COOKIE_RECUPERACION}=${valor}; HttpOnly; Path=/api/identidad/recuperacion; Max-Age=${maxAge}${atributosSameSite()}`;
+  return `${COOKIE_RECUPERACION}=${valor}; HttpOnly; Path=/api/identidad/recuperacion${atributosSameSite()}; Max-Age=${maxAge}`;
 }
